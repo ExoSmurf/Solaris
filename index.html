@@ -259,4 +259,27 @@
 		</div>
 	</dialog>
 
+	<div id="errorScreen" hidden>
+		<div class="error-panel">
+			<h1>Solaris</h1>
+			<div data-for="webgl">
+				<p>This experience needs WebGL, which is turned off in your browser.</p>
+				<ol>
+					<li>Open Firefox <strong>Settings</strong> and go to <strong>General</strong>.</li>
+					<li>In <strong>Performance</strong>, untick <strong>Use recommended performance settings</strong>.</li>
+					<li>Tick <strong>Use hardware acceleration when available</strong>, then restart Firefox.</li>
+				</ol>
+			</div>
+			<div data-for="autoplay" hidden>
+				<p>Firefox blocked the intro video from playing automatically.</p>
+				<ol>
+					<li>Click the icon before the address bar and open the site permissions.</li>
+					<li>Set <strong>Autoplay</strong> to <strong>Allow Audio and Video</strong>, then reload.</li>
+				</ol>
+				<button type="button" class="error-button" id="errorEnable">Start anyway</button>
+			</div>
+			<button type="button" class="error-button" id="errorRetry">Reload</button><br>
+			<a class="error-link" href="mobile.html">Browse only the gallery and contact</a>
+		</div>
+	</div>
 	<script src="/src/main.js" type="module"></script>

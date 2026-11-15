@@ -1,0 +1,71 @@
+/* Ekran błędu: brak WebGL (akceleracja sprzętowa) albo zablokowane autoodtwarzanie. */
+#errorScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: radial-gradient(ellipse at 50% 0%, #2a1650 0%, #0b0a12 60%, #000 100%);
+    color: #fff;
+}
+
+#errorScreen[hidden] {
+    display: none;
+}
+
+#errorScreen .error-panel {
+    width: 100%;
+    max-width: 480px;
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 24px 22px;
+    border: 2px solid #404c5d;
+    border-radius: 12px;
+    background: rgba(20, 20, 24, 0.94);
+    text-align: center;
+}
+
+#errorScreen h1 {
+    margin: 0 0 12px;
+    font-size: 2rem;
+    font-weight: normal;
+    color: #a259ff;
+}
+
+#errorScreen p,
+#errorScreen li {
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #d0d0d0;
+}
+
+#errorScreen ol {
+    margin: 0 0 16px;
+    padding-left: 1.2em;
+    text-align: left;
+}
+
+#errorScreen [hidden] {
+    display: none;
+}
+
+#errorScreen .error-button {
+    margin: 8px 0;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    background: #8332ed;
+    color: #fff;
+    font-family: inherit;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+#errorScreen .error-link {
+    display: inline-block;
+    margin-top: 12px;
+    color: #a259ff;
+    font-size: 1rem;
+}

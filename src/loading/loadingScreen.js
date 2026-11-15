@@ -1,4 +1,5 @@
 import { loading as loadingConfig } from '../config/settings.js';
+import { forcedError, showErrorScreen } from '../app/support.js';
 
 /**
  * Ekran ładowania: odtwarza film, a po zakończeniu (gdy układ gotowy) wygasza go i pokazuje UI.
@@ -60,7 +61,7 @@ export function createLoadingScreen({ isReady, onFinished }) {
 
     vid.addEventListener("ended", () => {
         if (!isReady()) {
-            vid.play();
+            playVideo();
             return;
         }
         opacityFall = true;
@@ -68,6 +69,23 @@ export function createLoadingScreen({ isReady, onFinished }) {
         startFalldown();
         setTimeout(() => log.remove(), 1200);
     });
+    /**
+     * Uruchamia wideo; gdy przeglądarka zablokuje autoodtwarzanie, pokazuje ekran błędu.
+     * @returns {void}
+     */
+    function playVideo() {
+        if (forcedError() === 'autoplay') {
+            showErrorScreen('autoplay');
+            return;
+        }
+        const playing = vid.play();
+        if (playing?.catch) {
+            playing.catch((error) => {
+                if (error.name === 'NotAllowedError') showErrorScreen('autoplay');
+            });
+        }
+    }
+
     const log = document.createElement("p");
     log.id = "bootLog";
     document.body.appendChild(log);
@@ -79,5 +97,5 @@ export function createLoadingScreen({ isReady, onFinished }) {
         setTimeout(typeBootLine, 450);
     };
     typeBootLine();
-    vid.play();
+    playVideo();
 }
