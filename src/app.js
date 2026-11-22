@@ -22,7 +22,7 @@ import { initMasterGallery } from './gallery/masterGallery.js';
 import { initContact } from './ui/contact.js';
 import { state, systemReady } from './app/state.js';
 
-const engine = createEngine(document.getElementById("container3D"));
+const engine = createEngine(document.getElementById('container3D'));
 const { scene, camera, orbit } = engine;
 addLights(scene);
 const starfield = createStarfield();
@@ -73,21 +73,21 @@ initDialogHistory();
 initMasterGallery();
 initContact();
 bindActions({
-    "slide-next": () => slideshow.step(1),
-    "slide-prev": () => slideshow.step(-1),
-    "dialog-close": () => closeDialogById("dialogee"),
-    "contact-close": () => closeDialogById("contactDialog"),
-    "gallery-close": () => closeDialogById("masterGalleryDialog"),
-    "gallery-image-close": () => closeDialogById("galleryImageDialog"),
+    'slide-next': () => slideshow.step(1),
+    'slide-prev': () => slideshow.step(-1),
+    'dialog-close': () => closeDialogById('dialogee'),
+    'contact-close': () => closeDialogById('contactDialog'),
+    'gallery-close': () => closeDialogById('masterGalleryDialog'),
+    'gallery-image-close': () => closeDialogById('galleryImageDialog'),
 });
 
 createLoadingScreen({
     isReady: systemReady,
     onFinished: () => {
         planetBar.build();
-        document.querySelector("#planetBar .planetBar-btn")?.classList.add("active");
+        document.querySelector('#planetBar .planetBar-btn')?.classList.add('active');
         slideshow.hideArrow();
-        document.getElementById("main").classList.add("slideIn");
+        document.getElementById('main').classList.add('slideIn');
     },
 });
 

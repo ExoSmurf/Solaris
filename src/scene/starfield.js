@@ -21,15 +21,15 @@ export function createStarfield({ numStars = 2500 } = {}) {
         colors.push(col.r, col.g, col.b);
     }
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
-    geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     const mat = new THREE.PointsMaterial({
         size: 0.2,
         vertexColors: true,
-        map: new THREE.TextureLoader().load("./textures/circle.webp"),
+        map: new THREE.TextureLoader().load('./textures/circle.webp'),
     });
     const points = new THREE.Points(geo, mat);
-    points.name = "starfield";
+    points.name = 'starfield';
     points.material.transparent = true;
     return points;
 }

@@ -8,10 +8,10 @@ import { activeBodies, state } from './state.js';
  * @returns {{sync: () => void, bindControls: () => void}}
  */
 export function createCameraUi({ cameraRig, scrambler, infoPanel, planetBar, solar, eggs }) {
-    const nextButton = document.getElementById("next");
-    const solarButton = document.getElementById("solar");
-    const focusSwitch = document.getElementById("switch");
-    const lowQualitySwitch = document.getElementById("switch2");
+    const nextButton = document.getElementById('next');
+    const solarButton = document.getElementById('solar');
+    const focusSwitch = document.getElementById('switch');
+    const lowQualitySwitch = document.getElementById('switch2');
     let lastSyncedMode = null;
 
     /**
@@ -46,7 +46,7 @@ export function createCameraUi({ cameraRig, scrambler, infoPanel, planetBar, sol
         }
         lastSyncedMode = mode;
 
-        document.querySelectorAll(".planetBar-btn").forEach((btn) => btn.classList.toggle("disabled", busy));
+        document.querySelectorAll('.planetBar-btn').forEach((btn) => btn.classList.toggle('disabled', busy));
         planetBar.updateActive();
     }
 
@@ -61,16 +61,16 @@ export function createCameraUi({ cameraRig, scrambler, infoPanel, planetBar, sol
             nextSolar: () => solar.nextSolar(),
         };
         for (const [id, handler] of Object.entries(handlers)) {
-            document.getElementById(id).addEventListener("click", () => {
+            document.getElementById(id).addEventListener('click', () => {
                 if (cameraRig.isBusy()) return;
                 handler();
             });
         }
-        focusSwitch.addEventListener("change", () => {
+        focusSwitch.addEventListener('change', () => {
             cameraRig.setFocus(focusSwitch.checked);
             sync();
         });
-        lowQualitySwitch.addEventListener("change", () => {
+        lowQualitySwitch.addEventListener('change', () => {
             state.lowQuality = lowQualitySwitch.checked;
         });
         focusSwitch.checked = false;

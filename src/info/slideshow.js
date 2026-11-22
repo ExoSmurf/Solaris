@@ -6,11 +6,11 @@ import { resetZoomPan } from './zoomPan.js';
  * @returns {{show: (n: number) => void, step: (delta: number) => void, reset: () => void, hideArrow: () => void}}
  */
 export function createSlideshow() {
-    const dialogImg = document.getElementById("dialogImg");
+    const dialogImg = document.getElementById('dialogImg');
     const slideArrow = createSlideArrow(
-        document.getElementById("arrowSelectArrow"),
-        document.getElementById("row"),
-        ".column.removable",
+        document.getElementById('arrowSelectArrow'),
+        document.getElementById('row'),
+        '.column.removable',
     );
     let slideNo = 1;
 
@@ -20,19 +20,19 @@ export function createSlideshow() {
      * @returns {void}
      */
     function show(n) {
-        const slides = document.getElementsByClassName("slides");
+        const slides = document.getElementsByClassName('slides');
         if (slides.length === 0) return;
         slideNo = n > slides.length ? 1 : n < 1 ? slides.length : n;
         const shown = slideNo;
 
-        for (const slide of slides) slide.classList.remove("wyswietlanie");
-        slides[slideNo - 1].classList.add("wyswietlanie");
+        for (const slide of slides) slide.classList.remove('wyswietlanie');
+        slides[slideNo - 1].classList.add('wyswietlanie');
 
         const lowResSrc = slides[slideNo - 1].children[0].src;
         dialogImg.src = lowResSrc;
         resetZoomPan(dialogImg);
         const highRes = new Image();
-        highRes.src = lowResSrc.replace(".webp", "2.webp");
+        highRes.src = lowResSrc.replace('.webp', '2.webp');
         highRes.onload = () => {
             if (slideNo === shown) dialogImg.src = highRes.src;
         };
@@ -55,10 +55,10 @@ export function createSlideshow() {
     function reset() {
         slideArrow.hide();
         slideNo = 1;
-        dialogImg.src = "";
+        dialogImg.src = '';
     }
 
-    document.getElementById("dialogee").addEventListener("close", reset);
+    document.getElementById('dialogee').addEventListener('close', reset);
 
     return { show, step, reset, hideArrow: () => slideArrow.hide() };
 }

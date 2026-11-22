@@ -27,7 +27,7 @@ export function closeAllVisibleDialogs(idsToExclude = [], fromPopstate = false) 
  */
 export function openDialogWithHistory(dialogId) {
     openDialog(document.getElementById(dialogId));
-    history.pushState({ dialogOpen: true, dialogId }, "");
+    history.pushState({ dialogOpen: true, dialogId }, '');
 }
 
 /**
@@ -44,9 +44,9 @@ export function closeDialogById(id) {
  * @returns {void}
  */
 export function initDialogHistory() {
-    document.querySelectorAll("dialog").forEach(preventInstantEscape);
-    window.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") closeAllVisibleDialogs();
+    document.querySelectorAll('dialog').forEach(preventInstantEscape);
+    window.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeAllVisibleDialogs();
     });
-    window.addEventListener("popstate", () => closeAllVisibleDialogs([], true));
+    window.addEventListener('popstate', () => closeAllVisibleDialogs([], true));
 }

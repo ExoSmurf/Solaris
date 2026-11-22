@@ -10,13 +10,13 @@ import { closeAllVisibleDialogs, openDialogWithHistory } from '../ui/dialogHisto
 export function initMasterGallery() {
     const images = planetsInfo
         .filter((planet) => planet.images.length > 0)
-        .flatMap((planet) => planet.images.map((image) => paths.images + image + ".webp"));
+        .flatMap((planet) => planet.images.map((image) => paths.images + image + '.webp'));
 
-    const masterDialog = document.getElementById("masterGalleryDialog");
-    const grid = document.getElementById("masterGalleryGrid");
-    const navi = document.getElementById("naviHoldersMaster");
-    const viewer = document.getElementById("galleryImageDialog");
-    const viewerImg = document.getElementById("galleryImageDialogImg");
+    const masterDialog = document.getElementById('masterGalleryDialog');
+    const grid = document.getElementById('masterGalleryGrid');
+    const navi = document.getElementById('naviHoldersMaster');
+    const viewer = document.getElementById('galleryImageDialog');
+    const viewerImg = document.getElementById('galleryImageDialogImg');
     setupZoomPan(viewerImg);
 
     /**
@@ -25,17 +25,17 @@ export function initMasterGallery() {
      */
     function open() {
         closeAllVisibleDialogs();
-        openDialogWithHistory("masterGalleryDialog");
-        navi.style.display = "flex";
-        grid.innerHTML = "";
+        openDialogWithHistory('masterGalleryDialog');
+        navi.style.display = 'flex';
+        grid.innerHTML = '';
         images.forEach((imagePath, idx) => {
-            const img = document.createElement("img");
+            const img = document.createElement('img');
             img.src = imagePath;
             img.alt = `Gallery image ${idx + 1}`;
-            img.loading = "lazy";
+            img.loading = 'lazy';
             img.draggable = false;
-            img.classList.add("gallery-image");
-            img.addEventListener("click", () => showImage(imagePath));
+            img.classList.add('gallery-image');
+            img.addEventListener('click', () => showImage(imagePath));
             grid.appendChild(img);
         });
     }
@@ -47,21 +47,21 @@ export function initMasterGallery() {
      */
     function showImage(imagePath) {
         viewerImg.src = imagePath;
-        closeAllVisibleDialogs(["masterGalleryDialog"]);
-        openDialogWithHistory("galleryImageDialog");
+        closeAllVisibleDialogs(['masterGalleryDialog']);
+        openDialogWithHistory('galleryImageDialog');
         const highRes = new Image();
-        highRes.src = imagePath.replace(".webp", "2.webp");
+        highRes.src = imagePath.replace('.webp', '2.webp');
         highRes.onload = () => {
             viewerImg.src = highRes.src;
         };
     }
 
-    document.getElementById("masterGallery").addEventListener("click", open);
-    viewer.addEventListener("close", () => {
-        viewerImg.src = "";
+    document.getElementById('masterGallery').addEventListener('click', open);
+    viewer.addEventListener('close', () => {
+        viewerImg.src = '';
     });
-    masterDialog.addEventListener("close", () => {
-        navi.style.display = "none";
-        grid.innerHTML = "";
+    masterDialog.addEventListener('close', () => {
+        navi.style.display = 'none';
+        grid.innerHTML = '';
     });
 }

@@ -5,12 +5,12 @@ import { closeAllVisibleDialogs, openDialogWithHistory } from './dialogHistory.j
  * @returns {void}
  */
 export function initContact() {
-    document.getElementById("contact").addEventListener("click", () => {
+    document.getElementById('contact').addEventListener('click', () => {
         closeAllVisibleDialogs();
-        openDialogWithHistory("contactDialog");
-        const avatar = document.getElementById("avatar");
+        openDialogWithHistory('contactDialog');
+        const avatar = document.getElementById('avatar');
         const highResAvatar = new Image();
-        highResAvatar.src = avatar.src.replace(".webp", "2.webp");
+        highResAvatar.src = avatar.src.replace('.webp', '2.webp');
         highResAvatar.onload = () => {
             avatar.src = highResAvatar.src;
         };

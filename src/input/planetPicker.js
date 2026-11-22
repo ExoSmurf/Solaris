@@ -3,13 +3,13 @@ import { hud as hudConfig } from '../config/settings.js';
 import { createTargetReticle, cursorAction, isClickGesture, pickOnScreen } from '../ui/targetReticle.js';
 import { createScrambler } from '../ui/scrambleText.js';
 import { bracketFrame } from '../ui/lockBrackets.js';
-import { scaledHud } from "../ui/uiScale.js";
+import { scaledHud } from '../ui/uiScale.js';
 import { projectToScreen } from '../scene/projection.js';
 import { activeBodies, globalPlanetIndex, state, systemReady } from '../app/state.js';
 import { planetsInfo } from '../info/planetData.js';
 
-const CURSOR_STYLES = { target: "crosshair", "zoom-in": "zoom-in", "zoom-out": "zoom-out", none: "" };
-const CURSOR_HINTS = { "zoom-in": "RMB // ZOOM IN", "zoom-out": "RMB // ZOOM OUT" };
+const CURSOR_STYLES = { target: 'crosshair', 'zoom-in': 'zoom-in', 'zoom-out': 'zoom-out', none: '' };
+const CURSOR_HINTS = { 'zoom-in': 'RMB // ZOOM IN', 'zoom-out': 'RMB // ZOOM OUT' };
 const MOUSE_BUTTON = { primary: 0, secondary: 2 };
 
 /**
@@ -19,14 +19,14 @@ const MOUSE_BUTTON = { primary: 0, secondary: 2 };
  */
 export function createPlanetPicker({ engine, cameraRig, warp, syncCameraUi, eggs }) {
     const { renderer, camera } = engine;
-    const reticleElement = document.getElementById("targetReticle");
+    const reticleElement = document.getElementById('targetReticle');
     const reticle = createTargetReticle(
         reticleElement,
-        { name: reticleElement.querySelector(".reticle-name") },
+        { name: reticleElement.querySelector('.reticle-name') },
         createScrambler(),
         hudConfig.hover,
     );
-    const cursorHint = document.getElementById("cursorHint");
+    const cursorHint = document.getElementById('cursorHint');
     const pointer = { x: 0, y: 0, inside: false, down: null };
     const hoverPosition = new THREE.Vector3();
     let hoveredIndex = -1;
@@ -87,7 +87,7 @@ export function createPlanetPicker({ engine, cameraRig, warp, syncCameraUi, eggs
             renderer.domElement.style.cursor = CURSOR_STYLES[action];
             const hint = CURSOR_HINTS[action];
             if (hint) cursorHint.textContent = hint;
-            cursorHint.dataset.state = hint ? "visible" : "hidden";
+            cursorHint.dataset.state = hint ? 'visible' : 'hidden';
         }
         if (CURSOR_HINTS[action]) {
             cursorHint.style.transform = `translate(${pointer.x + scaledHud().hover.hintOffset}px, ${pointer.y + scaledHud().hover.hintOffset}px)`;
@@ -125,7 +125,7 @@ export function createPlanetPicker({ engine, cameraRig, warp, syncCameraUi, eggs
         if (hoveredIndex < 0 || !canTarget()) return;
         if (!cameraRig.select(hoveredIndex)) return;
         reticle.hide();
-        showCursorAction("none");
+        showCursorAction('none');
         syncCameraUi();
     }
 
@@ -139,18 +139,18 @@ export function createPlanetPicker({ engine, cameraRig, warp, syncCameraUi, eggs
     }
 
     const canvas = renderer.domElement;
-    canvas.addEventListener("pointermove", (event) => {
+    canvas.addEventListener('pointermove', (event) => {
         pointer.x = event.clientX;
         pointer.y = event.clientY;
         pointer.inside = true;
     });
-    canvas.addEventListener("pointerleave", () => {
+    canvas.addEventListener('pointerleave', () => {
         pointer.inside = false;
     });
-    canvas.addEventListener("pointerdown", (event) => {
+    canvas.addEventListener('pointerdown', (event) => {
         pointer.down = { x: event.clientX, y: event.clientY, button: event.button };
     });
-    canvas.addEventListener("pointerup", (event) => {
+    canvas.addEventListener('pointerup', (event) => {
         const clicked = isClickGesture(pointer.down, { x: event.clientX, y: event.clientY }, scaledHud().hover.clickTolerance);
         const button = pointer.down?.button;
         pointer.down = null;
@@ -160,7 +160,7 @@ export function createPlanetPicker({ engine, cameraRig, warp, syncCameraUi, eggs
         }
         else if (button === MOUSE_BUTTON.secondary) toggleZoom();
     });
-    canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+    canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 
     return { update };
 }

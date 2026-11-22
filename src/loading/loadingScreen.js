@@ -7,10 +7,10 @@ import { forcedError, showErrorScreen } from '../app/support.js';
  * @returns {void}
  */
 export function createLoadingScreen({ isReady, onFinished }) {
-    const vid = document.getElementById("loading");
-    const plate = document.getElementById("loadingPlane");
-    const loadingText = document.getElementById("loadingText");
-    const allLoaded = document.getElementById("allLoaded");
+    const vid = document.getElementById('loading');
+    const plate = document.getElementById('loadingPlane');
+    const loadingText = document.getElementById('loadingText');
+    const allLoaded = document.getElementById('allLoaded');
     let opacityVal = 100;
     const speedFall = 2.5;
     let opacityFall = false;
@@ -22,12 +22,12 @@ export function createLoadingScreen({ isReady, onFinished }) {
      * @returns {void}
      */
     function fall() {
-        if (vid.style.zIndex == -10) return;
-        vid.style.opacity = opacityVal + "%";
-        plate.style.opacity = opacityVal + "%";
-        loadingText.style.display = "none";
-        allLoaded.style.display = "block";
-        allLoaded.style.opacity = opacityVal + "%";
+        if (Number(vid.style.zIndex) === -10) return;
+        vid.style.opacity = opacityVal + '%';
+        plate.style.opacity = opacityVal + '%';
+        loadingText.style.display = 'none';
+        allLoaded.style.display = 'block';
+        allLoaded.style.opacity = opacityVal + '%';
         if (vid.style.opacity > 0) {
             opacityVal -= speedFall;
         }
@@ -45,9 +45,9 @@ export function createLoadingScreen({ isReady, onFinished }) {
     function startFalldown() {
         if (falldownInterval) clearInterval(falldownInterval);
         clearTimeout(falldownHoldTimer);
-        loadingText.style.display = "none";
-        allLoaded.style.display = "block";
-        allLoaded.style.opacity = "100%";
+        loadingText.style.display = 'none';
+        allLoaded.style.display = 'block';
+        allLoaded.style.opacity = '100%';
         falldownHoldTimer = setTimeout(() => {
             falldownInterval = setInterval(() => {
                 if (!opacityFall) {
@@ -59,7 +59,7 @@ export function createLoadingScreen({ isReady, onFinished }) {
         }, loadingConfig.allLoadedHold * 1000);
     }
 
-    vid.addEventListener("ended", () => {
+    vid.addEventListener('ended', () => {
         if (!isReady()) {
             playVideo();
             return;
@@ -86,14 +86,14 @@ export function createLoadingScreen({ isReady, onFinished }) {
         }
     }
 
-    const log = document.createElement("p");
-    log.id = "bootLog";
+    const log = document.createElement('p');
+    log.id = 'bootLog';
     document.body.appendChild(log);
-    const bootLines = ["> INIT CORE", "> LOAD SOLAR MODEL", "> CALIBRATE RADAR", "> SYSTEM ONLINE"];
+    const bootLines = ['> INIT CORE', '> LOAD SOLAR MODEL', '> CALIBRATE RADAR', '> SYSTEM ONLINE'];
     let bootIndex = 0;
     const typeBootLine = () => {
         if (bootIndex >= bootLines.length || !log.isConnected) return;
-        log.textContent += (log.textContent ? "\n" : "") + bootLines[bootIndex++];
+        log.textContent += (log.textContent ? '\n' : '') + bootLines[bootIndex++];
         setTimeout(typeBootLine, 450);
     };
     typeBootLine();

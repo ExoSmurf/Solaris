@@ -53,7 +53,7 @@ export function createSolarController({ engine, warp, warpStars, cameraRig, slid
      * @returns {Promise<void>}
      */
     async function loadNextSolar() {
-        state.currentSolar = state.currentSolar == 1 ? 2 : 1;
+        state.currentSolar = state.currentSolar === 1 ? 2 : 1;
         infoPanel.clear();
         await loadSystem(state.currentSolar);
         planetBar.build();

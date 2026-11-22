@@ -12,7 +12,7 @@ import {
     searchSpread,
     smoothValue,
 } from '../ui/lockBrackets.js';
-import { scaledHud } from "../ui/uiScale.js";
+import { scaledHud } from '../ui/uiScale.js';
 import { projectToScreen } from '../scene/projection.js';
 import { activeBodies } from '../app/state.js';
 
@@ -22,16 +22,16 @@ import { activeBodies } from '../app/state.js';
  * @returns {{update: (dt: number) => void}}
  */
 export function createTargetHud({ camera, cameraRig, scene }) {
-    const statusDisplay = createCameraStatus(document.getElementById("cameraStatus"));
-    const bracketsElement = document.getElementById("lockBrackets");
+    const statusDisplay = createCameraStatus(document.getElementById('cameraStatus'));
+    const bracketsElement = document.getElementById('lockBrackets');
     const bracketsDisplay = createLockBrackets(bracketsElement, {
-        coordinates: bracketsElement.querySelector(".bracket-label"),
-        delta: bracketsElement.querySelector(".bracket-delta"),
-        progress: bracketsElement.querySelector(".bracket-progress-fill"),
+        coordinates: bracketsElement.querySelector('.bracket-label'),
+        delta: bracketsElement.querySelector('.bracket-delta'),
+        progress: bracketsElement.querySelector('.bracket-progress-fill'),
     });
 
-    const ringElement = document.getElementById("container");
-    const arrowElement = document.getElementById("arrow");
+    const ringElement = document.getElementById('container');
+    const arrowElement = document.getElementById('arrow');
     const orbitMaterial = new THREE.LineBasicMaterial({ color: 0xa259ff, transparent: true, opacity: 0.45, depthWrite: false });
     const orbitPosition = new THREE.Vector3();
     let orbitLine = null;

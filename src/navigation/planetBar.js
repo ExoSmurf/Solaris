@@ -8,7 +8,7 @@ import { planetsInfo } from '../info/planetData.js';
  * @returns {{build: () => void, updateActive: () => void, stow: (stowed: boolean) => void}}
  */
 export function createPlanetBar({ cameraRig }) {
-    const bar = document.getElementById("planetBar");
+    const bar = document.getElementById('planetBar');
 
     /**
      * Przelot do planety o globalnym indeksie (szybki, bez pośrednich ujęć).
@@ -24,28 +24,28 @@ export function createPlanetBar({ cameraRig }) {
      * @returns {void}
      */
     function build() {
-        bar.style.display = "flex";
-        bar.innerHTML = "";
+        bar.style.display = 'flex';
+        bar.innerHTML = '';
         activeBodies().forEach((body, index) => {
             if (body.isMoon) return;
             const globalIdx = globalPlanetIndex(index);
             const planet = planetsInfo[globalIdx];
 
-            const btn = document.createElement("button");
-            btn.className = "planetBar-btn";
-            if (globalIdx === state.planetNo) btn.classList.add("active");
+            const btn = document.createElement('button');
+            btn.className = 'planetBar-btn';
+            if (globalIdx === state.planetNo) btn.classList.add('active');
 
-            const img = document.createElement("img");
-            img.src = paths.previews + (planet.preview ?? paths.defaultPreview) + ".webp";
-            img.alt = "";
-            img.style.marginRight = "calc(8 * var(--u))";
-            img.style.alignSelf = "center";
+            const img = document.createElement('img');
+            img.src = paths.previews + (planet.preview ?? paths.defaultPreview) + '.webp';
+            img.alt = '';
+            img.style.marginRight = 'calc(8 * var(--u))';
+            img.style.alignSelf = 'center';
             img.draggable = false;
             btn.appendChild(img);
 
-            const nameSpan = document.createElement("span");
-            nameSpan.className = "planetBar-name";
-            nameSpan.textContent = planet.name || "";
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'planetBar-name';
+            nameSpan.textContent = planet.name || '';
             btn.appendChild(nameSpan);
 
             btn.onclick = () => {
@@ -64,7 +64,7 @@ export function createPlanetBar({ cameraRig }) {
         const bodies = activeBodies();
         const visible = bodies.map((_, i) => i).filter((i) => !bodies[i].isMoon);
         const activeIdx = visible.indexOf(cameraRig.targetIndex);
-        document.querySelectorAll(".planetBar-btn").forEach((btn, i) => btn.classList.toggle("active", i === activeIdx));
+        document.querySelectorAll('.planetBar-btn').forEach((btn, i) => btn.classList.toggle('active', i === activeIdx));
     }
 
     /**
@@ -73,7 +73,7 @@ export function createPlanetBar({ cameraRig }) {
      * @returns {void}
      */
     function stow(stowed) {
-        document.getElementById("navs").classList.toggle("stowed", stowed);
+        document.getElementById('navs').classList.toggle('stowed', stowed);
     }
 
     return { build, updateActive, stow };

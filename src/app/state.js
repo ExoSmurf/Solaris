@@ -33,5 +33,5 @@ export function systemReady() {
  * @returns {number}
  */
 export function globalPlanetIndex(index) {
-    return state.currentSolar == 1 ? index : index + state.bodiesBySolar[1].length;
+    return state.currentSolar === 1 ? index : index + state.bodiesBySolar[1].length;
 }

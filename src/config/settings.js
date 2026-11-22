@@ -88,6 +88,11 @@ export const hud = {
     delta: {
         smoothing: 0.85,
     },
+    orbitTrail: {
+        segments: 160,
+        color: 0xa259ff,
+        opacity: 0.45,
+    },
     scramble: {
         duration: 0.8,
         delay: 0.15,
@@ -100,6 +105,31 @@ export const hud = {
 
 export const loading = {
     allLoadedHold: 0.8,
+    bootLines: ['> INIT CORE', '> LOAD SOLAR MODEL', '> CALIBRATE RADAR', '> SYSTEM ONLINE'],
+    bootLineInterval: 0.45,
+    bootLogLifetime: 1.2,
+};
+
+export const stars = {
+    count: 2500,
+    minRadius: 35,
+    depth: 25,
+    size: 0.2,
+    hue: 0.6,
+    saturation: 0.2,
+    texture: 'textures/circle.webp',
+};
+
+export const gallery = {
+    zoomStep: 0.1,
+    maxZoom: 3,
+};
+
+export const easterEggs = {
+    plutoDwell: 5,
+    toastDuration: 2.6,
+    starFlashScale: 2.2,
+    starFlashDuration: 1.2,
 };
 
 export const warp = {
@@ -113,14 +143,19 @@ export const warp = {
         farDepth: 70,
         screenMargin: 1.2,
         streakDuration: 0.05,
-        hue: 0.6,
-        saturation: 0.2,
+        hue: stars.hue,
+        saturation: stars.saturation,
     },
 };
 
+/**
+ * Ścieżki względne (bez wiodącego `/`), żeby strona działała także pod podścieżką (vite `base: './'`).
+ * Wersja wysokiej rozdzielczości zdjęcia ma tę samą nazwę w podkatalogu `highResDir`.
+ */
 export const paths = {
-    cardTextures: ['/textures/name.webp', '/textures/diam.webp', '/textures/ress.webp', '/textures/bulk.webp'],
-    images: '/textures/images/',
-    previews: '/textures/images/previews/',
+    cardTextures: ['textures/name.webp', 'textures/diam.webp', 'textures/ress.webp', 'textures/bulk.webp'],
+    images: 'textures/images/',
+    previews: 'textures/images/previews/',
+    highResDir: 'hd/',
     defaultPreview: 'default',
 };

@@ -37,8 +37,8 @@ export function setupZoomPan(img) {
     let startX = 0;
     let startY = 0;
 
-    img.addEventListener("wheel", (event) => {
-        img.style.transition = "transform 0.2s";
+    img.addEventListener('wheel', (event) => {
+        img.style.transition = 'transform 0.2s';
         event.preventDefault();
         const rect = img.getBoundingClientRect();
         const mouseX = event.clientX - rect.left - rect.width / 2;
@@ -50,37 +50,37 @@ export function setupZoomPan(img) {
         applyTransform(img);
     }, { signal, passive: false });
 
-    img.addEventListener("mousedown", (event) => {
-        img.style.transition = "none";
+    img.addEventListener('mousedown', (event) => {
+        img.style.transition = 'none';
         dragging = true;
         startX = event.clientX - view.panX;
         startY = event.clientY - view.panY;
-        img.style.cursor = "grabbing";
+        img.style.cursor = 'grabbing';
     }, { signal });
 
-    window.addEventListener("mousemove", (event) => {
+    window.addEventListener('mousemove', (event) => {
         if (!dragging) return;
         view.panX = event.clientX - startX;
         view.panY = event.clientY - startY;
         applyTransform(img);
     }, { signal });
 
-    window.addEventListener("mouseup", () => {
+    window.addEventListener('mouseup', () => {
         if (!dragging) return;
         dragging = false;
-        img.style.cursor = "grab";
+        img.style.cursor = 'grab';
     }, { signal });
 
-    img.addEventListener("touchstart", (event) => {
+    img.addEventListener('touchstart', (event) => {
         if (event.touches.length !== 1) return;
-        img.style.transition = "none";
+        img.style.transition = 'none';
         dragging = true;
         startX = event.touches[0].clientX - view.panX;
         startY = event.touches[0].clientY - view.panY;
-        img.style.cursor = "grabbing";
+        img.style.cursor = 'grabbing';
     }, { signal, passive: false });
 
-    window.addEventListener("touchmove", (event) => {
+    window.addEventListener('touchmove', (event) => {
         if (!dragging || event.touches.length !== 1) return;
         view.panX = event.touches[0].clientX - startX;
         view.panY = event.touches[0].clientY - startY;
@@ -88,20 +88,20 @@ export function setupZoomPan(img) {
         event.preventDefault();
     }, { signal, passive: false });
 
-    window.addEventListener("touchend", () => {
+    window.addEventListener('touchend', () => {
         dragging = false;
-        img.style.cursor = "grab";
+        img.style.cursor = 'grab';
     }, { signal });
 
-    img.parentElement.addEventListener("close", () => {
-        img.style.transition = "transform 0.2s";
+    img.parentElement.addEventListener('close', () => {
+        img.style.transition = 'transform 0.2s';
         view.zoom = 1;
         view.panX = 0;
         view.panY = 0;
         applyTransform(img);
     }, { signal });
 
-    img.style.transition = "transform 0.2s";
+    img.style.transition = 'transform 0.2s';
     applyTransform(img);
 }
 
