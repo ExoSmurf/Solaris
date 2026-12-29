@@ -14,6 +14,8 @@ import { PlanetTag } from './navigation/PlanetTag.tsx';
 import { TopBar } from './navigation/TopBar.tsx';
 import { useNavigationKeys } from './navigation/useNavigationKeys.ts';
 import { PlanetPanel } from './planet/PlanetPanel.tsx';
+import { ReviewSky } from './reviews/ReviewSky.tsx';
+import { SkyDock } from './reviews/SkyDock.tsx';
 import { ScanToast } from './ScanToast.tsx';
 
 export function App({ scene }: { scene: SolarScene }) {
@@ -39,6 +41,8 @@ export function App({ scene }: { scene: SolarScene }) {
             <DepthScale scene={scene} />
             <PlanetTag scene={scene} />
             <PlanetPanel scene={scene} onCommission={commissionLike} />
+            <ReviewSky scene={scene} />
+            <SkyDock scene={scene} />
             <Dock scene={scene} />
             <Footer scene={scene} />
             <div>

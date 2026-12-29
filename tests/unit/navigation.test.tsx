@@ -6,6 +6,9 @@ import { Dock } from '../../src/ui/navigation/Dock.tsx';
 import { Footer } from '../../src/ui/navigation/Footer.tsx';
 import { PlanetTag } from '../../src/ui/navigation/PlanetTag.tsx';
 import { useNavigationKeys } from '../../src/ui/navigation/useNavigationKeys.ts';
+import { SkyDock } from '../../src/ui/reviews/SkyDock.tsx';
+import { ReviewSky } from '../../src/ui/reviews/ReviewSky.tsx';
+import { reviewGroups } from '../../src/config/reviews.ts';
 import { fakeScene } from './fakeScene.ts';
 
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
@@ -43,6 +46,83 @@ describe('DepthScale', () => {
         expect(setFocus).toHaveBeenLastCalledWith(false);
         fireEvent.click(button(/System/));
         expect(showOverview).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('Stars level', () => {
+    it('is marked during the flight and at the sky, and other levels lead back', () => {
+        const { scene, update, showStars, showOverview, next } = fakeScene();
+        const { container } = render(<DepthScale scene={scene} />);
+        fireEvent.click(button(/Stars/));
+        expect(showStars).toHaveBeenCalledTimes(1);
+        for (const mode of ['toStars', 'stars'] as const) {
+            act(() => update({ mode }));
+            expect(container.querySelector('[aria-current]')!.textContent).toBe('StarsReviews');
+        }
+        expect(button(/Renders/).disabled).toBe(true);
+        fireEvent.click(button(/System/));
+        fireEvent.click(button(/Planet/));
+        expect([showOverview.mock.calls.length, next.mock.calls.length]).toEqual([1, 1]);
+    });
+
+    it('hides the dock and changes the key hints', () => {
+        const { scene } = fakeScene({ mode: 'stars' });
+        const { container } = render(<><Dock scene={scene} /><Footer scene={scene} /></>);
+        expect(container.querySelector('nav')!.dataset.stowed).toBe('true');
+        expect(container.querySelector('nav')!.hasAttribute('inert')).toBe(true);
+        expect(screen.getByText(/next review/)).toBeTruthy();
+    });
+
+    it('shows one star for each review of the group and walks them with buttons and arrows', () => {
+        const { scene, update, showReview } = fakeScene({ mode: 'toStars' });
+        const { reviews } = reviewGroups[0];
+        render(<ReviewSky scene={scene} />);
+        expect(screen.queryByRole('region')).toBeNull();
+        act(() => update({ mode: 'stars' }));
+        expect(screen.getAllByRole('button', { name: /^Review by/ })).toHaveLength(reviews.length);
+        const quote = () => document.querySelector('blockquote')!.textContent;
+        expect(quote()).toBe(reviews[0].quote);
+        fireEvent.click(button('Next'));
+        expect(quote()).toBe(reviews[1].quote);
+        fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+        expect(quote()).toBe(reviews[2].quote);
+        expect(showReview).toHaveBeenLastCalledWith(2);
+        fireEvent.keyDown(document.body, { key: 'ArrowLeft' });
+        fireEvent.click(button('Previous'));
+        expect(quote()).toBe(reviews[0].quote);
+        const star = button(`Review by ${reviews[3].author}`);
+        star.focus();
+        fireEvent.click(star);
+        fireEvent.keyDown(star, { key: 'ArrowRight' });
+        expect(document.activeElement).toBe(button(`Review by ${reviews[4].author}`));
+    });
+
+    it('flies to the next constellation after the last review and back to the last one', () => {
+        const { scene, update, showStars } = fakeScene({ mode: 'stars' });
+        render(<ReviewSky scene={scene} />);
+        const quote = () => document.querySelector('blockquote')!.textContent;
+        fireEvent.click(button('Previous'));
+        expect(showStars).toHaveBeenLastCalledWith(2);
+        act(() => update({ skyIndex: 2 }));
+        expect(quote()).toBe(reviewGroups[2].reviews.at(-1)!.quote);
+        fireEvent.click(button('Next'));
+        expect(showStars).toHaveBeenLastCalledWith(0);
+        act(() => update({ skyIndex: 0 }));
+        expect(quote()).toBe(reviewGroups[0].reviews[0].quote);
+    });
+});
+
+describe('SkyDock', () => {
+    it('shows the topics only at the stars and flies to the chosen one', () => {
+        const { scene, update, showStars } = fakeScene({ mode: 'overview' });
+        render(<SkyDock scene={scene} />);
+        const dock = screen.getByRole('navigation', { name: 'Review topics', hidden: true });
+        expect(dock.hasAttribute('inert')).toBe(true);
+        act(() => update({ mode: 'stars' }));
+        expect(dock.hasAttribute('inert')).toBe(false);
+        expect(button('The result, 7 reviews').getAttribute('aria-current')).toBe('true');
+        fireEvent.click(button('Speed, 6 reviews'));
+        expect(showStars).toHaveBeenLastCalledWith(1);
     });
 });
 
@@ -114,6 +194,17 @@ describe('useNavigationKeys', () => {
         press('Escape');
         expect(setFocus).toHaveBeenLastCalledWith(false);
         update({ mode: 'follow' });
+        press('Escape');
+        expect(showOverview).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the arrows to the reviews at the stars, Escape goes back to the system', () => {
+        const { scene, next, previous, showOverview } = fakeScene({ mode: 'stars' });
+        render(<Keys scene={scene} />);
+        press('ArrowRight');
+        press('ArrowLeft');
+        press('Enter');
+        expect(next.mock.calls.length + previous.mock.calls.length).toBe(0);
         press('Escape');
         expect(showOverview).toHaveBeenCalledTimes(1);
     });

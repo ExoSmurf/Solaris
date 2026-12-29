@@ -3,14 +3,16 @@ import { paths } from '../../config/settings.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
 import { imageUrl } from '../../lib/images.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
-import { renderCount, visibleBodies } from './levels.ts';
+import { levelOf, renderCount, visibleBodies } from './levels.ts';
 import styles from './Dock.module.css';
 
 export function Dock({ scene }: { scene: SolarScene }) {
-    const { solarNo, targetIndex, isBusy, isBetweenSystems } = useSolar(scene);
+    const snapshot = useSolar(scene);
+    const { solarNo, targetIndex, isBusy, isBetweenSystems } = snapshot;
+    const isStowed = isBetweenSystems || levelOf(snapshot) === 'stars';
 
     return (
-        <nav className={styles.dock} aria-label="Worlds" data-stowed={isBetweenSystems}>
+        <nav className={styles.dock} aria-label="Worlds" data-stowed={isStowed} inert={isStowed}>
             {visibleBodies(solarNo).map(({ id, index }) => {
                 const { name, images = [], preview = paths.defaultPreview } = bodyInfo[id];
                 const isCenter = index === 0;

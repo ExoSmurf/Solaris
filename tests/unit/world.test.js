@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { CelestialBody } from '../../src/scene/world/body.ts';
-import { prepareShadows } from '../../src/scene/world/solarSystem.ts';
+import { prepareShadows, separateSurfaces } from '../../src/scene/world/solarSystem.ts';
 import { loadSolarSystem } from '../../src/scene/world/solarSystem.ts';
 import { systems } from '../../src/config/systems.ts';
 
@@ -141,6 +141,27 @@ describe('CelestialBody: dispose', () => {
     it('handles a material array and a missing map without throwing', () => {
         const mesh = new THREE.Mesh(new THREE.BoxGeometry(), [new THREE.MeshStandardMaterial(), new THREE.MeshStandardMaterial()]);
         expect(() => new CelestialBody({ id: 'a', spin: 0 }, mesh).dispose()).not.toThrow();
+    });
+});
+
+describe('separateSurfaces', () => {
+    it('gives every mesh its own depth offset and keeps the shared texture', () => {
+        const group = makeGroup();
+        const [first] = group.children;
+        const second = new THREE.Mesh(new THREE.BoxGeometry(), first.material);
+        second.material.side = THREE.DoubleSide;
+        group.add(second);
+        separateSurfaces(group);
+        expect(second.material).not.toBe(first.material);
+        expect(second.material.map).toBe(first.material.map);
+        expect(second.material.polygonOffsetUnits).toBeLessThan(first.material.polygonOffsetUnits);
+        expect(second.material.side).toBe(THREE.DoubleSide);
+    });
+
+    it('draws only the visible side of a flat ring', () => {
+        const ring = new THREE.Mesh(new THREE.BoxGeometry(6, 0.00006, 6), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }));
+        separateSurfaces(ring);
+        expect(ring.material.side).toBe(THREE.FrontSide);
     });
 });
 

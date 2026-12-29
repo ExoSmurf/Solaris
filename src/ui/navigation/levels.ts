@@ -3,14 +3,16 @@ import { isMoon, solarSystems } from '../../config/systems.ts';
 import type { SolarNo } from '../../config/systems.ts';
 import type { SolarSnapshot } from '../../scene/createSolarScene.ts';
 
-export type Level = 'system' | 'planet' | 'renders';
+export type Level = 'stars' | 'system' | 'planet' | 'renders';
 
+const STARS_MODES = ['toStars', 'stars'];
 const CLOSE_MODES = ['focusLock', 'focusHold', 'focusZoom', 'focused'];
 
 /**
- * How deep the camera is: the whole system, one planet, or its renders.
+ * How deep the camera is: the sky above the system, the whole system, one planet, or its renders.
  */
 export function levelOf({ mode, targetIndex }: Pick<SolarSnapshot, 'mode' | 'targetIndex'>): Level {
+    if (STARS_MODES.includes(mode)) return 'stars';
     if (targetIndex === 0) return 'system';
     return CLOSE_MODES.includes(mode) ? 'renders' : 'planet';
 }

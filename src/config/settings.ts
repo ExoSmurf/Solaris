@@ -27,6 +27,14 @@ export const camera = {
         duration: 1.4,
         barDuration: 1,
     },
+    /** Above the system, turned to the open sky where the reviews are. */
+    stars: {
+        position: { x: 26, y: 32, z: 26 },
+        look: { x: -20, y: 92, z: -20 },
+        duration: 1.8,
+        /** From one constellation to another. */
+        panDuration: 1.5,
+    },
     focus: {
         /** Radius of the planet on the screen, as a part of the screen height and width. */
         fill: { height: 0.33, width: 0.17 },
@@ -105,15 +113,47 @@ export const hud = {
 };
 
 export const stars = {
-    count: 2500,
-    minRadius: 35,
-    depth: 25,
-    size: 0.2,
+    count: 3000,
+    /** Far enough to have stars on every side also from above the system. */
+    minRadius: 90,
+    depth: 65,
+    size: 0.5,
     /** Zooming in closer than this does not zoom the stars, so there are always some behind the planet. */
     minFov: 30,
+    /** Most stars are faint, only a few are bright: the higher the power, the fewer bright ones. */
+    brightness: { min: 0.12, power: 2.5 },
+    /** The brightest stars are this many times bigger than the faint ones. */
+    brightSize: 2.4,
+    /** How much of its light a star loses while it twinkles, and how fast (radians per second). */
+    twinkle: { depth: 0.45, minSpeed: 0.6, maxSpeed: 2.4 },
+    /** From time to time a star flares up to `growth` times its size and brightness. Times are in seconds. */
+    flare: { share: 0.25, growth: 2, duration: 1.8, minPause: 60, maxPause: 180 },
     hue: 0.6,
     saturation: 0.2,
     texture: 'textures/circle.webp',
+};
+
+/** How the constellations of reviews look; their shapes are in `config/constellations.ts`. Sizes are in world units, `distance` is counted from the camera at the stars. */
+export const constellation = {
+    distance: 100,
+    radius: 23,
+    offset: { x: -19, y: 1 },
+    /** Narrower screens get a smaller block, like the rest of the interface. */
+    fullAspect: 16 / 9,
+    /** Its stars come from the starfield: size and lightness compared with the others. */
+    starSize: 3,
+    starLight: 0.85,
+    /** Lines. `gap` is the free space between a line and its star. */
+    edgeWidth: 0.09,
+    litEdgeWidth: 0.24,
+    gap: 1.5,
+    /** Drawing the lines, in seconds. It starts at this part of the flight and goes back faster. */
+    drawFrom: 0.8,
+    drawDelay: 0.13,
+    drawDuration: 0.45,
+    eraseSpeed: 4,
+    glowSpeed: 7,
+    colors: { edge: 0x6a48a8, litEdge: 0xe2ceff },
 };
 
 /** The planet at the renders level: it turns to the chosen render and gets its own light. */

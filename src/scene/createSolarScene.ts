@@ -12,6 +12,7 @@ import { createPlanetDrag } from './input/planetDrag.ts';
 import { createPlanetPicker } from './input/planetPicker.ts';
 import { addLights } from './backdrop.ts';
 import { createRenderLoop } from './loop.ts';
+import { createConstellations } from './world/constellation.ts';
 import { createSurfaceView } from './world/surfaceView.ts';
 import { createStarfield } from './backdrop.ts';
 import { createSystemLoader } from './systemLoader.ts';
@@ -32,6 +33,8 @@ export interface SolarSnapshot {
     isWarping: boolean;
     /** Stary układ już odleciał, a nowy jeszcze się nie pojawił. */
     isBetweenSystems: boolean;
+    /** Index of the constellation of reviews that the camera looks at. */
+    skyIndex: number;
     lowQuality: boolean;
     /** Id ciał, których modele są już wczytane (postęp na ekranie wejścia). */
     loadedIds: string[];
@@ -55,6 +58,7 @@ export function createSolarScene(container: HTMLElement) {
         isBusy: false,
         isWarping: false,
         isBetweenSystems: false,
+        skyIndex: 0,
         lowQuality: false,
         loadedIds: [],
         isLoaded: false,
@@ -86,6 +90,8 @@ export function createSolarScene(container: HTMLElement) {
     const hud = createTargetHud({ camera, cameraRig, scene, getBodies, isWarping: () => isWarping });
     const picker = createPlanetPicker({ engine, cameraRig, getBodies, canInteract });
     const surfaceView = createSurfaceView({ camera, cameraRig, scene, getBodies });
+    const constellations = createConstellations({ camera, cameraRig, starMaterial: starfield.material });
+    scene.add(constellations.object);
     const planetDrag = createPlanetDrag({
         canvas: renderer.domElement,
         canDrag: () => cameraRig.mode === 'focused',
@@ -97,6 +103,7 @@ export function createSolarScene(container: HTMLElement) {
         hud,
         picker,
         surfaceView,
+        constellations,
         warp,
         warpStars,
         starfield,
@@ -115,6 +122,7 @@ export function createSolarScene(container: HTMLElement) {
                 bodyId: activeSystem.bodies[cameraRig.targetIndex].id,
             }),
             mode: cameraRig.mode,
+            skyIndex: cameraRig.skyIndex,
             isBusy: cameraRig.isBusy() || isWarping,
             isWarping,
         });
@@ -186,6 +194,7 @@ export function createSolarScene(container: HTMLElement) {
      */
     function releaseGpu() {
         loader.dispose();
+        constellations.dispose();
         scene.traverse((node) => {
             if (node instanceof Light) node.dispose();
             if (!(node instanceof Points || node instanceof Line)) return;
@@ -236,6 +245,11 @@ export function createSolarScene(container: HTMLElement) {
             if (canInteract()) cameraRig.showOverview();
         },
 
+        /** Flight above the system, to the constellation of reviews with this index. */
+        showStars(index = 0) {
+            if (canInteract()) cameraRig.showStars(index);
+        },
+
         /** Przybliża śledzoną planetę albo oddala kamerę. */
         setFocus(focused: boolean) {
             if (canInteract()) cameraRig.setFocus(focused);
@@ -261,6 +275,11 @@ export function createSolarScene(container: HTMLElement) {
         /** Turns the close planet to the place of its render with this index. */
         showRender(index: number) {
             surfaceView.showRender(index);
+        },
+
+        /** Lights up the star of the review with this index, in the constellation that the camera looks at. */
+        showReview(index: number) {
+            constellations.showReview(index);
         },
 
         /** Tryb niskiej jakości wyłącza efekty (bloom). */

@@ -37,6 +37,33 @@ export function prepareShadows(root: Object3D, mode: ShadowMode) {
     });
 }
 
+/** A mesh this thin, compared with its width, is a flat ring. */
+const FLAT = 0.001;
+const DEPTH_STEP = 4;
+
+/**
+ * Stops surfaces that share one plane from flickering through each other.
+ * Every mesh gets its own small depth offset, and flat rings show only the side that faces the camera.
+ */
+export function separateSurfaces(root: Object3D) {
+    const size = new THREE.Vector3();
+    let order = 0;
+    root.traverse((node) => {
+        const mesh = node as Mesh<THREE.BufferGeometry, THREE.Material>;
+        if (!mesh.isMesh) return;
+        mesh.geometry.computeBoundingBox();
+        mesh.geometry.boundingBox!.getSize(size);
+        const isFlat = Math.min(size.x, size.y, size.z) < FLAT * Math.max(size.x, size.y, size.z);
+
+        const material = mesh.material.clone();
+        material.polygonOffset = true;
+        material.polygonOffsetUnits = -DEPTH_STEP * order;
+        if (isFlat) material.side = THREE.FrontSide;
+        mesh.material = material;
+        order += 1;
+    });
+}
+
 interface Options {
     scene: THREE.Scene;
     load?: (url: string) => Promise<THREE.Object3D>;
@@ -62,6 +89,7 @@ export async function loadSolarSystem(config: SystemConfig, { scene, load = load
     }));
 
     const bodies = config.bodies.map((cfg, i) => {
+        separateSurfaces(meshes[i]);
         prepareShadows(meshes[i], cfg.shadow ?? 'both');
         return new CelestialBody(cfg, meshes[i]);
     });

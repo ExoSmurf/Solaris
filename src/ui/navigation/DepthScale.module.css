@@ -1,6 +1,6 @@
 .scale {
     position: fixed;
-    top: 27.3rem;
+    top: 20rem;
     left: 3.2rem;
     z-index: var(--z-nav);
 }

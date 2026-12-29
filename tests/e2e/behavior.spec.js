@@ -344,3 +344,23 @@ test('Enter goes closer and Escape goes back one level at a time', async ({ page
     await waitForIdle(page);
     expect(await mode()).toBe('overview');
 });
+
+test('Stars shows the reviews in the sky, Escape goes back to the system', async ({ page }) => {
+    await openApp(page);
+    await goToLevel(page, 'Stars');
+    const sky = page.getByRole('region', { name: 'Selected reviews' });
+    await expect(sky.getByRole('button', { name: /^Review by/ })).toHaveCount(7);
+    const quote = sky.locator('blockquote');
+    const first = await quote.textContent();
+    await page.keyboard.press('ArrowRight');
+    await expect(quote).not.toHaveText(first);
+    await page.getByRole('navigation', { name: 'Review topics' }).getByRole('button', { name: /^Speed/ }).click();
+    await expect(sky.getByRole('button', { name: /^Review by/ })).toHaveCount(6);
+    await waitForIdle(page);
+    await expect(worldButton(page, 'Earth')).not.toBeInViewport();
+    await page.keyboard.press('Escape');
+    await waitForIdle(page);
+    await expect(sky).toHaveCount(0);
+    await flyTo(page, 'Earth');
+    expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('follow');
+});

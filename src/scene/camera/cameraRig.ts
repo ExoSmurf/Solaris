@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import type { camera as cameraSettings } from '../../config/settings.ts';
 import { easeInOutCubic, jitterNoise } from '../math.ts';
+import { constellations } from '../../config/constellations.ts';
 import type { Point } from '../math.ts';
 
-export type CameraMode = 'intro' | 'overview' | 'travel' | 'follow' | 'focusLock' | 'focusHold' | 'focusZoom' | 'focused' | 'focusOut';
+export type CameraMode = 'intro' | 'overview' | 'travel' | 'follow' | 'focusLock' | 'focusHold' | 'focusZoom' | 'focused' | 'focusOut' | 'toStars' | 'stars';
 
 export type CameraRig = ReturnType<typeof createCameraRig>;
 
@@ -16,13 +17,13 @@ interface RigBody {
 interface Options {
     camera: THREE.PerspectiveCamera;
     controls: { target: THREE.Vector3; enabled: boolean; update: (dt: number) => void };
-    config: Pick<typeof cameraSettings, 'position' | 'fov' | 'intro' | 'fly' | 'focus'>;
+    config: Pick<typeof cameraSettings, 'position' | 'fov' | 'intro' | 'fly' | 'focus' | 'stars'>;
     onChange?: (state: { mode: CameraMode; targetIndex: number }) => void;
 }
 
 type Action = () => void;
 
-const BUSY_MODES = new Set<CameraMode>(['intro', 'travel', 'focusLock', 'focusHold', 'focusZoom', 'focusOut']);
+const BUSY_MODES = new Set<CameraMode>(['intro', 'travel', 'focusLock', 'focusHold', 'focusZoom', 'focusOut', 'toStars']);
 const FOCUSED_MODES = new Set<CameraMode>(['focusLock', 'focusHold', 'focusZoom', 'focused']);
 const PROGRESS_EPSILON = 1e-9;
 
@@ -61,11 +62,23 @@ export function nextPlanetIndex(bodies: { isMoon: boolean }[], current: number, 
     return planets.filter((i) => i < current).at(-1) ?? planets.at(-1)!;
 }
 
+const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Point in the sky to which the camera turns to show the constellation with this index.
+ */
+export function skyLook(index: number, { position, look }: Pick<typeof cameraSettings.stars, 'position' | 'look'>) {
+    const from = new THREE.Vector3().copy(position);
+    const turn = THREE.MathUtils.degToRad(-constellations[index].turn);
+    return new THREE.Vector3().copy(look).sub(from).applyAxisAngle(UP, turn).add(from);
+}
+
 /**
  * Tworzy sterowanie kamerą z trybami:
  * intro (kamera czeka z dala od układu na start),
  * overview (orbita wokół centrum), travel (lot do ciała), follow (śledzenie planety z pozycji domyślnej),
- * focusLock -> focusHold -> focusZoom -> focused (dwufazowe przybliżenie z przystankiem), focusOut (oddalenie).
+ * focusLock -> focusHold -> focusZoom -> focused (dwufazowe przybliżenie z przystankiem), focusOut (oddalenie),
+ * toStars -> stars (nad układem, widok na niebo z opiniami).
  * @param options.camera - kamera sceny
  * @param options.controls - OrbitControls używane w trybie overview
  * @param options.config - `camera` z config/settings.ts (position.start, fov, fly, focus)
@@ -78,6 +91,8 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
     const fromLook = new THREE.Vector3();
     const fromPosition = new THREE.Vector3();
     const targetPosition = new THREE.Vector3();
+    const skyPosition = new THREE.Vector3().copy(config.stars.position);
+    const skyLooks = constellations.map((_, index) => skyLook(index, config.stars));
     const aim = new THREE.Vector3();
     const viewDirection = new THREE.Vector3();
     const viewRight = new THREE.Vector3();
@@ -86,6 +101,7 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
     let bodies: RigBody[] = [];
     let mode: CameraMode = 'overview';
     let targetIndex = 0;
+    let skyIndex = 0;
     let progress = 0;
     let duration = 1;
     let fromFov = config.fov.default;
@@ -128,6 +144,15 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         targetIndex = index;
         refocusOnArrival = refocus;
         startPhase('travel', travelDuration);
+    }
+
+    function flyToStars(index: number) {
+        const isThere = mode === 'stars';
+        fromLook.copy(look);
+        fromPosition.copy(camera.position);
+        targetIndex = 0;
+        skyIndex = index;
+        startPhase('toStars', isThere ? config.stars.panDuration : config.stars.duration);
     }
 
     function startFov(to: number, nextMode: CameraMode, phaseDuration: number) {
@@ -230,6 +255,11 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
             return targetIndex;
         },
 
+        /** Index of the constellation that the camera looks at, at the stars or on the way there. */
+        get skyIndex() {
+            return skyIndex;
+        },
+
         /**
          * Czy kamera jest w trakcie ruchu (lot, fazy przybliżania albo oddalanie).
          */
@@ -304,6 +334,17 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         showOverview,
 
         /**
+         * Flies above the system and turns to the constellation with this index.
+         * @returns false when the camera is moving or already there
+         */
+        showStars(index = 0) {
+            if (isBusy() || (mode === 'stars' && index === skyIndex)) return false;
+            if (mode === 'focused') startUnfocus(() => flyToStars(index));
+            else flyToStars(index);
+            return true;
+        },
+
+        /**
          * Włącza lub wyłącza przybliżenie na śledzoną planetę.
          * @param on - true: przybliż (dwie fazy z przystankiem); false: oddal
          * @param options - then: wywoływane po zakończeniu oddalania (tylko przy on = false)
@@ -327,7 +368,7 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
          * @param dt - czas od poprzedniej klatki w sekundach
          */
         update(dt: number) {
-            if (bodies.length === 0 || mode === 'intro') return;
+            if (bodies.length === 0 || mode === 'intro' || mode === 'stars') return;
 
             if (mode === 'overview') {
                 targetWorld(look);
@@ -342,6 +383,15 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
                 camera.position.lerpVectors(fromPosition, home, t);
                 camera.lookAt(look);
                 if (progress >= 1) finishTravel();
+                return;
+            }
+
+            if (mode === 'toStars') {
+                const t = advanceProgress(dt);
+                look.lerpVectors(fromLook, skyLooks[skyIndex], t);
+                camera.position.lerpVectors(fromPosition, skyPosition, t);
+                camera.lookAt(look);
+                if (progress >= 1) setMode('stars');
                 return;
             }
 

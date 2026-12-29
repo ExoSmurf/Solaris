@@ -655,3 +655,61 @@ describe('close view of a planet', () => {
         expect(camera.fov).toBeCloseTo(cameraConfig.fov.default);
     });
 });
+
+describe('cameraRig: stars', () => {
+    const { position, look, duration } = cameraConfig.stars;
+    const SKY = new THREE.Vector3().copy(position);
+
+    it('flies above the system and stays there, turned to the sky', () => {
+        const { rig, camera } = setup();
+        expect(rig.showStars()).toBe(true);
+        expect([rig.mode, rig.isBusy(), rig.showStars()]).toEqual(['toStars', true, false]);
+        run(rig, duration + 0.1);
+        expect([rig.mode, rig.isBusy(), rig.targetIndex]).toEqual(['stars', false, 0]);
+        run(rig, 1);
+        expect(camera.position.distanceTo(SKY)).toBeLessThan(1e-6);
+        expect(looksAt(camera, new THREE.Vector3().copy(look))).toBeCloseTo(1, 5);
+        expect(rig.showStars()).toBe(false);
+    });
+
+    it('turns from one constellation to another without leaving the place', () => {
+        const { rig, camera } = setup();
+        rig.showStars();
+        run(rig, duration + 0.1);
+        const before = camera.getWorldDirection(new THREE.Vector3());
+        expect(rig.showStars(1)).toBe(true);
+        expect([rig.mode, rig.skyIndex]).toEqual(['toStars', 1]);
+        run(rig, cameraConfig.stars.panDuration + 0.1);
+        expect(rig.mode).toBe('stars');
+        expect(camera.position.distanceTo(SKY)).toBeLessThan(1e-6);
+        expect(before.angleTo(camera.getWorldDirection(new THREE.Vector3()))).toBeGreaterThan(0.5);
+    });
+
+    it('goes back to the system or straight to a planet', () => {
+        const { rig, camera } = setup();
+        rig.showStars();
+        run(rig, duration + 0.1);
+        expect(rig.showOverview()).toBe(true);
+        run(rig, FLY + 0.1);
+        expect(rig.mode).toBe('overview');
+        expect(camera.position.distanceTo(HOME)).toBeLessThan(1e-3);
+        rig.showStars();
+        run(rig, duration + 0.1);
+        expect(rig.select(2)).toBe(true);
+        run(rig, FLY + 0.1);
+        expect([rig.mode, rig.targetIndex]).toEqual(['follow', 2]);
+    });
+
+    it('zooms out first when a planet is close', () => {
+        const { rig, camera } = setup();
+        rig.select(1);
+        run(rig, FLY + 0.1);
+        rig.setFocus(true);
+        run(rig, FOCUS_IN + 0.1);
+        expect(rig.showStars()).toBe(true);
+        expect(rig.mode).toBe('focusOut');
+        run(rig, FOCUS_OUT + duration + 0.2);
+        expect(rig.mode).toBe('stars');
+        expect(camera.fov).toBe(cameraConfig.fov.default);
+    });
+});

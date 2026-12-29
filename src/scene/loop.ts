@@ -5,6 +5,7 @@ import type { CameraRig } from './camera/cameraRig.ts';
 import type { createWarpStars, createWarpTransition } from './camera/warpTransition.ts';
 import type { createStarfield } from './backdrop.ts';
 import type { Engine } from './engine.ts';
+import type { Constellations } from './world/constellation.ts';
 import type { SurfaceView } from './world/surfaceView.ts';
 import type { LoadedSystem } from './systemLoader.ts';
 
@@ -14,6 +15,7 @@ interface Deps {
     hud: { update: (dt: number) => void };
     picker: { update: () => void };
     surfaceView: SurfaceView;
+    constellations: Constellations;
     warp: ReturnType<typeof createWarpTransition>;
     warpStars: ReturnType<typeof createWarpStars>;
     starfield: ReturnType<typeof createStarfield>;
@@ -31,7 +33,7 @@ function isMobile() {
 /**
  * Główna pętla animacji: kamera, HUD, ruch planet, celowanie i render z przelotem.
  */
-export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, warp, warpStars, starfield, getSystem, isLowQuality }: Deps) {
+export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, constellations, warp, warpStars, starfield, getSystem, isLowQuality }: Deps) {
     const vignette = document.getElementById('warpVignette')!;
     const warpShift = new Vector3();
     let lastFrameTime = 0;
@@ -47,6 +49,7 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
         warpShift.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(offset);
         camera.position.add(warpShift);
         starfield.material.opacity = 1 - intensity;
+        constellations.setOpacity(1 - intensity);
         vignette.style.opacity = String(intensity);
         warpStars.update(dt, speed, intensity, camera);
         engine.render(isLowQuality());
@@ -69,9 +72,11 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
             cameraRig.update(dt);
             engine.camera.updateMatrixWorld();
             surfaceView.update(dt);
+            constellations.update(dt);
             hud.update(dt);
             starfield.setFov(engine.camera.fov);
         }
+        starfield.update(dt);
         picker.update();
         renderWithWarp(dt);
     }
