@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { pickOnScreen, isClickGesture, createTargetReticle, cursorAction } from '../../src/ui/targetReticle.js';
+import { pickOnScreen, isClickGesture, createTargetReticle, cursorAction } from '../../src/ui/targetReticle.ts';
 
 const hitConfig = { minHitRadius: 28, hitScale: 1.6 };
 

@@ -2,12 +2,10 @@ import * as THREE from 'three';
 
 /**
  * Losowe gwiazdy na sferze wokół sceny.
- * @param {{numStars?: number}} [options]
- * @returns {THREE.Points}
  */
 export function createStarfield({ numStars = 2500 } = {}) {
-    const verts = [];
-    const colors = [];
+    const verts: number[] = [];
+    const colors: number[] = [];
     for (let i = 0; i < numStars; i += 1) {
         const radius = Math.random() * 25 + 35;
         const theta = 2 * Math.PI * Math.random();

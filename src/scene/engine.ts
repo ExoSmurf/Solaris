@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { camera as cameraConfig, render as renderConfig } from '../config/settings.js';
+import { camera as cameraConfig, render as renderConfig } from '../config/settings.ts';
 
 export type Engine = ReturnType<typeof createEngine>;
 

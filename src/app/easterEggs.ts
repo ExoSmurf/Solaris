@@ -1,4 +1,4 @@
-import { systems } from '../config/systems.js';
+import { systems } from '../config/systems.ts';
 
 /** Planety potrzebne do „ALL SYSTEMS SCANNED": bez księżyców i ciał centralnych (pierwsze w każdym układzie). */
 export const planetIds = Object.values(systems)

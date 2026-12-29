@@ -1,12 +1,12 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bodyInfo } from '../../src/config/info.js';
-import { closeTopDialog, openDialogWithHistory } from '../../src/ui/dialogHistory.js';
+import { bodyInfo } from '../../src/config/info.ts';
+import { closeTopDialog, openDialogWithHistory } from '../../src/ui/dialogHistory.ts';
 import { PlanetPhotos } from '../../src/ui/info/PlanetPhotos.tsx';
 import { fakeScene } from './fakeScene.ts';
 
-vi.mock('../../src/ui/dialogHistory.js', () => ({
+vi.mock('../../src/ui/dialogHistory.ts', () => ({
     openDialogWithHistory: vi.fn(),
     closeTopDialog: vi.fn(),
     syncClosedDialog: vi.fn(),

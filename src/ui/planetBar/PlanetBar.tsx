@@ -1,6 +1,6 @@
-import { bodyInfo } from '../../config/info.js';
-import { paths } from '../../config/settings.js';
-import { solarSystems } from '../../config/systems.js';
+import { bodyInfo } from '../../config/info.ts';
+import { paths } from '../../config/settings.ts';
+import { solarSystems } from '../../config/systems.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
 

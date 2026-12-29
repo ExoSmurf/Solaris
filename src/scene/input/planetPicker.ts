@@ -1,17 +1,16 @@
 import * as THREE from 'three';
-import { hud as hudConfig } from '../../config/settings.js';
-import { createTargetReticle, cursorAction, isClickGesture, pickOnScreen } from '../../ui/targetReticle.js';
-import { createScrambler } from '../../ui/scrambleText.js';
-import { bracketFrame } from '../../ui/lockBrackets.js';
-import { scaledHud } from '../../ui/uiScale.js';
-import { projectToScreen } from '../projection.js';
-import { bodyInfo } from '../../config/info.js';
-import type { CameraRig } from '../../camera/cameraRig.js';
-import type { CelestialBody } from '../../world/body.js';
+import { hud as hudConfig } from '../../config/settings.ts';
+import { createTargetReticle, cursorAction, isClickGesture, pickOnScreen } from '../../ui/targetReticle.ts';
+import type { CursorAction } from '../../ui/targetReticle.ts';
+import { createScrambler } from '../../ui/scrambleText.ts';
+import { bracketFrame } from '../../ui/lockBrackets.ts';
+import { scaledHud } from '../../ui/uiScale.ts';
+import { projectToScreen } from '../projection.ts';
+import { bodyInfo } from '../../config/info.ts';
+import type { CameraRig } from '../../camera/cameraRig.ts';
+import type { CelestialBody } from '../../world/body.ts';
 import type { Engine } from '../engine.ts';
 import { createHoverLabel } from './hoverLabel.ts';
-
-type CursorAction = 'target' | 'zoom-in' | 'zoom-out' | 'none';
 
 interface Deps {
     engine: Engine;
@@ -99,7 +98,7 @@ export function createPlanetPicker({ engine, cameraRig, getBodies, canInteract }
         hoveredIndex = -1;
         const interactive = pointer.inside && canInteract();
         if (interactive) hoveredIndex = pickOnScreen(pointer, hoverCandidates(), scaledHud().hover);
-        showCursorAction(cursorAction(cameraRig.mode, hoveredIndex >= 0, interactive) as CursorAction);
+        showCursorAction(cursorAction(cameraRig.mode, hoveredIndex >= 0, interactive));
         if (hoveredIndex < 0) {
             hoverLabel.clear();
             reticle.hide();

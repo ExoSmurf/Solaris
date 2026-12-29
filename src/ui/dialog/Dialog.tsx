@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { syncClosedDialog } from '../dialogHistory.js';
+import { syncClosedDialog } from '../dialogHistory.ts';
 
 interface Props {
     id: string;

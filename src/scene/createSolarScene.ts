@@ -1,17 +1,17 @@
 import { Light, Line, Points } from 'three';
 import type { Material, PointsMaterial } from 'three';
-import { camera as cameraConfig, warp as warpConfig } from '../config/settings.js';
-import type { SolarNo } from '../config/systems.js';
-import { createCameraRig, nextPlanetIndex } from '../camera/cameraRig.js';
-import type { CameraMode } from '../camera/cameraRig.js';
-import { createWarpStars, createWarpTransition } from '../camera/warpTransition.js';
+import { camera as cameraConfig, warp as warpConfig } from '../config/settings.ts';
+import type { SolarNo } from '../config/systems.ts';
+import { createCameraRig, nextPlanetIndex } from '../camera/cameraRig.ts';
+import type { CameraMode } from '../camera/cameraRig.ts';
+import { createWarpStars, createWarpTransition } from '../camera/warpTransition.ts';
 import { createStore } from '../lib/store.ts';
 import { createEngine } from './engine.ts';
 import { createTargetHud } from './hud/targetHud.ts';
 import { createPlanetPicker } from './input/planetPicker.ts';
-import { addLights } from './lighting.js';
+import { addLights } from './lighting.ts';
 import { createRenderLoop } from './loop.ts';
-import { createStarfield } from './starfield.js';
+import { createStarfield } from './starfield.ts';
 import { createSystemLoader } from './systemLoader.ts';
 import type { LoadedSystem } from './systemLoader.ts';
 

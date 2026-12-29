@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { bodyInfo } from '../../config/info.js';
-import { paths } from '../../config/settings.js';
+import { bodyInfo } from '../../config/info.ts';
+import { paths } from '../../config/settings.ts';
 import { useHighResImage } from '../../hooks/useHighResImage.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
-import { resetZoomPan, setupZoomPan } from '../../info/zoomPan.js';
+import { resetZoomPan, setupZoomPan } from '../../info/zoomPan.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
 import { CloseButton } from '../dialog/CloseButton.tsx';
 import { Dialog } from '../dialog/Dialog.tsx';
-import { openDialogWithHistory } from '../dialogHistory.js';
-import { createSlideArrow } from '../slideArrow.js';
+import { openDialogWithHistory } from '../dialogHistory.ts';
+import { createSlideArrow } from '../slideArrow.ts';
 
 function ArrowButton({ id, onClick }: { id: string; onClick: () => void }) {
     return (

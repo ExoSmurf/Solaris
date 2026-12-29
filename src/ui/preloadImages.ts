@@ -1,19 +1,18 @@
 /**
  * Tworzy preloader zdjęć, który ładuje każdy adres tylko raz, żeby przeglądarka miała je w cache,
  * zanim zostaną pokazane.
- * @param {function(string): unknown} [load] - funkcja ładująca jeden adres; domyślnie tworzy `new Image()`
- * @returns {{preload: function(string[]): number}}
+ * @param load - funkcja ładująca jeden adres; domyślnie tworzy `new Image()`
  */
-export function createImagePreloader(load = defaultLoad) {
-    const requested = new Set();
+export function createImagePreloader(load: (url: string) => unknown = defaultLoad) {
+    const requested = new Set<string>();
 
     return {
         /**
          * Zaczyna ładować zdjęcia, których jeszcze nie ładowano.
-         * @param {string[]} urls - adresy zdjęć
-         * @returns {number} ile nowych adresów zaczęto ładować
+         * @param urls - adresy zdjęć
+         * @returns ile nowych adresów zaczęto ładować
          */
-        preload(urls) {
+        preload(urls: string[]) {
             let started = 0;
             for (const url of urls) {
                 if (!url || requested.has(url)) continue;
@@ -28,10 +27,9 @@ export function createImagePreloader(load = defaultLoad) {
 
 /**
  * Domyślne ładowanie: tworzy obrazek poza stroną, co wystarczy, żeby przeglądarka go pobrała i zapisała w cache.
- * @param {string} url - adres zdjęcia
- * @returns {HTMLImageElement}
+ * @param url - adres zdjęcia
  */
-function defaultLoad(url) {
+function defaultLoad(url: string) {
     const image = new Image();
     image.decoding = 'async';
     image.src = url;
@@ -40,10 +38,9 @@ function defaultLoad(url) {
 
 /**
  * Adresy zdjęć planety: wersja zwykła (.webp) i wysokiej rozdzielczości (2.webp), w tej kolejności.
- * @param {string[] | undefined} images - nazwy zdjęć z config/info.js
- * @param {string} basePath - katalog zdjęć (paths.images)
- * @returns {string[]}
+ * @param images - nazwy zdjęć z config/info.js
+ * @param basePath - katalog zdjęć (paths.images)
  */
-export function planetImageUrls(images, basePath) {
+export function planetImageUrls(images: string[] | undefined, basePath: string) {
     return (images ?? []).flatMap((name) => [`${basePath}${name}.webp`, `${basePath}${name}2.webp`]);
 }

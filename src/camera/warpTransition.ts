@@ -1,14 +1,22 @@
 import * as THREE from 'three';
+import type { warp as warpSettings } from '../config/settings.ts';
+
+type WarpPhase = 'accelerate' | 'cruise' | 'decelerate' | 'idle';
+type WarpConfig = Omit<typeof warpSettings, 'stars'>;
+
+interface WarpCallbacks {
+    onCruise?: () => void;
+    onDone?: () => void;
+}
 
 /**
  * Przesunięcie kamery (w prawo, wzdłuż jej osi X) w danej fazie przelotu.
  * Rozpędzanie: 0 → distance (ease-in), lot: distance, hamowanie: -distance → 0 (ease-out).
- * @param {'accelerate'|'cruise'|'decelerate'|'idle'} phase - faza przelotu
- * @param {number} progress - postęp fazy 0..1 (ignorowany w 'cruise' i 'idle')
- * @param {number} distance - jak daleko kamera odlatuje od układu
- * @returns {number}
+ * @param phase - faza przelotu
+ * @param progress - postęp fazy 0..1 (ignorowany w 'cruise' i 'idle')
+ * @param distance - jak daleko kamera odlatuje od układu
  */
-export function warpOffset(phase, progress, distance) {
+export function warpOffset(phase: WarpPhase, progress: number, distance: number) {
     const u = THREE.MathUtils.clamp(progress, 0, 1);
     if (phase === 'accelerate') return distance * u ** 3;
     if (phase === 'cruise') return distance;
@@ -18,12 +26,11 @@ export function warpOffset(phase, progress, distance) {
 
 /**
  * Prędkość kamery (jednostki/s) w danej fazie przelotu, zgodna z pochodną warpOffset.
- * @param {'accelerate'|'cruise'|'decelerate'|'idle'} phase - faza przelotu
- * @param {number} progress - postęp fazy 0..1
- * @param {{distance: number, accelerateDuration: number, decelerateDuration: number}} config - ustawienia przelotu
- * @returns {number}
+ * @param phase - faza przelotu
+ * @param progress - postęp fazy 0..1
+ * @param config - ustawienia przelotu
  */
-export function warpSpeed(phase, progress, config) {
+export function warpSpeed(phase: WarpPhase, progress: number, config: Omit<WarpConfig, 'minCruiseDuration'>) {
     const u = THREE.MathUtils.clamp(progress, 0, 1);
     const { distance, accelerateDuration, decelerateDuration } = config;
     if (phase === 'accelerate') return (3 * distance * u ** 2) / accelerateDuration;
@@ -34,11 +41,10 @@ export function warpSpeed(phase, progress, config) {
 
 /**
  * Zawija współrzędną w przedział [-bound, bound] (gwiazda, która wyleciała z lewej, wraca z prawej).
- * @param {number} value - współrzędna
- * @param {number} bound - połowa szerokości przedziału (> 0)
- * @returns {number}
+ * @param value - współrzędna
+ * @param bound - połowa szerokości przedziału (> 0)
  */
-export function wrapCoordinate(value, bound) {
+export function wrapCoordinate(value: number, bound: number) {
     const span = 2 * bound;
     return ((((value + bound) % span) + span) % span) - bound;
 }
@@ -46,20 +52,20 @@ export function wrapCoordinate(value, bound) {
 /**
  * Tworzy przelot między układami: kamera rozpędza się w prawo, leci, aż nowy układ się załaduje,
  * pojawia się na lewo od niego i hamuje. Sam nie rusza kamery, tylko liczy przesunięcie i prędkość.
- * @param {{distance: number, accelerateDuration: number, decelerateDuration: number, minCruiseDuration: number}} config - settings.warp
- * @returns {{readonly active: boolean, readonly phase: string, start: function, arrive: function, update: function}}
+ * @param config - settings.warp
+ * @returns
  *   start({onCruise, onDone}): zaczyna przelot; onCruise wołane raz, gdy stary układ jest już poza kadrem;
  *   arrive(): nowy układ gotowy, można hamować; update(dt): zwraca {offset, speed, intensity}
  */
-export function createWarpTransition(config) {
-    let phase = 'idle';
+export function createWarpTransition(config: WarpConfig) {
+    let phase: WarpPhase = 'idle';
     let elapsed = 0;
     let arrived = false;
-    let callbacks = {};
+    let callbacks: WarpCallbacks = {};
 
     const maxSpeed = warpSpeed('cruise', 0, config);
 
-    function enter(next) {
+    function enter(next: WarpPhase) {
         phase = next;
         elapsed = 0;
     }
@@ -68,7 +74,7 @@ export function createWarpTransition(config) {
         get active() { return phase !== 'idle'; },
         get phase() { return phase; },
 
-        start({ onCruise, onDone } = {}) {
+        start({ onCruise, onDone }: WarpCallbacks = {}) {
             if (phase !== 'idle') return;
             callbacks = { onCruise, onDone };
             arrived = false;
@@ -79,7 +85,7 @@ export function createWarpTransition(config) {
             arrived = true;
         },
 
-        update(dt) {
+        update(dt: number) {
             elapsed += dt;
             if (phase === 'accelerate' && elapsed >= config.accelerateDuration) {
                 enter('cruise');
@@ -108,11 +114,11 @@ export function createWarpTransition(config) {
 /**
  * Tworzy warstwę gwiazd przelotu: smugi przyklejone do kamery, które przesuwają się w lewo
  * z prędkością kamery i wydłużają się wraz z nią (rozmycie ruchu). Kolory jak w zwykłym starfieldzie.
- * @param {{count: number, nearDepth: number, farDepth: number, screenMargin: number, streakDuration: number, hue: number, saturation: number}} config - settings.warp.stars
- * @returns {{object: THREE.LineSegments, update: function}}
+ * @param config - settings.warp.stars
+ * @returns
  *   update(dt, speed, intensity, camera): przesuwa smugi i ustawia je przed kamerą
  */
-export function createWarpStars(config) {
+export function createWarpStars(config: typeof warpSettings.stars) {
     const { count, nearDepth, farDepth, screenMargin, streakDuration, hue, saturation } = config;
     const positions = new Float32Array(count * 6);
     const colors = new Float32Array(count * 8);
@@ -140,7 +146,7 @@ export function createWarpStars(config) {
     return {
         object,
 
-        update(dt, speed, intensity, camera) {
+        update(dt: number, speed: number, intensity: number, camera: THREE.PerspectiveCamera) {
             object.visible = intensity > 0;
             if (!object.visible) return;
 

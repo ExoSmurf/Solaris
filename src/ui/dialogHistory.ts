@@ -1,23 +1,20 @@
-import { closeDialog, openDialog } from './dialogs.js';
+import { closeDialog, openDialog } from './dialogs.ts';
 
-const openDialogs = [];
+const openDialogs: HTMLDialogElement[] = [];
 let goingBack = false;
 
 /**
  * Ile dialogów jest otwartych według bieżącego wpisu w historii przeglądarki.
- * @returns {number}
  */
-function historyDepth() {
+function historyDepth(): number {
     return history.state?.dialogDepth ?? 0;
 }
 
 /**
  * Otwiera dialog nad pozostałymi i zapisuje to w historii, żeby przycisk Wstecz go zamykał.
- * @param {string} dialogId
- * @returns {void}
  */
-export function openDialogWithHistory(dialogId) {
-    const dialog = document.getElementById(dialogId);
+export function openDialogWithHistory(dialogId: string) {
+    const dialog = document.getElementById(dialogId) as HTMLDialogElement;
     openDialog(dialog);
     if (openDialogs.includes(dialog)) return;
     openDialogs.push(dialog);
@@ -27,7 +24,6 @@ export function openDialogWithHistory(dialogId) {
 /**
  * Zamyka wierzchni dialog, cofając historię. Samo zamknięcie następuje w obsłudze `popstate`,
  * więc przycisk X, Escape i Wstecz działają tak samo.
- * @returns {void}
  */
 export function closeTopDialog() {
     if (openDialogs.length === 0 || goingBack) return;
@@ -37,25 +33,21 @@ export function closeTopDialog() {
 
 /**
  * Porządkuje historię, gdy przeglądarka sama zamknęła wierzchni dialog.
- * @param {HTMLDialogElement} dialog
- * @returns {void}
  */
-export function syncClosedDialog(dialog) {
+export function syncClosedDialog(dialog: HTMLDialogElement) {
     if (openDialogs.at(-1) === dialog) closeTopDialog();
 }
 
 /**
  * Zamyka dialogi, których nie ma w bieżącym wpisie historii.
- * @returns {void}
  */
 function syncWithHistory() {
     goingBack = false;
-    while (openDialogs.length > historyDepth()) closeDialog(openDialogs.pop());
+    while (openDialogs.length > historyDepth()) closeDialog(openDialogs.pop()!);
 }
 
 /**
  * Podpina obsługę Escape i przycisku Wstecz do zamykania dialogów.
- * @returns {void}
  */
 export function initDialogHistory() {
     if (historyDepth() > 0) history.replaceState(null, '');

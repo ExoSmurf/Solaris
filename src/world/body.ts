@@ -1,16 +1,17 @@
 import * as THREE from 'three';
-import { advance } from '../motion/motion.js';
+import type { Axes, BodyConfig, Wobble } from '../config/systems.ts';
+import { advance } from '../motion/motion.ts';
 
-const MAP_KEYS = ['map', 'lightMap', 'bumpMap', 'normalMap', 'aoMap', 'emissiveMap', 'specularMap'];
+const MAP_KEYS = ['map', 'lightMap', 'bumpMap', 'normalMap', 'aoMap', 'emissiveMap', 'specularMap'] as const;
 
 /**
  * Mierzy kulę otaczającą model (ze skalą modelu): promień i środek w układzie lokalnym modelu.
  * Środek bywa przesunięty względem punktu zaczepienia modelu (tak jest zbudowana część modeli).
  * Wywoływane przed podpięciem innych ciał (księżyców), żeby ich nie liczyć.
- * @param {THREE.Object3D} mesh - model ciała
- * @returns {{radius: number, localCenter: THREE.Vector3}} promień w jednostkach świata (0 dla pustego modelu)
+ * @param mesh - model ciała
+ * @returns promień w jednostkach świata (0 dla pustego modelu)
  */
-function measureBounds(mesh) {
+function measureBounds(mesh: THREE.Object3D) {
     mesh.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(mesh);
     if (box.isEmpty()) return { radius: 0, localCenter: new THREE.Vector3() };
@@ -22,11 +23,24 @@ function measureBounds(mesh) {
  * Jedno ciało niebieskie w scenie: model (mesh) i opcjonalny pivot, wokół którego krąży.
  */
 export class CelestialBody {
+    readonly id: string;
+    readonly isMoon: boolean;
+    readonly spin: number;
+    readonly meshOffset: Axes;
+    readonly mesh: THREE.Object3D;
+    readonly wobble: Wobble | null;
+    wobbleDown: boolean;
+    readonly radius: number;
+    readonly localCenter: THREE.Vector3;
+    readonly pivot: THREE.Object3D | null;
+    readonly orbitSpeed: number = 0;
+    readonly pivotOffset: Axes = {};
+
     /**
-     * @param {object} config - wpis ciała z config/systems.js (id, position, spin, orbit, scale, wobble, showInBar)
-     * @param {THREE.Object3D} mesh - załadowany model (gltf.scene)
+     * @param config - wpis ciała z config/systems.js (id, position, spin, orbit, scale, wobble, showInBar)
+     * @param mesh - załadowany model (gltf.scene)
      */
-    constructor(config, mesh) {
+    constructor(config: BodyConfig, mesh: THREE.Object3D) {
         this.id = config.id;
         this.isMoon = config.showInBar === false;
         this.spin = config.spin;
@@ -51,25 +65,24 @@ export class CelestialBody {
 
     /**
      * Środek widocznego modelu w świecie (uwzględnia obrót, orbitę i przesunięcie modelu względem punktu zaczepienia).
-     * @param {THREE.Vector3} target - wektor, do którego zapisać wynik
-     * @returns {THREE.Vector3} target
+     * @param target - wektor, do którego zapisać wynik
+     * @returns target
      */
-    worldCenter(target) {
+    worldCenter(target: THREE.Vector3) {
         return this.mesh.localToWorld(target.copy(this.localCenter));
     }
 
     /**
      * Obiekt, który dodajemy do sceny lub do rodzica.
-     * @returns {THREE.Object3D} pivot, jeśli ciało krąży po orbicie; w przeciwnym razie sam mesh
+     * @returns pivot, jeśli ciało krąży po orbicie; w przeciwnym razie sam mesh
      */
-    get object() {
+    get object(): THREE.Object3D {
         return this.pivot ?? this.mesh;
     }
 
     /**
      * Przesuwa ciało o jeden krok animacji (pozycja, obrót, orbita).
-     * @param {number} [frames=1] - ile klatek 60 FPS minęło
-     * @returns {void}
+     * @param frames - ile klatek 60 FPS minęło
      */
     update(frames = 1) {
         advance(this, frames);
@@ -77,16 +90,16 @@ export class CelestialBody {
 
     /**
      * Zwalnia pamięć GPU: geometrie, materiały i tekstury modelu. Po tym ciała nie da się już użyć.
-     * @returns {void}
      */
     dispose() {
         this.mesh.traverse((node) => {
-            if (!node.isMesh) return;
-            node.geometry?.dispose();
-            const materials = Array.isArray(node.material) ? node.material : [node.material];
+            const { isMesh, geometry, material: meshMaterial } = node as THREE.Mesh;
+            if (!isMesh) return;
+            geometry?.dispose();
+            const materials = Array.isArray(meshMaterial) ? meshMaterial : [meshMaterial];
             for (const material of materials) {
                 if (!material) continue;
-                for (const key of MAP_KEYS) material[key]?.dispose();
+                for (const key of MAP_KEYS) (material as THREE.MeshPhongMaterial)[key]?.dispose();
                 material.dispose();
             }
         });

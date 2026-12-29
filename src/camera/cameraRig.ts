@@ -1,30 +1,49 @@
 import * as THREE from 'three';
+import type { camera as cameraSettings } from '../config/settings.ts';
 
-/**
- * @typedef {'overview'|'travel'|'follow'|'focusLock'|'focusHold'|'focusZoom'|'focused'|'focusOut'} CameraMode
- * @typedef {ReturnType<typeof createCameraRig>} CameraRig
- */
+export type CameraMode = 'overview' | 'travel' | 'follow' | 'focusLock' | 'focusHold' | 'focusZoom' | 'focused' | 'focusOut';
 
-const BUSY_MODES = new Set(['travel', 'focusLock', 'focusHold', 'focusZoom', 'focusOut']);
-const FOCUSED_MODES = new Set(['focusLock', 'focusHold', 'focusZoom', 'focused']);
+export type CameraRig = ReturnType<typeof createCameraRig>;
+
+interface Point {
+    x: number;
+    y: number;
+}
+
+interface RigBody {
+    mesh: THREE.Object3D;
+    isMoon: boolean;
+}
+
+interface Options {
+    camera: THREE.PerspectiveCamera;
+    controls: { target: THREE.Vector3; enabled: boolean; update: (dt: number) => void };
+    config: Pick<typeof cameraSettings, 'position' | 'fov' | 'fly' | 'focus'>;
+    onChange?: (state: { mode: CameraMode; targetIndex: number }) => void;
+}
+
+type Action = () => void;
+
+const BUSY_MODES = new Set<CameraMode>(['travel', 'focusLock', 'focusHold', 'focusZoom', 'focusOut']);
+const FOCUSED_MODES = new Set<CameraMode>(['focusLock', 'focusHold', 'focusZoom', 'focused']);
 const PROGRESS_EPSILON = 1e-9;
 
 /**
  * Krzywa wygładzająca ruch: wolny start, szybki środek, wolny koniec.
- * @param {number} t - postęp ruchu (przycinany do zakresu 0..1)
- * @returns {number} wygładzony postęp w zakresie 0..1
+ * @param t - postęp ruchu (przycinany do zakresu 0..1)
+ * @returns wygładzony postęp w zakresie 0..1
  */
-export function easeInOutCubic(t) {
+export function easeInOutCubic(t: number) {
     const x = THREE.MathUtils.clamp(t, 0, 1);
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
 /**
  * Deterministyczna liczba "losowa" dla danego numeru (ten sam numer zawsze daje tę samą wartość).
- * @param {number} n - dowolna liczba całkowita
- * @returns {number} wartość w zakresie -1..1
+ * @param n - dowolna liczba całkowita
+ * @returns wartość w zakresie -1..1
  */
-export function jitterNoise(n) {
+export function jitterNoise(n: number) {
     const s = Math.sin(n * 12.9898) * 43758.5453;
     return (s - Math.floor(s)) * 2 - 1;
 }
@@ -33,12 +52,16 @@ export function jitterNoise(n) {
  * Przesunięcie punktu, na który patrzy kamera, podczas namierzania celu: szarpane drgania jak przy celowniku,
  * które przeskakują `frequency` razy na sekundę i słabną do zera na końcu fazy.
  * Na starcie i na końcu (elapsed <= 0 i elapsed >= total) przesunięcie wynosi dokładnie 0.
- * @param {number} elapsed - czas od początku namierzania w sekundach
- * @param {number} total - czas namierzania w sekundach
- * @param {{amplitude: number, frequency: number}} wobble - amplituda w jednostkach świata i liczba przeskoków na sekundę
- * @returns {{x: number, y: number}} przesunięcie w prawo (x) i w górę (y) względem widoku kamery
+ * @param elapsed - czas od początku namierzania w sekundach
+ * @param total - czas namierzania w sekundach
+ * @param wobble - amplituda w jednostkach świata i liczba przeskoków na sekundę
+ * @returns przesunięcie w prawo (x) i w górę (y) względem widoku kamery
  */
-export function lockWobbleOffset(elapsed, total, { amplitude, frequency }) {
+export function lockWobbleOffset(
+    elapsed: number,
+    total: number,
+    { amplitude, frequency }: { amplitude: number; frequency: number },
+): Point {
     if (amplitude <= 0 || total <= 0 || elapsed <= 0 || elapsed >= total) return { x: 0, y: 0 };
     const envelope = amplitude * (1 - elapsed / total);
     const tick = Math.floor(elapsed * frequency);
@@ -51,11 +74,11 @@ export function lockWobbleOffset(elapsed, total, { amplitude, frequency }) {
 /**
  * Zwraca indeks następnej planety po `current`, pomijając ciało centralne (indeks 0) i księżyce.
  * Po ostatniej planecie wraca do pierwszej.
- * @param {{isMoon: boolean}[]} bodies - ciała aktywnego układu, ciało centralne pod indeksem 0
- * @param {number} current - indeks aktualnie śledzonego ciała
- * @returns {number} indeks następnej planety albo 0, gdy układ nie ma planet
+ * @param bodies - ciała aktywnego układu, ciało centralne pod indeksem 0
+ * @param current - indeks aktualnie śledzonego ciała
+ * @returns indeks następnej planety albo 0, gdy układ nie ma planet
  */
-export function nextPlanetIndex(bodies, current) {
+export function nextPlanetIndex(bodies: { isMoon: boolean }[], current: number) {
     const planets = bodies.map((_, i) => i).filter((i) => i !== 0 && !bodies[i].isMoon);
     if (planets.length === 0) return 0;
     return planets.find((i) => i > current) ?? planets[0];
@@ -65,14 +88,13 @@ export function nextPlanetIndex(bodies, current) {
  * Tworzy sterowanie kamerą z trybami:
  * overview (orbita wokół centrum), travel (lot do ciała), follow (śledzenie planety z pozycji domyślnej),
  * focusLock -> focusHold -> focusZoom -> focused (dwufazowe przybliżenie z przystankiem), focusOut (oddalenie).
- * @param {object} options
- * @param {THREE.PerspectiveCamera} options.camera - kamera sceny
- * @param {{target: THREE.Vector3, enabled: boolean, update: function}} options.controls - OrbitControls używane w trybie overview
- * @param {object} options.config - `camera` z config/settings.js (position.start, fov, fly, focus)
- * @param {function({mode: string, targetIndex: number}): void} [options.onChange] - wywoływane przy każdej zmianie trybu
+ * @param options.camera - kamera sceny
+ * @param options.controls - OrbitControls używane w trybie overview
+ * @param options.config - `camera` z config/settings.js (position.start, fov, fly, focus)
+ * @param options.onChange - wywoływane przy każdej zmianie trybu
  * @returns sterowanie kamerą; opis metod przy każdej z nich
  */
-export function createCameraRig({ camera, controls, config, onChange = () => {} }) {
+export function createCameraRig({ camera, controls, config, onChange = () => {} }: Options) {
     const home = new THREE.Vector3().copy(config.position.start);
     const look = new THREE.Vector3();
     const fromLook = new THREE.Vector3();
@@ -83,26 +105,25 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
     const viewRight = new THREE.Vector3();
     const viewUp = new THREE.Vector3();
 
-    let bodies = [];
-    /** @type {CameraMode} */
-    let mode = 'overview';
+    let bodies: RigBody[] = [];
+    let mode: CameraMode = 'overview';
     let targetIndex = 0;
     let progress = 0;
     let duration = 1;
     let fromFov = config.fov.default;
     let toFov = config.fov.default;
-    let afterFocusOut = null;
+    let afterFocusOut: Action | null = null;
     let refocusOnArrival = false;
     let lockElapsed = 0;
 
-    function addScreenOffset(point, { x, y }) {
+    function addScreenOffset(point: THREE.Vector3, { x, y }: Point) {
         viewDirection.subVectors(point, camera.position).normalize();
         viewRight.crossVectors(viewDirection, camera.up).normalize();
         viewUp.crossVectors(viewRight, viewDirection).normalize();
         point.addScaledVector(viewRight, x).addScaledVector(viewUp, y);
     }
 
-    function setMode(next) {
+    function setMode(next: CameraMode) {
         mode = next;
         controls.enabled = mode === 'overview';
         onChange({ mode, targetIndex });
@@ -112,17 +133,17 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         return BUSY_MODES.has(mode);
     }
 
-    function targetWorld(out) {
+    function targetWorld(out: THREE.Vector3) {
         return bodies[targetIndex].mesh.getWorldPosition(out);
     }
 
-    function startPhase(nextMode, phaseDuration) {
+    function startPhase(nextMode: CameraMode, phaseDuration: number) {
         progress = 0;
         duration = phaseDuration;
         setMode(nextMode);
     }
 
-    function startTravel(index, travelDuration, refocus) {
+    function startTravel(index: number, travelDuration: number, refocus: boolean) {
         fromLook.copy(look);
         fromPosition.copy(camera.position);
         targetIndex = index;
@@ -130,7 +151,7 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         startPhase('travel', travelDuration);
     }
 
-    function startFov(to, nextMode, phaseDuration) {
+    function startFov(to: number, nextMode: CameraMode, phaseDuration: number) {
         fromFov = camera.fov;
         toFov = to;
         startPhase(nextMode, phaseDuration);
@@ -141,12 +162,12 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         startFov(config.fov.lock, 'focusLock', config.focus.lockDuration);
     }
 
-    function startUnfocus(action) {
+    function startUnfocus(action: Action | null) {
         afterFocusOut = action;
         startFov(config.fov.default, 'focusOut', config.focus.outDuration);
     }
 
-    function advanceProgress(dt) {
+    function advanceProgress(dt: number) {
         progress = progress + dt / duration;
         if (progress > 1 - PROGRESS_EPSILON) progress = 1;
         return easeInOutCubic(progress);
@@ -189,35 +210,33 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
     }
 
     return {
-        /** @returns {CameraMode} aktualny tryb kamery */
+        /** Aktualny tryb kamery */
         get mode() {
             return mode;
         },
 
-        /** @returns {boolean} czy trwa lot, po którym kamera sama się przybliży (przejście z focusu na focus) */
+        /** Czy trwa lot, po którym kamera sama się przybliży (przejście z focusu na focus) */
         get refocusing() {
             return mode === 'travel' && refocusOnArrival;
         },
 
-        /** @returns {number} postęp bieżącej fazy w zakresie 0..1 (np. jak daleko jest namierzanie) */
+        /** Postęp bieżącej fazy w zakresie 0..1 (np. jak daleko jest namierzanie) */
         get phaseProgress() {
             return progress;
         },
 
-        /** @returns {number} indeks śledzonego ciała w aktywnym układzie (0 = ciało centralne) */
+        /** Indeks śledzonego ciała w aktywnym układzie (0 = ciało centralne) */
         get targetIndex() {
             return targetIndex;
         },
 
         /**
          * Czy kamera jest w trakcie ruchu (lot, fazy przybliżania albo oddalanie).
-         * @returns {boolean}
          */
         isBusy,
 
         /**
          * Czy kamera jest przybliżona albo właśnie się przybliża.
-         * @returns {boolean}
          */
         isFocused() {
             return FOCUSED_MODES.has(mode);
@@ -225,10 +244,9 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
 
         /**
          * Ustawia ciała nowego układu i natychmiast przełącza kamerę na orbitę wokół centrum z pozycji domyślnej.
-         * @param {{mesh: THREE.Object3D, isMoon: boolean}[]} list - ciała układu, centrum pod indeksem 0
-         * @returns {void}
+         * @param list - ciała układu, centrum pod indeksem 0
          */
-        setBodies(list) {
+        setBodies(list: RigBody[]) {
             bodies = list;
             targetIndex = 0;
             afterFocusOut = null;
@@ -244,11 +262,11 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         /**
          * Rozpoczyna płynny lot do ciała. Indeks 0 oznacza powrót do orbity wokół centrum.
          * Jeśli kamera jest przybliżona: oddala się, leci do nowej planety i przybliża się na niej ponownie.
-         * @param {number} index - indeks ciała w aktywnym układzie
-         * @param {{fast?: boolean}} [options] - fast: krótszy lot (wybór z paska planet)
-         * @returns {boolean} false, gdy wybór jest ignorowany (ruch w toku, księżyc, brak ciała, to samo ciało)
+         * @param index - indeks ciała w aktywnym układzie
+         * @param options - fast: krótszy lot (wybór z paska planet)
+         * @returns false, gdy wybór jest ignorowany (ruch w toku, księżyc, brak ciała, to samo ciało)
          */
-        select(index, { fast = false } = {}) {
+        select(index: number, { fast = false }: { fast?: boolean } = {}) {
             if (isBusy() || !bodies[index]) return false;
             if (index === 0) return showOverview();
             if (bodies[index].isMoon) return false;
@@ -261,17 +279,17 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
 
         /**
          * Rozpoczyna powrót do orbity wokół ciała centralnego (bez ponownego przybliżania).
-         * @returns {boolean} false, gdy kamera już orbituje albo jest w ruchu
+         * @returns false, gdy kamera już orbituje albo jest w ruchu
          */
         showOverview,
 
         /**
          * Włącza lub wyłącza przybliżenie na śledzoną planetę.
-         * @param {boolean} on - true: przybliż (dwie fazy z przystankiem); false: oddal
-         * @param {{then?: function}} [options] - then: wywoływane po zakończeniu oddalania (tylko przy on = false)
-         * @returns {boolean} false, gdy zmiana nie jest możliwa (ruch w toku, orbita wokół centrum, już w tym stanie)
+         * @param on - true: przybliż (dwie fazy z przystankiem); false: oddal
+         * @param options - then: wywoływane po zakończeniu oddalania (tylko przy on = false)
+         * @returns false, gdy zmiana nie jest możliwa (ruch w toku, orbita wokół centrum, już w tym stanie)
          */
-        setFocus(on, { then = null } = {}) {
+        setFocus(on: boolean, { then = null }: { then?: Action | null } = {}) {
             if (isBusy()) return false;
             if (on && mode === 'follow') {
                 startFocus();
@@ -286,10 +304,9 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
 
         /**
          * Przesuwa kamerę o jeden krok animacji.
-         * @param {number} dt - czas od poprzedniej klatki w sekundach
-         * @returns {void}
+         * @param dt - czas od poprzedniej klatki w sekundach
          */
-        update(dt) {
+        update(dt: number) {
             if (bodies.length === 0) return;
 
             if (mode === 'overview') {

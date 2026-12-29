@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { systems } from '../../src/config/systems.js';
-import { bodyInfo } from '../../src/config/info.js';
-import { camera, light, render, paths } from '../../src/config/settings.js';
+import { systems } from '../../src/config/systems.ts';
+import { bodyInfo } from '../../src/config/info.ts';
+import { camera, light, render, paths } from '../../src/config/settings.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PUBLIC = join(ROOT, 'public');

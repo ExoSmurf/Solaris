@@ -1,22 +1,43 @@
-/**
- * @typedef {object} BodyConfig
- * @property {string} id
- * @property {string} model - ścieżka do pliku .gltf
- * @property {{x?: number, y?: number, z?: number}} [position]
- * @property {number} spin
- * @property {number} [scale]
- * @property {{speed: number, position?: {x?: number, y?: number, z?: number}}} [orbit]
- * @property {object} [wobble]
- * @property {'cast'|'both'|'none'} [shadow]
- * @property {string} [parent] - id ciała, wokół którego krąży księżyc
- * @property {boolean} [showInBar] - false dla księżyców
- *
- * @typedef {{name: string, bodies: BodyConfig[]}} SystemConfig
- * @typedef {1|2} SolarNo - 1: Słońce, 2: czarna dziura
- */
+type Axis = 'x' | 'y' | 'z';
 
-/** @type {{sun: SystemConfig, blackhole: SystemConfig}} */
-export const systems = {
+/** Wartości na wybranych osiach; brakujące osie zostają bez zmian. */
+export type Axes = Partial<Record<Axis, number>>;
+
+interface Turn {
+    axis: Axis;
+    step: number;
+}
+
+export interface Wobble extends Turn {
+    limit: number;
+    followers?: { id: string; down?: Turn; up?: Turn }[];
+}
+
+export interface BodyConfig {
+    id: string;
+    /** Ścieżka do pliku .gltf. */
+    model: string;
+    position?: Axes;
+    spin: number;
+    scale?: number;
+    orbit?: { speed: number; position?: Axes };
+    wobble?: Wobble;
+    shadow?: 'cast' | 'both' | 'none';
+    /** Id ciała, wokół którego krąży księżyc. */
+    parent?: string;
+    /** False dla księżyców. */
+    showInBar?: boolean;
+}
+
+export interface SystemConfig {
+    name: string;
+    bodies: BodyConfig[];
+}
+
+/** 1: Słońce, 2: czarna dziura. */
+export type SolarNo = 1 | 2;
+
+export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
     sun: {
         name: 'Solar System',
         bodies: [
@@ -222,5 +243,4 @@ export const systems = {
     },
 };
 
-/** @type {Record<SolarNo, SystemConfig>} */
-export const solarSystems = { 1: systems.sun, 2: systems.blackhole };
+export const solarSystems: Record<SolarNo, SystemConfig> = { 1: systems.sun, 2: systems.blackhole };

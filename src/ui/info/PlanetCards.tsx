@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
-import { bodyInfo } from '../../config/info.js';
-import { useSolar } from '../../hooks/useSolar.js';
-import type { SolarScene } from '../../scene/createSolarScene.js';
+import { bodyInfo } from '../../config/info.ts';
+import { useSolar } from '../../hooks/useSolar.ts';
+import type { SolarScene } from '../../scene/createSolarScene.ts';
 
 function Lines({ text = '' }: { text?: string }) {
     const lines = text.replaceAll('&nbsp;', '\u00A0').split('<br>');

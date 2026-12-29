@@ -1,4 +1,4 @@
-import { forcedError, supportsWebGL } from './app/support.js';
+import { forcedError, supportsWebGL } from './app/support.ts';
 import { showErrorScreen } from './ui/error/showErrorScreen.tsx';
 
 const forced = forcedError();

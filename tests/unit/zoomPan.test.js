@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clampPan, panAfterZoom } from '../../src/info/zoomPan.js';
+import { clampPan, panAfterZoom } from '../../src/info/zoomPan.ts';
 
 describe('clampPan', () => {
     it('keeps an image smaller than the window in the center', () => {

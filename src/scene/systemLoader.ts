@@ -1,8 +1,8 @@
 import type { Camera, Object3D, Scene, Texture, WebGLRenderer } from 'three';
 import { Mesh } from 'three';
-import { solarSystems } from '../config/systems.js';
-import type { SolarNo } from '../config/systems.js';
-import { loadSolarSystem } from '../world/solarSystem.js';
+import { solarSystems } from '../config/systems.ts';
+import type { SolarNo } from '../config/systems.ts';
+import { loadSolarSystem } from '../world/solarSystem.ts';
 
 export type LoadedSystem = Awaited<ReturnType<typeof loadSolarSystem>> & { solarNo: SolarNo };
 

@@ -1,5 +1,5 @@
-import { useSolar } from '../../hooks/useSolar';
-import { SolarScene } from '../../scene/createSolarScene';
+import { useSolar } from '../../hooks/useSolar.ts';
+import { SolarScene } from '../../scene/createSolarScene.ts';
 
 export function LowQualitySwitch({ scene }: { scene: SolarScene }) {
     const { lowQuality } = useSolar(scene);

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { bracketFrame, createLockBrackets, easeOutCubic, formatCoordinates, formatDelta, lockBracketsState, movementSpeed, screenRadius, searchCoordinates, searchSpread, smoothValue } from '../../src/ui/lockBrackets.js';
-import { hud } from '../../src/config/settings.js';
+import { bracketFrame, createLockBrackets, easeOutCubic, formatCoordinates, formatDelta, lockBracketsState, movementSpeed, screenRadius, searchCoordinates, searchSpread, smoothValue } from '../../src/ui/lockBrackets.ts';
+import { hud } from '../../src/config/settings.ts';
 
 const config = hud.brackets;
 const viewport = { width: 1600, height: 900 };

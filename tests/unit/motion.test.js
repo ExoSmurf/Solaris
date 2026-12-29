@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { advance, applyWobbles, framesBetween } from '../../src/motion/motion.js';
-import { CelestialBody } from '../../src/world/body.js';
-import { systems } from '../../src/config/systems.js';
+import { advance, applyWobbles, framesBetween } from '../../src/motion/motion.ts';
+import { CelestialBody } from '../../src/world/body.ts';
+import { systems } from '../../src/config/systems.ts';
 
 const makeMesh = () => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
 const sunBody = (id) => systems.sun.bodies.find((b) => b.id === id);

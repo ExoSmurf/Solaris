@@ -1,10 +1,10 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { bodyInfo } from '../../src/config/info.js';
+import { bodyInfo } from '../../src/config/info.ts';
 import { PlanetCards } from '../../src/ui/info/PlanetCards.tsx';
 import { PlanetDescription } from '../../src/ui/info/PlanetDescription.tsx';
-import { createScrambler } from '../../src/ui/scrambleText.js';
+import { createScrambler } from '../../src/ui/scrambleText.ts';
 import { fakeScene } from './fakeScene.ts';
 
 afterEach(cleanup);

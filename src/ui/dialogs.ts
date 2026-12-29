@@ -1,11 +1,10 @@
 const CLOSING_CLASS = 'closing';
 const CLOSE_FALLBACK_MS = 400;
 
-const pendingCloses = new WeakMap();
+const pendingCloses = new WeakMap<HTMLDialogElement, { cancel: () => void }>();
 
 /**
  * Czy użytkownik prosi system o ograniczenie animacji.
- * @returns {boolean}
  */
 function prefersReducedMotion() {
     return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -13,10 +12,8 @@ function prefersReducedMotion() {
 
 /**
  * Otwiera dialog jako modalny. Jeśli dialog właśnie znika, przerywa zanikanie zamiast otwierać go od nowa.
- * @param {HTMLDialogElement} dialog
- * @returns {void}
  */
-export function openDialog(dialog) {
+export function openDialog(dialog: HTMLDialogElement) {
     const pending = pendingCloses.get(dialog);
     if (pending) pending.cancel();
     else if (!dialog.open) dialog.showModal();
@@ -27,10 +24,8 @@ export function openDialog(dialog) {
  * Zamyka dialog z animacją zanikania (klasa `closing` w CSS), a `close()` wywołuje dopiero po jej końcu,
  * więc zdarzenie `close` (i sprzątanie podpięte pod nie) przychodzi po animacji.
  * Przy `prefers-reduced-motion` zamyka od razu. Ponowne wywołanie w trakcie zanikania nic nie robi.
- * @param {HTMLDialogElement} dialog
- * @returns {void}
  */
-export function closeDialog(dialog) {
+export function closeDialog(dialog: HTMLDialogElement) {
     if (pendingCloses.has(dialog)) return;
     if (!dialog.open) {
         dialog.style.display = 'none';
@@ -42,7 +37,7 @@ export function closeDialog(dialog) {
         dialog.style.display = 'none';
         dialog.close();
     };
-    const onAnimationEnd = (event) => {
+    const onAnimationEnd = (event: AnimationEvent) => {
         if (event.target === dialog) finish();
     };
     const timer = setTimeout(finish, CLOSE_FALLBACK_MS);

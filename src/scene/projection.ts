@@ -1,16 +1,15 @@
 import * as THREE from 'three';
-import { screenRadius } from '../ui/lockBrackets.js';
+import { screenRadius } from '../ui/lockBrackets.ts';
 
 const scratch = new THREE.Vector3();
 
 /**
  * Rzutuje środek ciała na ekran w pikselach.
- * @param {THREE.Vector3} position - pozycja w świecie
- * @param {number} worldRadius - promień ciała w jednostkach świata
- * @param {THREE.PerspectiveCamera} camera
- * @returns {{center: {x: number, y: number}, radius: number}|null} null, gdy poza kadrem
+ * @param position - pozycja w świecie
+ * @param worldRadius - promień ciała w jednostkach świata
+ * @returns null, gdy poza kadrem
  */
-export function projectToScreen(position, worldRadius, camera) {
+export function projectToScreen(position: THREE.Vector3, worldRadius: number, camera: THREE.PerspectiveCamera) {
     scratch.copy(position).project(camera);
     if (scratch.z < -1 || scratch.z > 1) return null;
     return {

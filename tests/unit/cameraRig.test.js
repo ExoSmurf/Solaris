@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { createCameraRig, easeInOutCubic, jitterNoise, lockWobbleOffset, nextPlanetIndex } from '../../src/camera/cameraRig.js';
-import { camera as cameraConfig } from '../../src/config/settings.js';
+import { createCameraRig, easeInOutCubic, jitterNoise, lockWobbleOffset, nextPlanetIndex } from '../../src/camera/cameraRig.ts';
+import { camera as cameraConfig } from '../../src/config/settings.ts';
 
 const FLY = cameraConfig.fly.duration;
 const BAR = cameraConfig.fly.barDuration;

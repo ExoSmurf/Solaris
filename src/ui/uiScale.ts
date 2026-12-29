@@ -1,4 +1,4 @@
-import { hud } from '../config/settings.js';
+import { hud } from '../config/settings.ts';
 
 /** Rozmiar projektu, do którego skaluje się cały interfejs (ten sam układ w każdej rozdzielczości). */
 export const DESIGN_WIDTH = 1666.67;
@@ -7,7 +7,6 @@ export const DESIGN_HEIGHT = 937.5;
 /**
  * Współczynnik skali interfejsu: ile pikseli CSS ma jedna jednostka projektu.
  * Ta sama wartość co --u w base.css, więc HUD i CSS skalują się razem.
- * @returns {number}
  */
 export function uiScale() {
     return Math.min(window.innerWidth / DESIGN_WIDTH, window.innerHeight / DESIGN_HEIGHT);

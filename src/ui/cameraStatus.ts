@@ -1,11 +1,18 @@
+import type { CameraMode } from '../camera/cameraRig.ts';
+
+interface Status {
+    text: string;
+    visibility: 'visible' | 'fading' | 'hidden';
+}
+
 /**
  * Wybiera tekst i widoczność statusu kamery na podstawie jej trybu.
- * @param {string} mode - tryb kamery z cameraRig
- * @param {number} targetIndex - indeks śledzonego ciała (0 = ciało centralne, przy locie do niego nic nie pokazujemy)
- * @returns {{text: string, visibility: 'visible'|'fading'|'hidden'}}
+ * @param mode - tryb kamery z cameraRig
+ * @param targetIndex - indeks śledzonego ciała (0 = ciało centralne, przy locie do niego nic nie pokazujemy)
+ * @returns
  *   visible: widoczny; fading: zanika (po przybliżeniu); hidden: ukryty od razu
  */
-export function cameraStatus(mode, targetIndex) {
+export function cameraStatus(mode: CameraMode, targetIndex: number): Status {
     if (mode === 'travel' && targetIndex !== 0) return { text: 'searching...', visibility: 'visible' };
     if (mode === 'focusLock' || mode === 'focusHold') return { text: 'locking in...', visibility: 'visible' };
     if (mode === 'focusZoom') return { text: 'zooming...', visibility: 'visible' };
@@ -16,20 +23,18 @@ export function cameraStatus(mode, targetIndex) {
 /**
  * Podpina status kamery do elementu DOM. Zmienia tekst i atrybut `data-state` tylko wtedy, gdy się zmieniły.
  * Przy `hidden` tekst nie jest czyszczony od razu, żeby nie mignął pusty napis.
- * @param {HTMLElement} element - element statusu (np. #cameraStatus)
- * @returns {{show: function({text: string, visibility: string}): void}}
+ * @param element - element statusu (np. #cameraStatus)
  */
-export function createCameraStatus(element) {
-    let lastText = null;
-    let lastVisibility = null;
+export function createCameraStatus(element: HTMLElement) {
+    let lastText: string | null = null;
+    let lastVisibility: Status['visibility'] | null = null;
 
     return {
         /**
          * Wyświetla status.
-         * @param {{text: string, visibility: 'visible'|'fading'|'hidden'}} status - wynik cameraStatus()
-         * @returns {void}
+         * @param status - wynik cameraStatus()
          */
-        show({ text, visibility }) {
+        show({ text, visibility }: Status) {
             if (visibility !== 'hidden' && text !== lastText) {
                 element.textContent = text;
                 lastText = text;

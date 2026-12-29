@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { warpOffset, warpSpeed, wrapCoordinate, createWarpTransition } from '../../src/camera/warpTransition.js';
+import { warpOffset, warpSpeed, wrapCoordinate, createWarpTransition } from '../../src/camera/warpTransition.ts';
 
 const config = { distance: 60, accelerateDuration: 1.2, decelerateDuration: 1.8, minCruiseDuration: 0.6 };
 

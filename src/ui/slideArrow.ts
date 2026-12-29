@@ -1,12 +1,12 @@
 /**
  * Pozycja `top` strzałki (w pikselach względem kolumny miniatur), przy której jej środek wypada na środku miniatury.
- * @param {number} rowTop - górna krawędź kolumny miniatur na ekranie
- * @param {number} itemTop - górna krawędź wybranej miniatury na ekranie
- * @param {number} itemHeight - wysokość wybranej miniatury
- * @param {number} arrowHeight - wysokość strzałki (bez obrotu)
- * @returns {number} wartość `top` w pikselach
+ * @param rowTop - górna krawędź kolumny miniatur na ekranie
+ * @param itemTop - górna krawędź wybranej miniatury na ekranie
+ * @param itemHeight - wysokość wybranej miniatury
+ * @param arrowHeight - wysokość strzałki (bez obrotu)
+ * @returns wartość `top` w pikselach
  */
-export function arrowTop(rowTop, itemTop, itemHeight, arrowHeight) {
+export function arrowTop(rowTop: number, itemTop: number, itemHeight: number, arrowHeight: number) {
     return itemTop + itemHeight / 2 - rowTop - arrowHeight / 2;
 }
 
@@ -14,20 +14,19 @@ export function arrowTop(rowTop, itemTop, itemHeight, arrowHeight) {
  * Steruje strzałką wskazującą wybraną miniaturę w podglądzie zdjęć.
  * Pozycję liczy tylko wtedy, gdy kolumna miniatur jest widoczna, i ustawia ją ponownie po załadowaniu każdej miniatury.
  * Pierwsze ustawienie po pokazaniu jest natychmiastowe, kolejne przejścia są animowane (przez transition z CSS).
- * @param {HTMLElement} arrow - strzałka (#arrowSelectArrow)
- * @param {HTMLElement} row - kolumna miniatur (#row)
- * @param {string} itemSelector - selektor miniatur w kolumnie (np. ".column.removable")
- * @returns {{show: function(number): void, hide: function(): void, dispose: function(): void}}
+ * @param arrow - strzałka (#arrowSelectArrow)
+ * @param row - kolumna miniatur (#row)
+ * @param itemSelector - selektor miniatur w kolumnie (np. ".column.removable")
  */
-export function createSlideArrow(arrow, row, itemSelector) {
-    let index = null;
+export function createSlideArrow(arrow: HTMLElement, row: HTMLElement, itemSelector: string) {
+    let index: number | null = null;
     let placed = false;
 
     function isVisible() {
         return row.getClientRects().length > 0;
     }
 
-    function place(animate) {
+    function place(animate: boolean) {
         if (index === null || !isVisible()) return;
         const item = row.querySelectorAll(itemSelector)[index];
         if (!item) return;
@@ -53,10 +52,9 @@ export function createSlideArrow(arrow, row, itemSelector) {
     return {
         /**
          * Pokazuje strzałkę przy miniaturze o danym indeksie. Animuje tylko, gdy strzałka już stała na miejscu.
-         * @param {number} itemIndex - indeks miniatury (od 0)
-         * @returns {void}
+         * @param itemIndex - indeks miniatury (od 0)
          */
-        show(itemIndex) {
+        show(itemIndex: number) {
             const animate = placed && isVisible() && arrow.style.display !== 'none';
             index = itemIndex;
             if (!isVisible()) placed = false;
@@ -65,7 +63,6 @@ export function createSlideArrow(arrow, row, itemSelector) {
 
         /**
          * Ukrywa strzałkę; następne pokazanie ustawi ją od razu, bez animacji.
-         * @returns {void}
          */
         hide() {
             index = null;
@@ -75,7 +72,6 @@ export function createSlideArrow(arrow, row, itemSelector) {
 
         /**
          * Odpina listenery.
-         * @returns {void}
          */
         dispose() {
             row.removeEventListener('load', replace, true);

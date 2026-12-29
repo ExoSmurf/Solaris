@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { SolarScene } from '../../scene/createSolarScene';
-import { planetIds } from '../../app/easterEggs';
+import { SolarScene } from '../../scene/createSolarScene.ts';
+import { planetIds } from '../../app/easterEggs.ts';
 
 export function ScanToast({ scene }: { scene: SolarScene }) {
     const [isVisible, setIsVisible] = useState(false);

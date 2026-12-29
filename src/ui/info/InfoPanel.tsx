@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { bodyInfo } from '../../config/info.js';
-import { hud, paths } from '../../config/settings.js';
+import { bodyInfo } from '../../config/info.ts';
+import { hud, paths } from '../../config/settings.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
-import { fitTextToWidth } from '../fitText.js';
-import { createImagePreloader, planetImageUrls } from '../preloadImages.js';
-import { createScrambler } from '../scrambleText.js';
-import { scaledHud } from '../uiScale.js';
+import { fitTextToWidth } from '../fitText.ts';
+import { createImagePreloader, planetImageUrls } from '../preloadImages.ts';
+import { createScrambler } from '../scrambleText.ts';
+import { scaledHud } from '../uiScale.ts';
 import { PlanetCards } from './PlanetCards.tsx';
 import { PlanetDescription } from './PlanetDescription.tsx';
 import { PlanetPhotos } from './PlanetPhotos.tsx';

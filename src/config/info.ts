@@ -1,20 +1,18 @@
-/**
- * @typedef {object} BodyInfo
- * @property {string} name
- * @property {string} [text]
- * @property {string} [code]
- * @property {string} [diameter]
- * @property {string} [mass]
- * @property {string} [resources]
- * @property {string} [orbitalPeriod]
- * @property {string} [temperature]
- * @property {string} [axialTilt]
- * @property {string[]} [images]
- * @property {string} [preview]
- */
+export interface BodyInfo {
+    name: string;
+    text?: string;
+    code?: string;
+    diameter?: string;
+    mass?: string;
+    resources?: string;
+    orbitalPeriod?: string;
+    temperature?: string;
+    axialTilt?: string;
+    images?: string[];
+    preview?: string;
+}
 
-/** @type {Record<string, BodyInfo>} */
-export const bodyInfo = {
+export const bodyInfo: Record<string, BodyInfo> = {
     sun: {
         name: 'Sun',
         images: [],

@@ -1,12 +1,10 @@
 import * as THREE from 'three';
-import { light as lightConfig } from '../config/settings.js';
+import { light as lightConfig } from '../config/settings.ts';
 
 /**
  * Dodaje do sceny sześć świateł punktowych z cieniami i światło otoczenia.
- * @param {THREE.Scene} scene
- * @returns {void}
  */
-export function addLights(scene) {
+export function addLights(scene: THREE.Scene) {
     const { color, ambientIntensity, offsetFromCenter: d, point } = lightConfig;
     const offsets = [[0, d, 0], [0, -d, 0], [d, 0, 0], [-d, 0, 0], [0, 0, d], [0, 0, -d]];
     for (const [x, y, z] of offsets) {

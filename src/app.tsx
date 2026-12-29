@@ -1,9 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createLoadingScreen } from './loading/loadingScreen.js';
+import { createLoadingScreen } from './loading/loadingScreen.ts';
 import { createSolarScene } from './scene/createSolarScene.ts';
 import { App } from './ui/App.tsx';
-import { initDialogHistory } from './ui/dialogHistory.js';
+import { initDialogHistory } from './ui/dialogHistory.ts';
 import { showErrorScreen } from './ui/error/showErrorScreen.tsx';
 
 const solarScene = createSolarScene(document.getElementById('container3D')!);

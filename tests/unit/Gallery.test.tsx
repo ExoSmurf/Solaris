@@ -1,10 +1,10 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { closeTopDialog, openDialogWithHistory, syncClosedDialog } from '../../src/ui/dialogHistory.js';
+import { closeTopDialog, openDialogWithHistory, syncClosedDialog } from '../../src/ui/dialogHistory.ts';
 import { Gallery } from '../../src/ui/gallery/Gallery.tsx';
 
-vi.mock('../../src/ui/dialogHistory.js', () => ({
+vi.mock('../../src/ui/dialogHistory.ts', () => ({
     openDialogWithHistory: vi.fn(),
     closeTopDialog: vi.fn(),
     syncClosedDialog: vi.fn(),

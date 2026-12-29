@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import legacy from './fixtures/legacy-main.json';
-import { systems } from '../../src/config/systems.js';
-import { bodyInfo } from '../../src/config/info.js';
+import { systems } from '../../src/config/systems.ts';
+import { bodyInfo } from '../../src/config/info.ts';
 
 const SUN_IDS = ['sun', 'venus', 'earth', 'moon', 'saturn', 'pluto'];
 const BLACKHOLE_IDS = ['blackhole', 'pyrox', 'pyroxBlob1', 'pyroxBlob2', 'pyroxBlob3', 'pyroxBlob4', 'mirethul', 'aerolith', 'skarnis', 'neptune'];
