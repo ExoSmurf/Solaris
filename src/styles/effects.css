@@ -1,4 +1,4 @@
-/* Efekty kokpitu: siatka heksagonów, obrót celownika, winieta przelotu, log startowy. */
+/* Efekty kokpitu: obrót celownika, winieta przelotu, log startowy. */
 
 /* Winieta przelotu: rośnie wraz z prędkością (ustawiane z pętli renderu). */
 #warpVignette {
@@ -8,17 +8,6 @@
     pointer-events: none;
     opacity: 0;
     background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.85) 100%);
-}
-
-/* Heksagonalna siatka za interfejsem (pod panelami, nad sceną 3D). */
-body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    opacity: 0.5;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48'%3E%3Cpath d='M14 2 L26 9 L26 23 L14 30 L2 23 L2 9 Z M14 26 L26 33 L26 47 L14 54 L2 47 L2 33 Z' fill='none' stroke='rgba(162,89,255,0.09)' stroke-width='1'/%3E%3C/svg%3E");
 }
 
 /* Obracająca się przerywana obwódka wokół najechanej planety. */

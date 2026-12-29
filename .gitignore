@@ -33,6 +33,7 @@ desktop.ini
 
 # claude
 .claude/
+CLAUDE.MD
 
 # tests
 test-results/
@@ -41,3 +42,6 @@ playwright/.cache/
 
 # coverage
 coverage/
+
+# local notes
+.notes/
