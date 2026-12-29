@@ -31,6 +31,9 @@ export interface SolarSnapshot {
     /** Stary układ już odleciał, a nowy jeszcze się nie pojawił. */
     isBetweenSystems: boolean;
     lowQuality: boolean;
+    /** Id ciał, których modele są już wczytane (postęp na ekranie wejścia). */
+    loadedIds: string[];
+    /** Oba układy są wczytane i rozgrzane, więc można zacząć. */
     isLoaded: boolean;
     hasError: boolean;
 }
@@ -54,6 +57,7 @@ export function createSolarScene(container: HTMLElement) {
         isWarping: false,
         isBetweenSystems: false,
         lowQuality: false,
+        loadedIds: [],
         isLoaded: false,
         hasError: false,
     });
@@ -69,7 +73,13 @@ export function createSolarScene(container: HTMLElement) {
     const warpStars = createWarpStars(warpConfig.stars);
     scene.add(starfield, warpStars.object);
 
-    const loader = createSystemLoader({ renderer, scene, camera, warpStars });
+    const loader = createSystemLoader({
+        renderer,
+        scene,
+        camera,
+        warpStars,
+        onBodyLoaded: (id) => store.update({ loadedIds: [...store.getSnapshot().loadedIds, id] }),
+    });
     const cameraRig = createCameraRig({ camera, controls: engine.orbit, config: cameraConfig, onChange: () => publish() });
     const getBodies = () => activeSystem?.bodies ?? [];
     const canInteract = () => activeSystem !== null && !isWarping && !cameraRig.isBusy();
@@ -121,17 +131,21 @@ export function createSolarScene(container: HTMLElement) {
     }
 
     /**
-     * Start: najpierw przygotowuje drugi układ i go odkłada, potem pokazuje pierwszy.
+     * Start: przygotowuje po kolei oba układy, potem pokazuje pierwszy i ustawia kamerę do wlotu.
      */
     async function boot() {
-        const background = await loader.prepare(2);
-        if (disposed) return;
-        await loader.warm(background);
-        if (disposed) return;
-        engine.render(false);
-        scene.remove(background.root);
+        for (const solarNo of [1, 2] as const) {
+            const system = await loader.prepare(solarNo);
+            if (disposed) return;
+            await loader.warm(system);
+            if (disposed) return;
+            engine.render(false);
+            scene.remove(system.root);
+        }
         await showSystem(1);
-        if (!disposed) store.update({ isLoaded: true });
+        if (disposed) return;
+        cameraRig.waitForEntry();
+        store.update({ isLoaded: true });
     }
 
     /**
@@ -179,6 +193,11 @@ export function createSolarScene(container: HTMLElement) {
     return {
         subscribe: store.subscribe,
         getSnapshot: store.getSnapshot,
+
+        /** Wlot do układu z ekranu wejścia. */
+        enter() {
+            cameraRig.enter();
+        },
 
         /** Lot do ciała o danym indeksie; `fast` skraca lot (pasek planet). */
         select(index: number, options?: { fast?: boolean }) {

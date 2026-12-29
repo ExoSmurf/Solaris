@@ -18,6 +18,10 @@ export const camera = {
         rotateSpeed: 0.1,
         autoRotateSpeed: 0.5,
     },
+    intro: {
+        start: { x: -14, y: 40, z: 34 },
+        duration: 2.6,
+    },
     fly: {
         duration: 1.4,
         barDuration: 1,
@@ -101,13 +105,6 @@ export const hud = {
         minSize: 8,
         padding: 6,
     },
-};
-
-export const loading = {
-    allLoadedHold: 0.8,
-    bootLines: ['> INIT CORE', '> LOAD SOLAR MODEL', '> CALIBRATE RADAR', '> SYSTEM ONLINE'],
-    bootLineInterval: 0.45,
-    bootLogLifetime: 1.2,
 };
 
 export const stars = {

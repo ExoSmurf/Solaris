@@ -1,4 +1,4 @@
-/* Ekran błędu: brak WebGL (akceleracja sprzętowa) albo zablokowane autoodtwarzanie. */
+/* Ekran błędu: brak WebGL (akceleracja sprzętowa) albo nieudane wczytywanie planet. */
 #errorScreen {
     position: fixed;
     inset: 0;

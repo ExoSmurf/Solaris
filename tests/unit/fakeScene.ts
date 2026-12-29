@@ -13,11 +13,12 @@ export function fakeScene(patch: Partial<SolarSnapshot> = {}) {
         isWarping: false,
         isBetweenSystems: false,
         lowQuality: false,
+        loadedIds: [],
         isLoaded: true,
         hasError: false,
         ...patch,
     });
-    const commands = { select: vi.fn(), next: vi.fn(), showOverview: vi.fn(), nextSolar: vi.fn(), setFocus: vi.fn(), setLowQuality: vi.fn(), flashStars: vi.fn() };
+    const commands = { enter: vi.fn(), select: vi.fn(), next: vi.fn(), showOverview: vi.fn(), nextSolar: vi.fn(), setFocus: vi.fn(), setLowQuality: vi.fn(), flashStars: vi.fn() };
     const scene = { subscribe: store.subscribe, getSnapshot: store.getSnapshot, ...commands } as unknown as SolarScene;
     return { scene, update: store.update, ...commands };
 }

@@ -14,6 +14,7 @@ export async function openApp(page) {
     await page.waitForFunction(
         () => window.__solar && window.__solar.loaded && document.querySelectorAll('.planetBar-btn').length > 0,
     );
+    await page.locator('#entryStart').click();
     await waitForIdle(page);
 }
 
@@ -30,7 +31,7 @@ export async function waitForWarpDone(page) {
 }
 
 export async function waitForOverlayGone(page) {
-    await page.waitForFunction(() => document.getElementById('loading').style.zIndex === '-10', null, { timeout: 60_000 });
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('entryScreen')).visibility === 'hidden', null, { timeout: 60_000 });
 }
 
 export function barNames(page) {

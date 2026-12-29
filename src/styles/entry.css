@@ -1,0 +1,162 @@
+/* Ekran wejścia: postęp wczytywania układów i przycisk Start. */
+#entryScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.72);
+    text-align: center;
+}
+
+#entryScreen:not(.leaving) ~ * {
+    visibility: hidden;
+}
+
+#entryScreen ~ * dialog {
+    visibility: visible;
+}
+
+#entryScreen.leaving {
+    animation: entryLeave 0.7s ease-out forwards;
+    pointer-events: none;
+}
+
+@keyframes entryLeave {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+#entryScreen .entry-panel {
+    height: calc(620 * var(--u));
+}
+
+#entryScreen h1 {
+    margin: 0;
+    font-size: calc(110 * var(--u));
+    font-weight: normal;
+    line-height: 1;
+    letter-spacing: calc(18 * var(--u));
+    text-indent: calc(18 * var(--u));
+    text-shadow: calc(5 * var(--u)) calc(5 * var(--u)) 0 #4a1b8f;
+}
+
+#entryScreen p {
+    margin: 0;
+}
+
+#entryScreen .entry-tagline {
+    margin-top: calc(26 * var(--u));
+    font-size: calc(29 * var(--u));
+    color: #c79bff;
+}
+
+#entryScreen .entry-lead {
+    margin-top: calc(10 * var(--u));
+    font-size: calc(21 * var(--u));
+    color: #a9a9b4;
+}
+
+#entryScreen .entry-planets {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(39 * var(--u));
+    height: calc(120 * var(--u));
+    margin: calc(48 * var(--u)) 0 calc(24 * var(--u));
+}
+
+#entryScreen .entry-planets img {
+    height: calc(73 * var(--u));
+    image-rendering: pixelated;
+    filter: brightness(0) invert(0.22);
+    transition: filter 0.4s ease-out;
+}
+
+#entryScreen .entry-planets img.loading {
+    filter: grayscale(1) brightness(0.8) drop-shadow(0 0 calc(13 * var(--u)) var(--accent));
+}
+
+#entryScreen .entry-planets img.ready {
+    filter: none;
+}
+
+#entryScreen .entry-bar {
+    width: calc(807 * var(--u));
+    height: calc(20 * var(--u));
+    margin: 0 auto;
+    padding: calc(3 * var(--u));
+    border: calc(2.6 * var(--u)) solid var(--panel-border);
+    box-sizing: border-box;
+    background: #0b0b10;
+}
+
+#entryScreen .entry-bar div {
+    height: 100%;
+    background: repeating-linear-gradient(
+        90deg,
+        var(--accent) 0 calc(18 * var(--u)),
+        var(--accent-deep) calc(18 * var(--u)) calc(21 * var(--u))
+    );
+    transition: width 0.3s ease-out;
+}
+
+#entryScreen .entry-status {
+    margin-top: calc(16 * var(--u));
+    font-size: calc(21 * var(--u));
+}
+
+#entryScreen .entry-status.online {
+    color: #7dffa5;
+}
+
+#entryScreen .entry-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(16 * var(--u));
+    height: calc(76 * var(--u));
+    margin-top: calc(30 * var(--u));
+}
+
+#entryScreen button {
+    padding: calc(13 * var(--u)) calc(26 * var(--u));
+    border: 1px solid var(--panel-border);
+    border-radius: calc(16 * var(--u));
+    background: rgba(18, 18, 24, 0.88);
+    color: #d9c2ff;
+    font-family: inherit;
+    font-size: calc(21 * var(--u));
+    cursor: pointer;
+    transition: border-color 0.2s, scale 0.2s;
+}
+
+#entryScreen button:hover,
+#entryScreen button:focus-visible {
+    border-color: var(--accent);
+    scale: 1.04;
+}
+
+#entryScreen button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+#entryScreen #entryStart {
+    padding: calc(16 * var(--u)) calc(57 * var(--u));
+    border-color: #b98aff;
+    background: var(--accent-deep);
+    color: #fff;
+    font-size: calc(29 * var(--u));
+    box-shadow: 0 0 calc(29 * var(--u)) rgba(162, 89, 255, 0.5);
+}
+
+#entryScreen .entry-footer {
+    position: absolute;
+    bottom: calc(18 * var(--u));
+    font-size: calc(16 * var(--u));
+    color: #8a8a96;
+}

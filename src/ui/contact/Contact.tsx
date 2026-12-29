@@ -9,8 +9,7 @@ const AVATAR_HD = 'textures/images/avatar/ExoRendersmall2.webp';
 export function Contact() {
     const [avatar, setAvatar] = useState(AVATAR);
 
-    function open() {
-        openDialogWithHistory('contactDialog');
+    function loadHighRes() {
         const highRes = new Image();
         highRes.onload = () => setAvatar(AVATAR_HD);
         highRes.src = AVATAR_HD;
@@ -18,7 +17,7 @@ export function Contact() {
 
     return (
         <>
-            <button id="contact" className="nav-btn" onClick={open}>Contact</button>
+            <button id="contact" className="nav-btn" onClick={() => openDialogWithHistory('contactDialog')}>Contact</button>
             <Dialog id="contactDialog">
                 <div id="contactText">
                     <p id="contactText">
@@ -33,7 +32,7 @@ export function Contact() {
                             <br /><br />3. Now all that's left is to drop the info about terrain in need, or question.
                         </p>
                     </div>
-                    <img src={avatar} alt="Avatar" id="avatar" draggable={false} />
+                    <img src={avatar} alt="Avatar" id="avatar" loading="lazy" onLoad={loadHighRes} draggable={false} />
                 </div>
                 <CloseButton id="svgCloseContact" />
             </Dialog>

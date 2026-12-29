@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { camera as cameraSettings } from '../config/settings.ts';
 
-export type CameraMode = 'overview' | 'travel' | 'follow' | 'focusLock' | 'focusHold' | 'focusZoom' | 'focused' | 'focusOut';
+export type CameraMode = 'intro' | 'overview' | 'travel' | 'follow' | 'focusLock' | 'focusHold' | 'focusZoom' | 'focused' | 'focusOut';
 
 export type CameraRig = ReturnType<typeof createCameraRig>;
 
@@ -18,13 +18,13 @@ interface RigBody {
 interface Options {
     camera: THREE.PerspectiveCamera;
     controls: { target: THREE.Vector3; enabled: boolean; update: (dt: number) => void };
-    config: Pick<typeof cameraSettings, 'position' | 'fov' | 'fly' | 'focus'>;
+    config: Pick<typeof cameraSettings, 'position' | 'fov' | 'intro' | 'fly' | 'focus'>;
     onChange?: (state: { mode: CameraMode; targetIndex: number }) => void;
 }
 
 type Action = () => void;
 
-const BUSY_MODES = new Set<CameraMode>(['travel', 'focusLock', 'focusHold', 'focusZoom', 'focusOut']);
+const BUSY_MODES = new Set<CameraMode>(['intro', 'travel', 'focusLock', 'focusHold', 'focusZoom', 'focusOut']);
 const FOCUSED_MODES = new Set<CameraMode>(['focusLock', 'focusHold', 'focusZoom', 'focused']);
 const PROGRESS_EPSILON = 1e-9;
 
@@ -86,6 +86,7 @@ export function nextPlanetIndex(bodies: { isMoon: boolean }[], current: number) 
 
 /**
  * Tworzy sterowanie kamerą z trybami:
+ * intro (kamera czeka z dala od układu na start),
  * overview (orbita wokół centrum), travel (lot do ciała), follow (śledzenie planety z pozycji domyślnej),
  * focusLock -> focusHold -> focusZoom -> focused (dwufazowe przybliżenie z przystankiem), focusOut (oddalenie).
  * @param options.camera - kamera sceny
@@ -260,6 +261,25 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         },
 
         /**
+         * Odsuwa kamerę na pozycję początkową. Stoi tam, dopóki ktoś nie wywoła `enter`.
+         */
+        waitForEntry() {
+            camera.position.copy(config.intro.start);
+            camera.lookAt(look);
+            setMode('intro');
+        },
+
+        /**
+         * Wlot do układu: z pozycji początkowej na orbitę wokół centrum.
+         * @returns false, gdy kamera nie czeka na start
+         */
+        enter() {
+            if (mode !== 'intro') return false;
+            startTravel(0, config.intro.duration, false);
+            return true;
+        },
+
+        /**
          * Rozpoczyna płynny lot do ciała. Indeks 0 oznacza powrót do orbity wokół centrum.
          * Jeśli kamera jest przybliżona: oddala się, leci do nowej planety i przybliża się na niej ponownie.
          * @param index - indeks ciała w aktywnym układzie
@@ -307,7 +327,7 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
          * @param dt - czas od poprzedniej klatki w sekundach
          */
         update(dt: number) {
-            if (bodies.length === 0) return;
+            if (bodies.length === 0 || mode === 'intro') return;
 
             if (mode === 'overview') {
                 targetWorld(look);

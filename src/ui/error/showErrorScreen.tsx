@@ -10,5 +10,5 @@ let root: Root | null = null;
  */
 export function showErrorScreen(reason: ErrorReason) {
     root ??= createRoot(document.getElementById('errorRoot')!);
-    root.render(<ErrorScreen reason={reason} onClose={() => root?.render(null)} />);
+    root.render(<ErrorScreen reason={reason} />);
 }

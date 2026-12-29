@@ -1,16 +1,10 @@
-export type ErrorReason = 'webgl' | 'autoplay' | 'load';
+export type ErrorReason = 'webgl' | 'load';
 
 interface Props {
     reason: ErrorReason;
-    onClose: () => void;
 }
 
-export function ErrorScreen({ reason, onClose }: Props) {
-    function startAnyway() {
-        const video = document.querySelector<HTMLVideoElement>('#loading')!;
-        video.play().then(onClose).catch(() => {});
-    }
-
+export function ErrorScreen({ reason }: Props) {
     return (
         <div id="errorScreen">
             <div className="error-panel">
@@ -27,16 +21,6 @@ export function ErrorScreen({ reason, onClose }: Props) {
                 )}
                 {reason === 'load' && (
                     <p>Some planets did not load. Check your connection and reload the page.</p>
-                )}
-                {reason === 'autoplay' && (
-                    <div>
-                        <p>Firefox blocked the intro video from playing automatically.</p>
-                        <ol>
-                            <li>Click the icon before the address bar and open the site permissions.</li>
-                            <li>Set <strong>Autoplay</strong> to <strong>Allow Audio and Video</strong>, then reload.</li>
-                        </ol>
-                        <button type="button" className="error-button" onClick={startAnyway}>Start anyway</button>
-                    </div>
                 )}
                 <button type="button" className="error-button" id="errorRetry" onClick={() => window.location.reload()}>Reload</button><br />
                 <a className="error-link" href="mobile.html">Browse only the gallery and contact</a>

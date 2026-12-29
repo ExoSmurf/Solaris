@@ -7,11 +7,11 @@ export function supportsWebGL() {
 }
 
 /**
- * Wymuszony błąd do podglądu na serwerze deweloperskim: `?forceError=webgl` albo `?forceError=autoplay`.
+ * Wymuszony błąd do podglądu na serwerze deweloperskim: `?forceError=webgl`.
  * Na produkcji zawsze zwraca null.
  */
-export function forcedError(): 'webgl' | 'autoplay' | null {
+export function forcedError(): 'webgl' | null {
     if (!import.meta.env.DEV) return null;
     const value = new URLSearchParams(window.location.search).get('forceError');
-    return value === 'webgl' || value === 'autoplay' ? value : null;
+    return value === 'webgl' ? value : null;
 }

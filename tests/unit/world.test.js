@@ -191,6 +191,12 @@ describe('loadSolarSystem', () => {
         expect(system.bodies.map((b) => b.id)).toEqual(systems.sun.bodies.map((b) => b.id));
     });
 
+    it('reports every body as soon as its model is loaded', async () => {
+        const onBodyLoaded = vi.fn();
+        await loadSolarSystem(systems.sun, { scene: new THREE.Scene(), load: fakeLoad, onBodyLoaded });
+        expect(onBodyLoaded.mock.calls.map(([id]) => id).sort()).toEqual(systems.sun.bodies.map((b) => b.id).sort());
+    });
+
     it('loads each model path from config', async () => {
         const load = vi.fn(async () => makeGroup());
         await loadSolarSystem(systems.blackhole, { scene: new THREE.Scene(), load });

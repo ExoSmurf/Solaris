@@ -11,6 +11,7 @@ interface Deps {
     scene: Scene;
     camera: Camera;
     warpStars: { object: Object3D };
+    onBodyLoaded: (id: string) => void;
 }
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
@@ -18,7 +19,7 @@ const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
 /**
  * Ładuje układy (każdy raz) i rozgrzewa je na GPU, zanim zostaną pokazane.
  */
-export function createSystemLoader({ renderer, scene, camera, warpStars }: Deps) {
+export function createSystemLoader({ renderer, scene, camera, warpStars, onBodyLoaded }: Deps) {
     const loaded = new Map<SolarNo, LoadedSystem>();
     const warmed = new Set<SolarNo>();
 
@@ -44,7 +45,7 @@ export function createSystemLoader({ renderer, scene, camera, warpStars }: Deps)
         async prepare(solarNo: SolarNo): Promise<LoadedSystem> {
             let system = loaded.get(solarNo);
             if (!system) {
-                system = Object.assign(await loadSolarSystem(solarSystems[solarNo], { scene }), { solarNo });
+                system = Object.assign(await loadSolarSystem(solarSystems[solarNo], { scene, onBodyLoaded }), { solarNo });
                 loaded.set(solarNo, system);
             }
             scene.add(system.root);

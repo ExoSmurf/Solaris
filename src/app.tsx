@@ -1,6 +1,5 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createLoadingScreen } from './loading/loadingScreen.ts';
 import { createSolarScene } from './scene/createSolarScene.ts';
 import { App } from './ui/App.tsx';
 import { initDialogHistory } from './ui/dialogHistory.ts';
@@ -15,14 +14,8 @@ createRoot(document.getElementById('root')!).render(
 );
 initDialogHistory();
 
-const loadingScreen = createLoadingScreen({
-    isReady: () => solarScene.getSnapshot().isLoaded,
-    onFinished: () => document.getElementById('main')!.classList.add('slideIn'),
-});
 solarScene.subscribe(() => {
-    const { isLoaded, hasError } = solarScene.getSnapshot();
-    if (hasError) showErrorScreen('load');
-    else if (isLoaded) loadingScreen.systemLoaded();
+    if (solarScene.getSnapshot().hasError) showErrorScreen('load');
 });
 
 if (new URLSearchParams(location.search).has('test')) {

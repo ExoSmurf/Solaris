@@ -28,12 +28,12 @@ test('the scene can be created, disposed and created again', async ({ page }) =>
 
         const second = createSolarScene(container);
         await loaded(second);
-        second.next();
+        second.enter();
         const { mode, targetIndex } = second.getSnapshot();
         await second.dispose();
         return { interruptedCanvas, afterEarlyDispose, wasLoaded: interrupted.getSnapshot().isLoaded, geometries, textures, afterDispose, mode, targetIndex };
     });
-    expect(result).toMatchObject({ interruptedCanvas: 1, afterEarlyDispose: 0, wasLoaded: false, afterDispose: 0, mode: 'travel', targetIndex: 1 });
+    expect(result).toMatchObject({ interruptedCanvas: 1, afterEarlyDispose: 0, wasLoaded: false, afterDispose: 0, mode: 'travel', targetIndex: 0 });
     expect(result.geometries).toBe(0);
     expect(result.textures).toBeLessThanOrEqual(2);
     expect(errors).toEqual([]);

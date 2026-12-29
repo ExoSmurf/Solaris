@@ -1,15 +1,15 @@
 /** @vitest-environment jsdom */
 import { StrictMode } from 'react';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/ui/App.tsx';
 import { fakeScene } from './fakeScene.ts';
 
 function renderApp() {
-    const { scene, update } = fakeScene({ bodyId: 'venus', mode: 'follow' });
+    const { scene, update, enter } = fakeScene({ bodyId: 'venus', mode: 'follow' });
     const { container } = render(<StrictMode><App scene={scene} /></StrictMode>);
     const find = (selector: string) => container.querySelector<HTMLElement>(selector)!;
-    return { container, find, change: (patch: Parameters<typeof update>[0]) => act(() => update(patch)) };
+    return { container, find, enter, change: (patch: Parameters<typeof update>[0]) => act(() => update(patch)) };
 }
 
 beforeEach(() => {
@@ -27,6 +27,16 @@ describe('App', () => {
         const { container } = renderApp();
         const ids = ['main', 'next', 'solar', 'nextSolar', 'switch', 'switch2', 'note', 'inspekcja', 'inspekcjaDane', 'navs', 'contact', 'planetBar', 'masterGallery', 'eggToast'];
         for (const id of ids) expect(container.querySelectorAll(`[id="${id}"]`), id).toHaveLength(1);
+    });
+
+    it('Start flies into the system and slides the menu in', () => {
+        const { find, enter } = renderApp();
+        expect(find('#entryScreen').className).toBe('');
+        expect(find('#main').className).toBe('');
+        fireEvent.click(find('#entryStart'));
+        expect(enter).toHaveBeenCalledTimes(1);
+        expect(find('#entryScreen').className).toBe('leaving');
+        expect(find('#main').className).toBe('slideIn');
     });
 
     it('shows the info panel only when the camera is focused', () => {

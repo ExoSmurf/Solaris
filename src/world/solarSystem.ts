@@ -7,6 +7,7 @@ import { applyWobbles } from '../motion/motion.ts';
 interface Options {
     scene: THREE.Scene;
     load?: (url: string) => Promise<THREE.Object3D>;
+    onBodyLoaded?: (id: string) => void;
 }
 
 /**
@@ -19,9 +20,13 @@ interface Options {
  *   update(frames = 1): przesuwa każde ciało o `frames` klatek 60 FPS i wykonuje kołysanie (wobble);
  *   unload(): usuwa układ ze sceny i zwalnia pamięć
  */
-export async function loadSolarSystem(config: SystemConfig, { scene, load = loadModel }: Options) {
+export async function loadSolarSystem(config: SystemConfig, { scene, load = loadModel, onBodyLoaded }: Options) {
     const root = new THREE.Group();
-    const meshes = await Promise.all(config.bodies.map((body) => load(body.model)));
+    const meshes = await Promise.all(config.bodies.map(async (body) => {
+        const mesh = await load(body.model);
+        onBodyLoaded?.(body.id);
+        return mesh;
+    }));
 
     const bodies = config.bodies.map((cfg, i) => {
         prepareShadows(meshes[i], cfg.shadow ?? 'both');

@@ -579,3 +579,33 @@ describe('update without bodies', () => {
         expect(controls.update).not.toHaveBeenCalled();
     });
 });
+
+describe('entry', () => {
+    it('waits far away without moving and blocks other flights', () => {
+        const { rig, camera, controls } = setup();
+        rig.waitForEntry();
+        const start = camera.position.clone();
+        run(rig, 2);
+        expect(camera.position.equals(start)).toBe(true);
+        expect(start.length()).toBeGreaterThan(HOME.length());
+        expect(rig.isBusy()).toBe(true);
+        expect(controls.enabled).toBe(false);
+        expect(rig.select(1)).toBe(false);
+    });
+
+    it('enter flies to the home position and ends in overview', () => {
+        const { rig, camera, controls } = setup();
+        rig.waitForEntry();
+        expect(rig.enter()).toBe(true);
+        run(rig, cameraConfig.intro.duration + 0.1);
+        expect(rig.mode).toBe('overview');
+        expect(controls.enabled).toBe(true);
+        expect(camera.position.distanceTo(HOME)).toBeCloseTo(0);
+    });
+
+    it('enter does nothing when the camera is not waiting', () => {
+        const { rig } = setup();
+        expect(rig.enter()).toBe(false);
+        expect(rig.mode).toBe('overview');
+    });
+});

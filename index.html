@@ -9,7 +9,6 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<meta name="description"
 		content="Solaris – interactive 3D solar system portfolio. Fly between planets to explore projects, galleries and contact info." />
-	<link rel="preload" href="/textures/loading-poster.webp" as="image" fetchpriority="high">
 	<link rel="preload" href="/textures/font/F77MinecraftRegular-0VYv.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="stylesheet" href="/src/styles/main.css" />
 	<link rel="icon" href="textures/EarthNull.ico" type="image/x-icon">
@@ -17,13 +16,6 @@
 </head>
 
 <body>
-	<div id="loadingPlane">
-		<video src="textures/0001-0200.mp4" poster="textures/loading-poster.webp" muted playsinline preload="auto"
-			id="loading" aria-hidden="true"></video>
-		<img src="textures/loading.webp" alt="" id="loadingText" width="333" height="62" fetchpriority="high">
-		<img src="textures/allLoaded.webp" alt="" id="allLoaded" width="469" height="62" fetchpriority="low"
-			decoding="async">
-	</div>
 	<p id="cameraStatus" data-state="hidden"></p>
 	<div id="lockBrackets" data-state="hidden">
 		<span class="bracket top-left"></span>
@@ -56,7 +48,15 @@
 		<img src="textures/arrow.webp" alt="" id="arrow" draggable="false" loading="lazy" decoding="async">
 	</div>
 
-	<div id="root"></div>
+	<div id="root">
+		<div id="entryScreen">
+			<div class="entry-panel">
+				<h1>SOLARIS</h1>
+				<p class="entry-tagline">Exo - Minecraft terrain &amp; renders</p>
+				<p class="entry-lead">Every planet is a world. Fly there and look around.</p>
+			</div>
+		</div>
+	</div>
 
 	<div id="errorRoot"></div>
 	<script src="/src/main.ts" type="module"></script>

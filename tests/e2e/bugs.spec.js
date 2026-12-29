@@ -18,11 +18,29 @@ test.describe('loading failures', () => {
         await expect(page.locator('#errorRetry')).toBeVisible();
     });
 
-    test('a broken intro video does not block the site', async ({ page }) => {
-        await page.route('**/*.mp4', (route) => route.abort());
-        await openApp(page);
-        await waitForOverlayGone(page);
-        await expect(page.locator('#errorScreen')).toBeHidden();
+    test('gallery works while planets are still loading, Start waits for them', async ({ page }) => {
+        let release;
+        const held = new Promise((resolve) => { release = resolve; });
+        await page.route('**/saturn.gltf', async (route) => {
+            await held;
+            await route.continue();
+        });
+        await page.goto('/?test');
+        await expect(page.locator('.entry-status')).toContainText('Loading Saturn');
+        await expect(page.locator('#entryStart')).toBeDisabled();
+        await expect(page.locator('#navs')).toBeHidden();
+        await page.locator('#entryScreen').getByText('Gallery').click();
+        await expect(page.locator('#masterGalleryGrid img').first()).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#masterGalleryDialog')).toBeHidden();
+        release();
+        await expect(page.locator('#entryStart')).toBeEnabled({ timeout: 60_000 });
+        expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('intro');
+        await page.locator('#entryStart').click();
+        await waitForIdle(page);
+        expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('overview');
+        await expect(page.locator('#entryScreen')).toBeHidden();
+        await expect(page.locator('#navs')).toBeVisible();
     });
 
     test('the WebGL error screen is visible in a narrow window', async ({ page }) => {

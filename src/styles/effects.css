@@ -27,20 +27,6 @@
     }
 }
 
-/* Log startowy na ekranie ładowania. */
-#bootLog {
-    position: fixed;
-    left: calc(16 * 12 * var(--u));
-    bottom: calc(16 * 12 * var(--u));
-    z-index: 25;
-    margin: 0;
-    font-size: calc(1 * 12 * var(--u));
-    line-height: 1.5;
-    color: rgba(162, 89, 255, 0.85);
-    pointer-events: none;
-    white-space: pre;
-}
-
 @media (prefers-reduced-motion: reduce) {
     #targetReticle[data-state="hover"]::after {
         animation: none;
