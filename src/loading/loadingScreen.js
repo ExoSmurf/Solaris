@@ -3,8 +3,9 @@ import { forcedError, showErrorScreen } from '../app/support.js';
 
 /**
  * Ekran ładowania: odtwarza film, a po zakończeniu (gdy układ gotowy) wygasza go i pokazuje UI.
+ * Gdy filmu nie da się wczytać, czeka tylko na układ.
  * @param {{isReady: () => boolean, onFinished: () => void}} deps
- * @returns {void}
+ * @returns {{systemLoaded: () => void}} systemLoaded: wołane, gdy układ jest gotowy
  */
 export function createLoadingScreen({ isReady, onFinished }) {
     const vid = document.getElementById('loading');
@@ -59,16 +60,28 @@ export function createLoadingScreen({ isReady, onFinished }) {
         }, loadingConfig.allLoadedHold * 1000);
     }
 
-    vid.addEventListener('ended', () => {
-        if (!isReady()) {
-            playVideo();
-            return;
-        }
+    /**
+     * Kończy ładowanie: pokazuje UI i wygasza ekran.
+     * @returns {void}
+     */
+    function finish() {
         opacityFall = true;
         onFinished();
         startFalldown();
         setTimeout(() => log.remove(), 1200);
-    });
+    }
+
+    /**
+     * Kończy ładowanie bez filmu, jeśli film jest uszkodzony, a układ już gotowy.
+     * @returns {void}
+     */
+    function finishWithoutVideo() {
+        if (vid.error && isReady() && !opacityFall) finish();
+    }
+
+    vid.addEventListener('ended', () => (isReady() ? finish() : playVideo()));
+    vid.addEventListener('error', finishWithoutVideo);
+
     /**
      * Uruchamia wideo; gdy przeglądarka zablokuje autoodtwarzanie, pokazuje ekran błędu.
      * @returns {void}
@@ -98,4 +111,6 @@ export function createLoadingScreen({ isReady, onFinished }) {
     };
     typeBootLine();
     playVideo();
+
+    return { systemLoaded: finishWithoutVideo };
 }

@@ -1,42 +1,56 @@
-import { closeDialog, isDialogVisible, openDialog, preventInstantEscape } from './dialogs.js';
+import { closeDialog, openDialog, preventInstantEscape } from './dialogs.js';
+
+const openDialogs = [];
+let goingBack = false;
 
 /**
- * Zamyka wszystkie widoczne dialogi oprócz wymienionych. Gdy coś się zamknęło z własnej inicjatywy,
- * cofa też wpis w historii przeglądarki (żeby Wstecz nie zamykał dwa razy).
- * @param {string[]} [idsToExclude]
- * @param {boolean} [fromPopstate] - true, gdy wywołane przez przycisk Wstecz
- * @returns {void}
+ * Ile dialogów jest otwartych według bieżącego wpisu w historii przeglądarki.
+ * @returns {number}
  */
-export function closeAllVisibleDialogs(idsToExclude = [], fromPopstate = false) {
-    let anyClosed = false;
-    document.querySelectorAll('dialog').forEach((dialog) => {
-        if (isDialogVisible(dialog) && !idsToExclude.includes(dialog.id)) {
-            closeDialog(dialog);
-            anyClosed = true;
-        }
-    });
-    if (anyClosed && window.history.state && window.history.state.dialogOpen && !fromPopstate) {
-        history.back();
-    }
+function historyDepth() {
+    return history.state?.dialogDepth ?? 0;
 }
 
 /**
- * Otwiera dialog i zapisuje to w historii, żeby przycisk Wstecz go zamykał.
+ * Otwiera dialog nad pozostałymi i zapisuje to w historii, żeby przycisk Wstecz go zamykał.
  * @param {string} dialogId
  * @returns {void}
  */
 export function openDialogWithHistory(dialogId) {
-    openDialog(document.getElementById(dialogId));
-    history.pushState({ dialogOpen: true, dialogId }, '');
+    const dialog = document.getElementById(dialogId);
+    openDialog(dialog);
+    if (openDialogs.includes(dialog)) return;
+    openDialogs.push(dialog);
+    history.pushState({ dialogDepth: openDialogs.length }, '');
 }
 
 /**
- * Zamyka dialog o podanym id.
- * @param {string} id
+ * Zamyka wierzchni dialog, cofając historię. Samo zamknięcie następuje w obsłudze `popstate`,
+ * więc przycisk X, Escape i Wstecz działają tak samo.
  * @returns {void}
  */
-export function closeDialogById(id) {
-    closeDialog(document.getElementById(id));
+export function closeTopDialog() {
+    if (openDialogs.length === 0 || goingBack) return;
+    goingBack = true;
+    history.go(openDialogs.length - 1 - historyDepth());
+}
+
+/**
+ * Porządkuje historię, gdy przeglądarka sama zamknęła wierzchni dialog.
+ * @param {HTMLDialogElement} dialog
+ * @returns {void}
+ */
+export function syncClosedDialog(dialog) {
+    if (openDialogs.at(-1) === dialog) closeTopDialog();
+}
+
+/**
+ * Zamyka dialogi, których nie ma w bieżącym wpisie historii.
+ * @returns {void}
+ */
+function syncWithHistory() {
+    goingBack = false;
+    while (openDialogs.length > historyDepth()) closeDialog(openDialogs.pop());
 }
 
 /**
@@ -44,9 +58,13 @@ export function closeDialogById(id) {
  * @returns {void}
  */
 export function initDialogHistory() {
-    document.querySelectorAll('dialog').forEach(preventInstantEscape);
-    window.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') closeAllVisibleDialogs();
+    if (historyDepth() > 0) history.replaceState(null, '');
+    document.querySelectorAll('dialog').forEach((dialog) => {
+        preventInstantEscape(dialog);
+        dialog.addEventListener('close', () => syncClosedDialog(dialog));
     });
-    window.addEventListener('popstate', () => closeAllVisibleDialogs([], true));
+    window.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeTopDialog();
+    });
+    window.addEventListener('popstate', syncWithHistory);
 }

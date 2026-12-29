@@ -7,5 +7,8 @@ if (forced === 'webgl' || (!forced && !supportsWebGL())) {
     showErrorScreen('webgl');
 } else {
     hideErrorScreen();
-    import('./app.js');
+    import('./app.tsx').catch((error) => {
+        console.error(error);
+        showErrorScreen('load');
+    });
 }

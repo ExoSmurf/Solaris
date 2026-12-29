@@ -1,80 +1,49 @@
-import { nextPlanetIndex } from '../camera/cameraRig.js';
 import { hud } from '../config/settings.js';
-import { activeBodies, state } from './state.js';
 
 /**
- * Synchronizacja przycisków i przełączników z kamerą oraz ich obsługa.
- * @param {{cameraRig: object, scrambler: object, infoPanel: object, planetBar: object, solar: object}} deps
- * @returns {{sync: () => void, bindControls: () => void}}
+ * Łączy stary interfejs w HTML ze sceną: dolny pasek i panel informacji.
+ * Kolejne części znikają stąd, gdy powstają ich komponenty React.
+ * @param {{solarScene: import('../scene/createSolarScene.ts').SolarScene, scrambler: object, infoPanel: object}} deps
+ * @returns {void}
  */
-export function createCameraUi({ cameraRig, scrambler, infoPanel, planetBar, solar, eggs }) {
-    const nextButton = document.getElementById('next');
-    const solarButton = document.getElementById('solar');
-    const focusSwitch = document.getElementById('switch');
-    const lowQualitySwitch = document.getElementById('switch2');
-    let lastSyncedMode = null;
+export function initCameraUi({ solarScene, scrambler, infoPanel }) {
+    const navs = document.getElementById('navs');
+    let previous = solarScene.getSnapshot();
 
     /**
-     * Ustawia stan UI zgodnie z trybem kamery (blokady, panel informacji, pasek planet).
+     * Chowa dolny pasek na czas przelotu.
+     * @param {import('../scene/createSolarScene.ts').SolarSnapshot} snapshot
      * @returns {void}
      */
-    function sync() {
-        const busy = cameraRig.isBusy();
-        const mode = cameraRig.mode;
+    function syncNavs({ isBetweenSystems }) {
+        navs.classList.toggle('stowed', isBetweenSystems);
+    }
 
-        if (state.planetNo !== cameraRig.targetIndex) {
-            state.planetNo = cameraRig.targetIndex;
-            eggs.visit(activeBodies()[cameraRig.targetIndex]);
-            infoPanel.update();
-        }
-
-        nextButton.disabled = busy;
-        solarButton.disabled = busy;
-        focusSwitch.disabled = busy || mode === 'overview';
-        focusSwitch.checked = cameraRig.isFocused();
-
-        if (mode === 'focusLock' && lastSyncedMode !== 'focusLock') infoPanel.preload();
+    /**
+     * Wypełnia, pokazuje i chowa panel informacji.
+     * @param {import('../scene/createSolarScene.ts').SolarSnapshot} snapshot
+     * @returns {void}
+     */
+    function syncInfoPanel({ bodyId, mode }) {
+        if (bodyId !== previous.bodyId) infoPanel.update(bodyId);
+        if (mode === previous.mode) return;
+        if (mode === 'focusLock') infoPanel.preload(bodyId);
         if (mode === 'focused') {
-            if (lastSyncedMode !== 'focused') {
-                infoPanel.show();
-                infoPanel.fit();
-                scrambler.reveal(infoPanel.textElements, hud.scramble.duration, hud.scramble.delay);
-            }
+            infoPanel.show();
+            infoPanel.fit();
+            scrambler.reveal(infoPanel.textElements, hud.scramble.duration, hud.scramble.delay);
         } else {
             scrambler.cancel();
             infoPanel.hide();
         }
-        lastSyncedMode = mode;
-
-        document.querySelectorAll('.planetBar-btn').forEach((btn) => btn.classList.toggle('disabled', busy));
-        planetBar.updateActive();
     }
 
-    /**
-     * Podpina przyciski Next, Solar, NextSolar, przełączniki Planet Focus i jakości.
-     * @returns {void}
-     */
-    function bindControls() {
-        const handlers = {
-            next: () => cameraRig.select(nextPlanetIndex(activeBodies(), cameraRig.targetIndex)),
-            solar: () => cameraRig.showOverview(),
-            nextSolar: () => solar.nextSolar(),
-        };
-        for (const [id, handler] of Object.entries(handlers)) {
-            document.getElementById(id).addEventListener('click', () => {
-                if (cameraRig.isBusy()) return;
-                handler();
-            });
-        }
-        focusSwitch.addEventListener('change', () => {
-            cameraRig.setFocus(focusSwitch.checked);
-            sync();
-        });
-        lowQualitySwitch.addEventListener('change', () => {
-            state.lowQuality = lowQualitySwitch.checked;
-        });
-        focusSwitch.checked = false;
-    }
-
-    return { sync, bindControls };
+    solarScene.subscribe(() => {
+        const snapshot = solarScene.getSnapshot();
+        syncNavs(snapshot);
+        syncInfoPanel(snapshot);
+        previous = snapshot;
+    });
+    syncNavs(previous);
+    infoPanel.hide();
 }

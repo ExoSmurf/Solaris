@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { camera as cameraConfig, render as renderConfig } from '../config/settings.js';
+
+export type Engine = ReturnType<typeof createEngine>;
 
 /**
  * Tworzy renderer, scenę, kamerę, sterowanie orbitalne i łańcuch efektów (bloom).
- * @param {HTMLElement} container - element, do którego trafia canvas
- * @returns {{renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, orbit: OrbitControls, composer: EffectComposer, bloomPass: UnrealBloomPass}}
  */
-export function createEngine(container) {
+export function createEngine(container: HTMLElement) {
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.debug.checkShaderErrors = import.meta.env.DEV;
     renderer.setPixelRatio(window.devicePixelRatio);
@@ -50,28 +50,40 @@ export function createEngine(container) {
     );
     composer.addPass(bloomPass);
 
-    window.addEventListener('resize', () => {
+    const resize = () => {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
         bloomPass.setSize(window.innerWidth / 2, window.innerHeight / 2);
         composer.setSize(window.innerWidth, window.innerHeight);
-    });
+    };
+    window.addEventListener('resize', resize);
 
-    return { renderer, scene, camera, orbit, composer, bloomPass };
-}
+    return {
+        renderer,
+        scene,
+        camera,
+        orbit,
 
-/**
- * Renderuje klatkę: z efektami albo, w trybie niskiej jakości, bezpośrednio.
- * @param {ReturnType<typeof createEngine>} engine
- * @param {boolean} lowQuality
- * @returns {void}
- */
-export function renderFrame(engine, lowQuality) {
-    if (!lowQuality) {
-        engine.composer.render();
-    } else {
-        engine.renderer.setClearColor(0x000000);
-        engine.renderer.render(engine.scene, engine.camera);
-    }
+        /** Renderuje klatkę: z efektami albo, w trybie niskiej jakości, bezpośrednio. */
+        render(lowQuality: boolean) {
+            if (!lowQuality) {
+                composer.render();
+                return;
+            }
+            renderer.setClearColor(0x000000);
+            renderer.render(scene, camera);
+        },
+
+        /** Zwalnia renderer, kontekst WebGL i nasłuch okna. */
+        dispose() {
+            window.removeEventListener('resize', resize);
+            orbit.dispose();
+            bloomPass.dispose();
+            composer.dispose();
+            renderer.dispose();
+            renderer.forceContextLoss();
+            renderer.domElement.remove();
+        },
+    };
 }

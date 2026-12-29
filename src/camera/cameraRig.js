@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 
+/**
+ * @typedef {'overview'|'travel'|'follow'|'focusLock'|'focusHold'|'focusZoom'|'focused'|'focusOut'} CameraMode
+ * @typedef {ReturnType<typeof createCameraRig>} CameraRig
+ */
+
 const BUSY_MODES = new Set(['travel', 'focusLock', 'focusHold', 'focusZoom', 'focusOut']);
 const FOCUSED_MODES = new Set(['focusLock', 'focusHold', 'focusZoom', 'focused']);
 const PROGRESS_EPSILON = 1e-9;
@@ -65,7 +70,7 @@ export function nextPlanetIndex(bodies, current) {
  * @param {{target: THREE.Vector3, enabled: boolean, update: function}} options.controls - OrbitControls używane w trybie overview
  * @param {object} options.config - `camera` z config/settings.js (position.start, fov, fly, focus)
  * @param {function({mode: string, targetIndex: number}): void} [options.onChange] - wywoływane przy każdej zmianie trybu
- * @returns {object} sterowanie kamerą; opis metod przy każdej z nich
+ * @returns sterowanie kamerą; opis metod przy każdej z nich
  */
 export function createCameraRig({ camera, controls, config, onChange = () => {} }) {
     const home = new THREE.Vector3().copy(config.position.start);
@@ -79,6 +84,7 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
     const viewUp = new THREE.Vector3();
 
     let bodies = [];
+    /** @type {CameraMode} */
     let mode = 'overview';
     let targetIndex = 0;
     let progress = 0;
@@ -183,7 +189,7 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
     }
 
     return {
-        /** @returns {string} aktualny tryb kamery */
+        /** @returns {CameraMode} aktualny tryb kamery */
         get mode() {
             return mode;
         },

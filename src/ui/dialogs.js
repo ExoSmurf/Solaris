@@ -12,15 +12,6 @@ function prefersReducedMotion() {
 }
 
 /**
- * Czy dialog jest otwarty i nie jest właśnie w trakcie zamykania.
- * @param {HTMLDialogElement} dialog
- * @returns {boolean}
- */
-export function isDialogVisible(dialog) {
-    return dialog.open && !pendingCloses.has(dialog);
-}
-
-/**
  * Otwiera dialog jako modalny. Jeśli dialog właśnie znika, przerywa zanikanie zamiast otwierać go od nowa.
  * @param {HTMLDialogElement} dialog
  * @returns {void}
@@ -40,7 +31,11 @@ export function openDialog(dialog) {
  * @returns {void}
  */
 export function closeDialog(dialog) {
-    if (!dialog.open || pendingCloses.has(dialog)) return;
+    if (pendingCloses.has(dialog)) return;
+    if (!dialog.open) {
+        dialog.style.display = 'none';
+        return;
+    }
 
     const finish = () => {
         cleanup();

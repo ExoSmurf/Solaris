@@ -1,0 +1,23 @@
+import { vi } from 'vitest';
+import { createStore } from '../../src/lib/store.ts';
+import type { SolarScene, SolarSnapshot } from '../../src/scene/createSolarScene.ts';
+
+/** Atrapa sceny 3D do testów komponentów: stan zmienia się przez `update`, a komendy są śledzone. */
+export function fakeScene(patch: Partial<SolarSnapshot> = {}) {
+    const store = createStore<SolarSnapshot>({
+        solarNo: 1,
+        targetIndex: 0,
+        bodyId: 'sun',
+        mode: 'overview',
+        isBusy: false,
+        isWarping: false,
+        isBetweenSystems: false,
+        lowQuality: false,
+        isLoaded: true,
+        hasError: false,
+        ...patch,
+    });
+    const commands = { select: vi.fn(), next: vi.fn(), showOverview: vi.fn(), nextSolar: vi.fn(), setFocus: vi.fn(), setLowQuality: vi.fn(), flashStars: vi.fn() };
+    const scene = { subscribe: store.subscribe, getSnapshot: store.getSnapshot, ...commands } as unknown as SolarScene;
+    return { scene, update: store.update, ...commands };
+}

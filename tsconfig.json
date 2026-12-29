@@ -12,6 +12,7 @@
     "allowJs": true,
     "checkJs": false,
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "noEmit": true
   },

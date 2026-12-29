@@ -8,8 +8,8 @@ export function supportsWebGL() {
 }
 
 /**
- * Pokazuje ekran błędu z instrukcją dla podanego powodu ('webgl' albo 'autoplay').
- * @param {'webgl'|'autoplay'} reason
+ * Pokazuje ekran błędu z instrukcją dla podanego powodu ('webgl', 'autoplay' albo 'load').
+ * @param {'webgl'|'autoplay'|'load'} reason
  * @returns {void}
  */
 export function showErrorScreen(reason) {

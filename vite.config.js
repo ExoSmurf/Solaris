@@ -1,8 +1,10 @@
 import { fileURLToPath } from 'node:url';
+import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 export default defineConfig(({ command }) => ({
     base: './',
+    plugins: [react()],
     esbuild: command === 'build'
         ? { pure: ['console.log', 'console.info', 'console.debug'], legalComments: 'none' }
         : {},

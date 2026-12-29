@@ -1,3 +1,21 @@
+/**
+ * @typedef {object} BodyConfig
+ * @property {string} id
+ * @property {string} model - ścieżka do pliku .gltf
+ * @property {{x?: number, y?: number, z?: number}} [position]
+ * @property {number} spin
+ * @property {number} [scale]
+ * @property {{speed: number, position?: {x?: number, y?: number, z?: number}}} [orbit]
+ * @property {object} [wobble]
+ * @property {'cast'|'both'|'none'} [shadow]
+ * @property {string} [parent] - id ciała, wokół którego krąży księżyc
+ * @property {boolean} [showInBar] - false dla księżyców
+ *
+ * @typedef {{name: string, bodies: BodyConfig[]}} SystemConfig
+ * @typedef {1|2} SolarNo - 1: Słońce, 2: czarna dziura
+ */
+
+/** @type {{sun: SystemConfig, blackhole: SystemConfig}} */
 export const systems = {
     sun: {
         name: 'Solar System',
@@ -203,3 +221,6 @@ export const systems = {
         ],
     },
 };
+
+/** @type {Record<SolarNo, SystemConfig>} */
+export const solarSystems = { 1: systems.sun, 2: systems.blackhole };

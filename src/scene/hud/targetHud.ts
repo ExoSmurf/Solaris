@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { hud as hudConfig } from '../config/settings.js';
-import { cameraStatus, createCameraStatus } from '../ui/cameraStatus.js';
+import { hud as hudConfig } from '../../config/settings.js';
+import { cameraStatus, createCameraStatus } from '../../ui/cameraStatus.js';
 import {
     bracketFrame,
     createLockBrackets,
@@ -11,39 +11,44 @@ import {
     searchCoordinates,
     searchSpread,
     smoothValue,
-} from '../ui/lockBrackets.js';
-import { scaledHud } from '../ui/uiScale.js';
-import { projectToScreen } from '../scene/projection.js';
-import { activeBodies } from '../app/state.js';
+} from '../../ui/lockBrackets.js';
+import { scaledHud } from '../../ui/uiScale.js';
+import { projectToScreen } from '../projection.js';
+import type { CameraRig } from '../../camera/cameraRig.js';
+import type { CelestialBody } from '../../world/body.js';
+
+interface Deps {
+    camera: THREE.PerspectiveCamera;
+    cameraRig: CameraRig;
+    scene: THREE.Scene;
+    getBodies: () => CelestialBody[];
+}
+
+type Placement = { frame: ReturnType<typeof bracketFrame>; pixelRadius: number };
 
 /**
  * Nakładka HUD: status kamery, ramka celu wokół śledzonej planety i prędkość namierzania.
- * @param {{camera: THREE.PerspectiveCamera, cameraRig: object}} deps
- * @returns {{update: (dt: number) => void}}
  */
-export function createTargetHud({ camera, cameraRig, scene }) {
-    const statusDisplay = createCameraStatus(document.getElementById('cameraStatus'));
-    const bracketsElement = document.getElementById('lockBrackets');
+export function createTargetHud({ camera, cameraRig, scene, getBodies }: Deps) {
+    const statusDisplay = createCameraStatus(document.getElementById('cameraStatus')!);
+    const bracketsElement = document.getElementById('lockBrackets')!;
     const bracketsDisplay = createLockBrackets(bracketsElement, {
-        coordinates: bracketsElement.querySelector('.bracket-label'),
-        delta: bracketsElement.querySelector('.bracket-delta'),
-        progress: bracketsElement.querySelector('.bracket-progress-fill'),
+        coordinates: bracketsElement.querySelector<HTMLElement>('.bracket-label')!,
+        delta: bracketsElement.querySelector<HTMLElement>('.bracket-delta')!,
+        progress: bracketsElement.querySelector<HTMLElement>('.bracket-progress-fill')!,
     });
 
-    const ringElement = document.getElementById('container');
-    const arrowElement = document.getElementById('arrow');
+    const ringElement = document.getElementById('container')!;
+    const arrowElement = document.getElementById('arrow')!;
     const orbitMaterial = new THREE.LineBasicMaterial({ color: 0xa259ff, transparent: true, opacity: 0.45, depthWrite: false });
     const orbitPosition = new THREE.Vector3();
-    let orbitLine = null;
-    let orbitBody = null;
+    let orbitLine: THREE.LineLoop | null = null;
+    let orbitBody: CelestialBody | null = null;
 
     /**
      * Ślad orbity zablokowanej planety: okrąg o jej promieniu wokół Słońca. Ciała-księżyce go nie mają.
-     * @param {object} body - śledzona planeta
-     * @param {boolean} visible - czy pokazać ślad (tylko przy blokadzie)
-     * @returns {void}
      */
-    function syncOrbit(body, visible) {
+    function syncOrbit(body: CelestialBody, visible: boolean) {
         if (!visible || body.isMoon) {
             if (orbitLine) orbitLine.visible = false;
             return;
@@ -64,21 +69,18 @@ export function createTargetHud({ camera, cameraRig, scene }) {
             scene.add(orbitLine);
             orbitBody = body;
         }
-        orbitLine.visible = true;
+        if (orbitLine) orbitLine.visible = true;
     }
     const previousPosition = new THREE.Vector3();
     const targetPosition = new THREE.Vector3();
-    let previousTarget = null;
+    let previousTarget: CelestialBody | null = null;
     let speed = 0;
     let clock = 0;
 
     /**
      * Ramka celu wokół ciała; null, gdy ciało jest poza kadrem.
-     * @param {object} body
-     * @param {number} closing - stopień domknięcia ramki (0..1)
-     * @returns {{frame: object, pixelRadius: number}|null}
      */
-    function bracketPlacement(body, closing) {
+    function bracketPlacement(body: CelestialBody, closing: number): Placement | null {
         const placement = projectToScreen(targetPosition, body.radius, camera);
         if (!placement) return null;
         const viewport = { width: window.innerWidth, height: window.innerHeight };
@@ -90,12 +92,8 @@ export function createTargetHud({ camera, cameraRig, scene }) {
 
     /**
      * Współrzędne pokazywane w ramce; podczas szukania drgają wokół celu.
-     * @param {object} bracketsState
-     * @param {object} body
-     * @param {{frame: object, pixelRadius: number}|null} placement
-     * @returns {THREE.Vector3}
      */
-    function bracketCoordinates(bracketsState, body, placement) {
+    function bracketCoordinates(bracketsState: { visibility: string }, body: CelestialBody, placement: Placement | null) {
         if (bracketsState.visibility !== 'searching' || !placement) return targetPosition;
         const spread = searchSpread(placement.frame.size, body.radius, placement.pixelRadius);
         const tick = Math.floor(clock * hudConfig.brackets.searchJitterRate);
@@ -104,10 +102,8 @@ export function createTargetHud({ camera, cameraRig, scene }) {
 
     /**
      * Ustawia pierścień ze strzałkami na środku planety, w rozmiarze jej zamkniętej ramki.
-     * @param {object} body - śledzona planeta
-     * @returns {void}
      */
-    function placeRing(body) {
+    function placeRing(body: CelestialBody) {
         const placement = projectToScreen(targetPosition, body.radius, camera);
         if (!placement) return;
         const viewport = { width: window.innerWidth, height: window.innerHeight };
@@ -118,11 +114,9 @@ export function createTargetHud({ camera, cameraRig, scene }) {
 
     /**
      * Aktualizuje HUD dla śledzonej planety; wołane co klatkę, gdy układ jest gotowy.
-     * @param {number} dt - czas klatki w sekundach
-     * @returns {void}
      */
-    function update(dt) {
-        const body = activeBodies()[cameraRig.targetIndex];
+    function update(dt: number) {
+        const body = getBodies()[cameraRig.targetIndex];
         if (!body) return;
         camera.updateMatrixWorld();
         body.worldCenter(targetPosition);

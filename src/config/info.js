@@ -1,3 +1,19 @@
+/**
+ * @typedef {object} BodyInfo
+ * @property {string} name
+ * @property {string} [text]
+ * @property {string} [code]
+ * @property {string} [diameter]
+ * @property {string} [mass]
+ * @property {string} [resources]
+ * @property {string} [orbitalPeriod]
+ * @property {string} [temperature]
+ * @property {string} [axialTilt]
+ * @property {string[]} [images]
+ * @property {string} [preview]
+ */
+
+/** @type {Record<string, BodyInfo>} */
 export const bodyInfo = {
     sun: {
         name: 'Sun',
@@ -40,7 +56,7 @@ export const bodyInfo = {
         diameter: '83,192 Blocks',
         mass: '12,291,630 kBl',
         resources: '&nbsp;Ring Ice*,<br>Terracota,<br>Gases,<br>&nbsp;Hydrocrystals',
-        orbitalPeriod: 'Orbital Period:<br10,756 days',
+        orbitalPeriod: 'Orbital Period:<br>10,756 days',
         temperature: 'Temperature:<br>-178°C / -288.4',
         axialTilt: 'Axial Tilt: <br>26.7°',
         images: [],

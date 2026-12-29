@@ -1,0 +1,238 @@
+import { Light, Line, Points } from 'three';
+import type { Material, PointsMaterial } from 'three';
+import { camera as cameraConfig, warp as warpConfig } from '../config/settings.js';
+import type { SolarNo } from '../config/systems.js';
+import { createCameraRig, nextPlanetIndex } from '../camera/cameraRig.js';
+import type { CameraMode } from '../camera/cameraRig.js';
+import { createWarpStars, createWarpTransition } from '../camera/warpTransition.js';
+import { createStore } from '../lib/store.ts';
+import { createEngine } from './engine.ts';
+import { createTargetHud } from './hud/targetHud.ts';
+import { createPlanetPicker } from './input/planetPicker.ts';
+import { addLights } from './lighting.js';
+import { createRenderLoop } from './loop.ts';
+import { createStarfield } from './starfield.js';
+import { createSystemLoader } from './systemLoader.ts';
+import type { LoadedSystem } from './systemLoader.ts';
+
+/** Stan sceny widoczny dla interfejsu. Nowy obiekt powstaje tylko przy zmianie. */
+export interface SolarSnapshot {
+    /** Pokazany układ: 1 to Słońce, 2 to czarna dziura. */
+    solarNo: SolarNo;
+    /** Indeks śledzonego ciała w układzie; 0 to ciało centralne. */
+    targetIndex: number;
+    /** Id śledzonego ciała z config/systems.js; null, dopóki nic się nie wczytało. */
+    bodyId: string | null;
+    mode: CameraMode;
+    /** Trwa ruch kamery albo przelot, więc sterowanie jest zablokowane. */
+    isBusy: boolean;
+    /** Od kliknięcia „Next Solar System" do końca przelotu. */
+    isWarping: boolean;
+    /** Stary układ już odleciał, a nowy jeszcze się nie pojawił. */
+    isBetweenSystems: boolean;
+    lowQuality: boolean;
+    isLoaded: boolean;
+    hasError: boolean;
+}
+
+export type SolarScene = ReturnType<typeof createSolarScene>;
+
+const STAR_FLASH_SCALE = 2.2;
+const STAR_FLASH_MS = 1200;
+
+/**
+ * Cała scena 3D za jednym interfejsem: interfejs czyta stan (`subscribe`, `getSnapshot`) i wysyła komendy.
+ * Scena sama zaczyna wczytywać oba układy.
+ */
+export function createSolarScene(container: HTMLElement) {
+    const store = createStore<SolarSnapshot>({
+        solarNo: 1,
+        targetIndex: 0,
+        bodyId: null,
+        mode: 'overview',
+        isBusy: false,
+        isWarping: false,
+        isBetweenSystems: false,
+        lowQuality: false,
+        isLoaded: false,
+        hasError: false,
+    });
+    let activeSystem: LoadedSystem | null = null;
+    let isWarping = false;
+    let disposed = false;
+
+    const engine = createEngine(container);
+    const { scene, camera, renderer } = engine;
+    addLights(scene);
+    const starfield = createStarfield();
+    const warp = createWarpTransition(warpConfig);
+    const warpStars = createWarpStars(warpConfig.stars);
+    scene.add(starfield, warpStars.object);
+
+    const loader = createSystemLoader({ renderer, scene, camera, warpStars });
+    const cameraRig = createCameraRig({ camera, controls: engine.orbit, config: cameraConfig, onChange: () => publish() });
+    const getBodies = () => activeSystem?.bodies ?? [];
+    const canInteract = () => activeSystem !== null && !isWarping && !cameraRig.isBusy();
+    const hud = createTargetHud({ camera, cameraRig, scene, getBodies });
+    const picker = createPlanetPicker({ engine, cameraRig, getBodies, canInteract });
+    const loop = createRenderLoop({
+        engine,
+        cameraRig,
+        hud,
+        picker,
+        warp,
+        warpStars,
+        starfield,
+        getSystem: () => activeSystem,
+        isLowQuality: () => store.getSnapshot().lowQuality,
+    });
+
+    /**
+     * Przepisuje stan kamery i układu do snapshotu.
+     */
+    function publish() {
+        store.update({
+            ...(activeSystem && {
+                solarNo: activeSystem.solarNo,
+                targetIndex: cameraRig.targetIndex,
+                bodyId: activeSystem.bodies[cameraRig.targetIndex].id,
+            }),
+            mode: cameraRig.mode,
+            isBusy: cameraRig.isBusy() || isWarping,
+            isWarping,
+        });
+    }
+
+    function reportError(error: unknown) {
+        console.error(error);
+        store.update({ hasError: true });
+    }
+
+    /**
+     * Pokazuje układ, podpina go pod kamerę i uruchamia pętlę.
+     */
+    async function showSystem(solarNo: SolarNo) {
+        const system = await loader.prepare(solarNo);
+        await loader.warm(system);
+        if (disposed) return;
+        activeSystem = system;
+        cameraRig.setBodies(system.bodies);
+        loop.start();
+    }
+
+    /**
+     * Start: najpierw przygotowuje drugi układ i go odkłada, potem pokazuje pierwszy.
+     */
+    async function boot() {
+        const background = await loader.prepare(2);
+        if (disposed) return;
+        await loader.warm(background);
+        if (disposed) return;
+        engine.render(false);
+        scene.remove(background.root);
+        await showSystem(1);
+        if (!disposed) store.update({ isLoaded: true });
+    }
+
+    /**
+     * Podmienia układ w połowie przelotu, gdy nie widać żadnych planet.
+     */
+    async function swapSystem() {
+        const next = store.getSnapshot().solarNo === 1 ? 2 : 1;
+        if (activeSystem) scene.remove(activeSystem.root);
+        activeSystem = null;
+        await showSystem(next);
+        warp.arrive();
+        store.update({ isBetweenSystems: false });
+    }
+
+    function startWarp() {
+        store.update({ isBetweenSystems: true });
+        warp.start({
+            onCruise: () => swapSystem().catch(reportError),
+            onDone: () => {
+                isWarping = false;
+                publish();
+            },
+        });
+    }
+
+    /**
+     * Zwalnia pamięć GPU: układy, gwiazdy, światła i renderer.
+     */
+    function releaseGpu() {
+        loader.dispose();
+        scene.traverse((node) => {
+            if (node instanceof Light) node.dispose();
+            if (!(node instanceof Points || node instanceof Line)) return;
+            node.geometry.dispose();
+            (node.material as PointsMaterial).map?.dispose();
+            (node.material as Material).dispose();
+        });
+        engine.dispose();
+    }
+
+    const booting = boot().catch((error) => {
+        if (!disposed) reportError(error);
+    });
+
+    return {
+        subscribe: store.subscribe,
+        getSnapshot: store.getSnapshot,
+
+        /** Lot do ciała o danym indeksie; `fast` skraca lot (pasek planet). */
+        select(index: number, options?: { fast?: boolean }) {
+            if (canInteract()) cameraRig.select(index, options);
+        },
+
+        /** Lot do następnej planety układu. */
+        next() {
+            if (canInteract()) cameraRig.select(nextPlanetIndex(getBodies(), cameraRig.targetIndex));
+        },
+
+        /** Powrót do orbity wokół ciała centralnego. */
+        showOverview() {
+            if (canInteract()) cameraRig.showOverview();
+        },
+
+        /** Przybliża śledzoną planetę albo oddala kamerę. */
+        setFocus(focused: boolean) {
+            if (canInteract()) cameraRig.setFocus(focused);
+        },
+
+        /** Przelot do drugiego układu; z przybliżenia najpierw oddala kamerę. */
+        nextSolar() {
+            if (!canInteract()) return;
+            isWarping = true;
+            publish();
+            if (!cameraRig.setFocus(false, { then: startWarp })) startWarp();
+        },
+
+        /** Tryb niskiej jakości wyłącza efekty (bloom). */
+        setLowQuality(lowQuality: boolean) {
+            store.update({ lowQuality });
+        },
+
+        /** Krótki błysk gwiazd (easter egg po odwiedzeniu wszystkich planet). */
+        flashStars() {
+            const material = starfield.material as PointsMaterial;
+            const base = material.size;
+            material.size = base * STAR_FLASH_SCALE;
+            setTimeout(() => {
+                material.size = base;
+            }, STAR_FLASH_MS);
+        },
+
+        /** Zatrzymuje scenę i zwalnia zasoby. Trwające wczytywanie kończy się w tle, potem znika z pamięci. */
+        dispose() {
+            if (disposed) return booting;
+            disposed = true;
+            loop.stop();
+            renderer.domElement.remove();
+            return booting.then(releaseGpu);
+        },
+
+        /** Obiekty Three.js do testów e2e (`?test`). */
+        debug: { scene, camera, renderer },
+    };
+}

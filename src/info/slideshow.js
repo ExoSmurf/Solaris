@@ -1,4 +1,5 @@
 import { createSlideArrow } from '../ui/slideArrow.js';
+import { showWithHighRes } from '../ui/highResImage.js';
 import { resetZoomPan } from './zoomPan.js';
 
 /**
@@ -23,19 +24,12 @@ export function createSlideshow() {
         const slides = document.getElementsByClassName('slides');
         if (slides.length === 0) return;
         slideNo = n > slides.length ? 1 : n < 1 ? slides.length : n;
-        const shown = slideNo;
 
         for (const slide of slides) slide.classList.remove('wyswietlanie');
         slides[slideNo - 1].classList.add('wyswietlanie');
 
-        const lowResSrc = slides[slideNo - 1].children[0].src;
-        dialogImg.src = lowResSrc;
+        showWithHighRes(dialogImg, slides[slideNo - 1].children[0].src);
         resetZoomPan(dialogImg);
-        const highRes = new Image();
-        highRes.src = lowResSrc.replace('.webp', '2.webp');
-        highRes.onload = () => {
-            if (slideNo === shown) dialogImg.src = highRes.src;
-        };
         slideArrow.show(slideNo - 1);
     }
 
@@ -49,16 +43,24 @@ export function createSlideshow() {
     }
 
     /**
-     * Czyści pokaz: chowa strzałkę i obraz, wraca do pierwszego zdjęcia.
+     * Chowa strzałkę i obraz po zamknięciu dialogu; numer zdjęcia zostaje, bo panel dalej je pokazuje.
      * @returns {void}
      */
-    function reset() {
+    function hideImage() {
         slideArrow.hide();
-        slideNo = 1;
         dialogImg.src = '';
     }
 
-    document.getElementById('dialogee').addEventListener('close', reset);
+    /**
+     * Czyści pokaz przy zmianie planety: wraca do pierwszego zdjęcia.
+     * @returns {void}
+     */
+    function reset() {
+        hideImage();
+        slideNo = 1;
+    }
+
+    document.getElementById('dialogee').addEventListener('close', hideImage);
 
     return { show, step, reset, hideArrow: () => slideArrow.hide() };
 }

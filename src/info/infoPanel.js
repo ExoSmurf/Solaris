@@ -3,8 +3,7 @@ import { scaledHud } from '../ui/uiScale.js';
 import { fitTextToWidth } from '../ui/fitText.js';
 import { planetImageUrls } from '../ui/preloadImages.js';
 import { openDialogWithHistory } from '../ui/dialogHistory.js';
-import { globalPlanetIndex, state } from '../app/state.js';
-import { planetsInfo } from './planetData.js';
+import { bodyInfo } from '../config/info.js';
 import { setupZoomPan } from './zoomPan.js';
 
 const FITTED_INFO_IDS = [
@@ -40,24 +39,24 @@ export function createInfoPanel({ slideshow, imagePreloader }) {
     }
 
     /**
-     * Wypełnia panel danymi aktualnie wybranej planety.
+     * Wypełnia panel danymi planety.
+     * @param {string} bodyId - id ciała z config/systems.js
      * @returns {void}
      */
-    function update() {
+    function update(bodyId) {
         clear();
-        const planet = planetsInfo[globalPlanetIndex(state.planetNo)];
-        if (!planet) return;
+        const planet = bodyInfo[bodyId];
         el('name').innerText = planet.name;
-        el('informacje').innerText = planet.informacje;
-        el('id').innerText = planet.id;
-        el('informacjeDiam').innerText = planet.informacjeDiam;
-        el('informacjeMass').innerText = planet.informacjeMass;
-        el('informacjeRess').innerHTML = planet.informacjeRess;
-        el('informacjeOrbitalPeriod').innerHTML = planet.informacjeOrbitalPeriod;
-        el('informacjeTemperature').innerHTML = planet.informacjeTemperature;
-        el('informacjeAxialTilt').innerHTML = planet.informacjeAxialTilt;
+        el('informacje').innerText = planet.text;
+        el('id').innerText = planet.code;
+        el('informacjeDiam').innerText = planet.diameter;
+        el('informacjeMass').innerText = planet.mass;
+        el('informacjeRess').innerHTML = planet.resources;
+        el('informacjeOrbitalPeriod').innerHTML = planet.orbitalPeriod;
+        el('informacjeTemperature').innerHTML = planet.temperature;
+        el('informacjeAxialTilt').innerHTML = planet.axialTilt;
 
-        planet.images.forEach((image, i) => {
+        (planet.images ?? []).forEach((image, i) => {
             const src = paths.images + image + '.webp';
 
             const slideDiv = document.createElement('div');
@@ -89,13 +88,13 @@ export function createInfoPanel({ slideshow, imagePreloader }) {
     }
 
     /**
-     * Wczytuje z wyprzedzeniem zdjęcia wybranej planety (i karty parametrów).
+     * Wczytuje z wyprzedzeniem zdjęcia planety (i karty parametrów).
+     * @param {string} bodyId
      * @returns {void}
      */
-    function preload() {
+    function preload(bodyId) {
         imagePreloader.preload(paths.cardTextures);
-        const planet = planetsInfo[globalPlanetIndex(state.planetNo)];
-        if (planet) imagePreloader.preload(planetImageUrls(planet.images, paths.images));
+        imagePreloader.preload(planetImageUrls(bodyInfo[bodyId].images, paths.images));
     }
 
     /**
@@ -128,7 +127,6 @@ export function createInfoPanel({ slideshow, imagePreloader }) {
 
     return {
         update,
-        clear,
         preload,
         fit,
         show,

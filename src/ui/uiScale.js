@@ -15,7 +15,7 @@ export function uiScale() {
 
 /**
  * Konfiguracja HUD z wartościami w pikselach przeskalowanymi do aktualnej skali interfejsu.
- * @returns {{brackets: object, hover: object, fit: object}}
+ * @returns ustawienia ramki, celownika i dopasowania tekstu
  */
 export function scaledHud() {
     const s = uiScale();
