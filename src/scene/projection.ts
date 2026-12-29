@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { screenRadius } from '../ui/lockBrackets.ts';
+import { screenRadius } from './hud/lockBrackets.ts';
 
 const scratch = new THREE.Vector3();
 

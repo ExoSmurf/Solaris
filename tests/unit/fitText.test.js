@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fitFontSize } from '../../src/ui/fitText.ts';
+import { fitFontSize } from '../../src/lib/fitText.ts';
 
 describe('fitFontSize', () => {
     it('keeps the CSS size when the text already fits', () => {

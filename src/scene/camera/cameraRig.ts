@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { camera as cameraSettings } from '../config/settings.ts';
+import type { camera as cameraSettings } from '../../config/settings.ts';
 
 export type CameraMode = 'intro' | 'overview' | 'travel' | 'follow' | 'focusLock' | 'focusHold' | 'focusZoom' | 'focused' | 'focusOut';
 

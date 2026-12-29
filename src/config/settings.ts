@@ -147,12 +147,11 @@ export const warp = {
 
 /**
  * Ścieżki względne (bez wiodącego `/`), żeby strona działała także pod podścieżką (vite `base: './'`).
- * Wersja wysokiej rozdzielczości zdjęcia ma tę samą nazwę w podkatalogu `highResDir`.
+ * Wersja wysokiej rozdzielczości zdjęcia ma dopisane `2` do nazwy (`nazwa2.webp`).
  */
 export const paths = {
     cardTextures: ['textures/name.webp', 'textures/diam.webp', 'textures/ress.webp', 'textures/bulk.webp'],
     images: 'textures/images/',
     previews: 'textures/images/previews/',
-    highResDir: 'hd/',
     defaultPreview: 'default',
 };

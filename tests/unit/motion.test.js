@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { advance, applyWobbles, framesBetween } from '../../src/motion/motion.ts';
-import { CelestialBody } from '../../src/world/body.ts';
+import { advance, applyWobbles, framesBetween } from '../../src/scene/motion/motion.ts';
+import { CelestialBody } from '../../src/scene/world/body.ts';
 import { systems } from '../../src/config/systems.ts';
 
 const makeMesh = () => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());

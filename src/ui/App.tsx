@@ -1,14 +1,17 @@
 import { useState } from 'react';
+import { useSolar } from '../hooks/useSolar.ts';
 import type { SolarScene } from '../scene/createSolarScene.ts';
 import { BottomNav } from './BottomNav.tsx';
 import { LowQualitySwitch } from './controls/LowQualitySwitch.tsx';
 import { NavButtons } from './controls/NavButtons.tsx';
 import { PlanetFocusSwitch } from './controls/PlanetFocusSwitch.tsx';
 import { EntryScreen } from './entry/EntryScreen.tsx';
+import { ErrorScreen } from './error/ErrorScreen.tsx';
 import { InfoPanel } from './info/InfoPanel.tsx';
 import { ScanToast } from './toast/ScanToast.tsx';
 
 export function App({ scene }: { scene: SolarScene }) {
+    const { hasError } = useSolar(scene);
     const [isStarted, setIsStarted] = useState(false);
 
     function start() {
@@ -29,6 +32,7 @@ export function App({ scene }: { scene: SolarScene }) {
             <InfoPanel scene={scene} />
             <BottomNav scene={scene} />
             <ScanToast scene={scene} />
+            {hasError && <ErrorScreen reason="load" />}
         </>
     );
 }

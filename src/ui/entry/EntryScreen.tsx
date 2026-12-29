@@ -3,7 +3,7 @@ import { paths } from '../../config/settings.ts';
 import { solarSystems } from '../../config/systems.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
-import { openDialogWithHistory } from '../dialogHistory.ts';
+import { openDialogWithHistory } from '../dialog/dialogHistory.ts';
 
 const bodies = [...solarSystems[1].bodies, ...solarSystems[2].bodies];
 const planets = bodies.filter((body) => body.showInBar !== false);

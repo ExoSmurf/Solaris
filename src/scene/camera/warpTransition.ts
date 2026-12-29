@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { warp as warpSettings } from '../config/settings.ts';
+import type { warp as warpSettings } from '../../config/settings.ts';
 
 type WarpPhase = 'accelerate' | 'cruise' | 'decelerate' | 'idle';
 type WarpConfig = Omit<typeof warpSettings, 'stars'>;

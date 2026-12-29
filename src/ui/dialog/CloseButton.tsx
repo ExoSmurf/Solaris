@@ -1,4 +1,4 @@
-import { closeTopDialog } from '../dialogHistory.ts';
+import { closeTopDialog } from './dialogHistory.ts';
 
 export function CloseButton({ id }: { id: string }) {
     return (

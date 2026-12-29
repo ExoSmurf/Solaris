@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CloseButton } from '../dialog/CloseButton.tsx';
 import { Dialog } from '../dialog/Dialog.tsx';
-import { openDialogWithHistory } from '../dialogHistory.ts';
+import { openDialogWithHistory } from '../dialog/dialogHistory.ts';
 
 const AVATAR = 'textures/images/avatar/ExoRendersmall.webp';
 const AVATAR_HD = 'textures/images/avatar/ExoRendersmall2.webp';

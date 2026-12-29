@@ -2,11 +2,11 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { systems } from '../../src/config/systems.ts';
-import { openDialogWithHistory } from '../../src/ui/dialogHistory.ts';
+import { openDialogWithHistory } from '../../src/ui/dialog/dialogHistory.ts';
 import { EntryScreen } from '../../src/ui/entry/EntryScreen.tsx';
 import { fakeScene } from './fakeScene.ts';
 
-vi.mock('../../src/ui/dialogHistory.ts', () => ({ openDialogWithHistory: vi.fn() }));
+vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({ openDialogWithHistory: vi.fn() }));
 
 const ids = [...systems.sun.bodies, ...systems.blackhole.bodies].map(({ id }) => id);
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { arrowTop } from '../../src/ui/slideArrow.ts';
+import { arrowTop } from '../../src/ui/info/slideArrow.ts';
 
 describe('arrowTop', () => {
     it('puts the arrow center on the thumbnail center', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createImagePreloader, planetImageUrls } from '../../src/ui/preloadImages.ts';
+import { createImagePreloader, planetImageUrls } from '../../src/lib/preloadImages.ts';
 
 describe('planetImageUrls', () => {
     it('gives the normal and the high-res version of every image', () => {

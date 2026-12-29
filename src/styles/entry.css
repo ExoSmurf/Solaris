@@ -10,7 +10,7 @@
     text-align: center;
 }
 
-#entryScreen:not(.leaving) ~ * {
+#entryScreen:not(.leaving) ~ *:not(#errorScreen) {
     visibility: hidden;
 }
 

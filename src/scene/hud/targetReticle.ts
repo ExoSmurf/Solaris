@@ -1,6 +1,6 @@
 import type { CameraMode } from '../camera/cameraRig.ts';
 import type { Frame } from './lockBrackets.ts';
-import type { Scrambler } from './scrambleText.ts';
+import type { Scrambler } from '../../lib/scrambleText.ts';
 
 export type CursorAction = 'target' | 'zoom-in' | 'zoom-out' | 'none';
 

@@ -3,12 +3,12 @@ import { bodyInfo } from '../../config/info.ts';
 import { paths } from '../../config/settings.ts';
 import { useHighResImage } from '../../hooks/useHighResImage.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
-import { resetZoomPan, setupZoomPan } from '../../info/zoomPan.ts';
+import { resetZoomPan, setupZoomPan } from '../../lib/zoomPan.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
 import { CloseButton } from '../dialog/CloseButton.tsx';
 import { Dialog } from '../dialog/Dialog.tsx';
-import { openDialogWithHistory } from '../dialogHistory.ts';
-import { createSlideArrow } from '../slideArrow.ts';
+import { openDialogWithHistory } from '../dialog/dialogHistory.ts';
+import { createSlideArrow } from './slideArrow.ts';
 
 function ArrowButton({ id, onClick }: { id: string; onClick: () => void }) {
     return (

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { hud as hudConfig } from '../../config/settings.ts';
-import { cameraStatus, createCameraStatus } from '../../ui/cameraStatus.ts';
+import { cameraStatus, createCameraStatus } from './cameraStatus.ts';
 import {
     bracketFrame,
     createLockBrackets,
@@ -11,11 +11,11 @@ import {
     searchCoordinates,
     searchSpread,
     smoothValue,
-} from '../../ui/lockBrackets.ts';
-import { scaledHud } from '../../ui/uiScale.ts';
+} from './lockBrackets.ts';
+import { scaledHud } from '../../lib/uiScale.ts';
 import { projectToScreen } from '../projection.ts';
-import type { CameraRig } from '../../camera/cameraRig.ts';
-import type { CelestialBody } from '../../world/body.ts';
+import type { CameraRig } from '../camera/cameraRig.ts';
+import type { CelestialBody } from '../world/body.ts';
 
 interface Deps {
     camera: THREE.PerspectiveCamera;

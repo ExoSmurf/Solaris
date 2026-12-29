@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { revealCount, revealOrder, toGalactic } from '../../src/ui/scrambleText.ts';
+import { revealCount, revealOrder, toGalactic } from '../../src/lib/scrambleText.ts';
 
 describe('toGalactic', () => {
     it('turns letters into enchanting table glyphs, ignoring case', () => {

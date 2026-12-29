@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react';
 import { bodyInfo } from '../../config/info.ts';
 import { paths } from '../../config/settings.ts';
 import { useHighResImage } from '../../hooks/useHighResImage.ts';
-import { setupZoomPan } from '../../info/zoomPan.ts';
+import { setupZoomPan } from '../../lib/zoomPan.ts';
 import { CloseButton } from '../dialog/CloseButton.tsx';
 import { Dialog } from '../dialog/Dialog.tsx';
-import { openDialogWithHistory } from '../dialogHistory.ts';
+import { openDialogWithHistory } from '../dialog/dialogHistory.ts';
 
 const IMAGES = Object.values(bodyInfo)
     .flatMap((planet) => planet.images ?? [])

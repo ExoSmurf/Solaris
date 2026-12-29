@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { hud as hudConfig } from '../../config/settings.ts';
-import { createTargetReticle, cursorAction, isClickGesture, pickOnScreen } from '../../ui/targetReticle.ts';
-import type { CursorAction } from '../../ui/targetReticle.ts';
-import { createScrambler } from '../../ui/scrambleText.ts';
-import { bracketFrame } from '../../ui/lockBrackets.ts';
-import { scaledHud } from '../../ui/uiScale.ts';
+import { createTargetReticle, cursorAction, isClickGesture, pickOnScreen } from '../hud/targetReticle.ts';
+import type { CursorAction } from '../hud/targetReticle.ts';
+import { createScrambler } from '../../lib/scrambleText.ts';
+import { bracketFrame } from '../hud/lockBrackets.ts';
+import { scaledHud } from '../../lib/uiScale.ts';
 import { projectToScreen } from '../projection.ts';
 import { bodyInfo } from '../../config/info.ts';
-import type { CameraRig } from '../../camera/cameraRig.ts';
-import type { CelestialBody } from '../../world/body.ts';
+import type { CameraRig } from '../camera/cameraRig.ts';
+import type { CelestialBody } from '../world/body.ts';
 import type { Engine } from '../engine.ts';
 import { createHoverLabel } from './hoverLabel.ts';
 

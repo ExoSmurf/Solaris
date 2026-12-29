@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { SystemConfig } from '../config/systems.ts';
+import type { SystemConfig } from '../../config/systems.ts';
 import { loadModel, prepareShadows } from './loadModel.ts';
 import { CelestialBody } from './body.ts';
 import { applyWobbles } from '../motion/motion.ts';

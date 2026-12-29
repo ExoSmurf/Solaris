@@ -1,5 +1,5 @@
 import type { Object3D } from 'three';
-import type { Axes, Wobble } from '../config/systems.ts';
+import type { Axes, Wobble } from '../../config/systems.ts';
 import type { CelestialBody } from '../world/body.ts';
 
 const AXES = ['x', 'y', 'z'] as const;

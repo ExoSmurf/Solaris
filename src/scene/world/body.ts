@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Axes, BodyConfig, Wobble } from '../config/systems.ts';
+import type { Axes, BodyConfig, Wobble } from '../../config/systems.ts';
 import { advance } from '../motion/motion.ts';
 
 const MAP_KEYS = ['map', 'lightMap', 'bumpMap', 'normalMap', 'aoMap', 'emissiveMap', 'specularMap'] as const;

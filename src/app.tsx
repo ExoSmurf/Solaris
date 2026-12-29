@@ -1,34 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createSolarScene } from './scene/createSolarScene.ts';
-import { App } from './ui/App.tsx';
-import { initDialogHistory } from './ui/dialogHistory.ts';
-import { showErrorScreen } from './ui/error/showErrorScreen.tsx';
-
-const solarScene = createSolarScene(document.getElementById('container3D')!);
+import { initDialogHistory } from './ui/dialog/dialogHistory.ts';
+import { SolarPage } from './ui/SolarPage.tsx';
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
-        <App scene={solarScene} />
+        <SolarPage />
     </StrictMode>,
 );
 initDialogHistory();
-
-solarScene.subscribe(() => {
-    if (solarScene.getSnapshot().hasError) showErrorScreen('load');
-});
-
-if (new URLSearchParams(location.search).has('test')) {
-    Object.assign(window, {
-        __solar: {
-            get system() { return solarScene.getSnapshot().solarNo; },
-            get planet() { return solarScene.getSnapshot().targetIndex; },
-            get fov() { return solarScene.debug.camera.fov; },
-            get transitionComplete() { return !solarScene.getSnapshot().isBusy; },
-            get cameraMode() { return solarScene.getSnapshot().mode; },
-            get warping() { return solarScene.getSnapshot().isWarping; },
-            get loaded() { return solarScene.getSnapshot().isLoaded; },
-            ...solarScene.debug,
-        },
-    });
-}

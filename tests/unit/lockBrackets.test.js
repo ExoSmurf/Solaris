@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bracketFrame, createLockBrackets, easeOutCubic, formatCoordinates, formatDelta, lockBracketsState, movementSpeed, screenRadius, searchCoordinates, searchSpread, smoothValue } from '../../src/ui/lockBrackets.ts';
+import { bracketFrame, createLockBrackets, easeOutCubic, formatCoordinates, formatDelta, lockBracketsState, movementSpeed, screenRadius, searchCoordinates, searchSpread, smoothValue } from '../../src/scene/hud/lockBrackets.ts';
 import { hud } from '../../src/config/settings.ts';
 
 const config = hud.brackets;

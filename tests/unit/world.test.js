@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { CelestialBody } from '../../src/world/body.ts';
-import { prepareShadows } from '../../src/world/loadModel.ts';
-import { loadSolarSystem } from '../../src/world/solarSystem.ts';
+import { CelestialBody } from '../../src/scene/world/body.ts';
+import { prepareShadows } from '../../src/scene/world/loadModel.ts';
+import { loadSolarSystem } from '../../src/scene/world/solarSystem.ts';
 import { systems } from '../../src/config/systems.ts';
 
 const makeMesh = () => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ map: new THREE.Texture() }));

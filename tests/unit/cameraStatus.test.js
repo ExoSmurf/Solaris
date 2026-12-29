@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cameraStatus, createCameraStatus } from '../../src/ui/cameraStatus.ts';
+import { cameraStatus, createCameraStatus } from '../../src/scene/hud/cameraStatus.ts';
 
 const PLANET = 2;
 const CENTER = 0;

@@ -2,9 +2,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Contact } from '../../src/ui/contact/Contact.tsx';
-import { closeTopDialog, openDialogWithHistory } from '../../src/ui/dialogHistory.ts';
+import { closeTopDialog, openDialogWithHistory } from '../../src/ui/dialog/dialogHistory.ts';
 
-vi.mock('../../src/ui/dialogHistory.ts', () => ({
+vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({
     openDialogWithHistory: vi.fn(),
     closeTopDialog: vi.fn(),
     syncClosedDialog: vi.fn(),

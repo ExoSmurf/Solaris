@@ -63,6 +63,13 @@ describe('App', () => {
         expect(find('#informacjeRess').textContent).not.toContain('Lumicite');
     });
 
+    it('shows the error screen when a planet does not load', () => {
+        const { container, find, change } = renderApp();
+        expect(container.querySelector('#errorScreen')).toBeNull();
+        change({ hasError: true });
+        expect(find('#errorScreen').textContent).toContain('did not load');
+    });
+
     it('hides the bottom bar between the systems', () => {
         const { find, change } = renderApp();
         expect(find('#navs').className).toBe('');
