@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as THREE from 'three';
 import type { SystemConfig } from '../../config/systems.ts';
 import { CelestialBody } from './body.ts';
+import { createDebris } from './debris.ts';
 import { applyWobbles } from './motion.ts';
 
 export type ShadowMode = 'cast' | 'both' | 'none';
@@ -71,6 +72,15 @@ export async function loadSolarSystem(config: SystemConfig, { scene, load = load
         parent.add(bodies[i].object);
     });
 
+    const debris = await Promise.all(config.bodies.filter((cfg) => cfg.debris).map(async (cfg) => {
+        const { object, radius } = byId.get(cfg.id)!;
+        const rocks = createDebris(await load(cfg.debris!.model), cfg.debris!, radius);
+        const { x = 0, y = 0, z = 0 } = cfg.position ?? {};
+        rocks.object.position.set(x, y, z);
+        object.add(rocks.object);
+        return rocks;
+    }));
+
     scene.add(root);
 
     return {
@@ -80,10 +90,12 @@ export async function loadSolarSystem(config: SystemConfig, { scene, load = load
         update(frames = 1) {
             for (const body of bodies) body.update(frames);
             applyWobbles(bodies, frames);
+            for (const rocks of debris) rocks.update(frames);
         },
         unload() {
             scene.remove(root);
             for (const body of bodies) body.dispose();
+            for (const rocks of debris) rocks.dispose();
         },
     };
 }

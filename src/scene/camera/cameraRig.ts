@@ -10,6 +10,7 @@ export type CameraRig = ReturnType<typeof createCameraRig>;
 interface RigBody {
     mesh: THREE.Object3D;
     isMoon: boolean;
+    radius?: number;
 }
 
 interface Options {
@@ -92,6 +93,7 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
     let afterFocusOut: Action | null = null;
     let refocusOnArrival = false;
     let lockElapsed = 0;
+    let shift = 0;
 
     function addScreenOffset(point: THREE.Vector3, { x, y }: Point) {
         viewDirection.subVectors(point, camera.position).normalize();
@@ -134,6 +136,27 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         startPhase(nextMode, phaseDuration);
     }
 
+    /**
+     * Field of view in which the planet takes the part of the screen given by `focus.fill`.
+     */
+    function closeUpFov() {
+        const { radius } = bodies[targetIndex];
+        if (!radius) return config.fov.min;
+        const { height, width } = config.focus.fill;
+        const distance = camera.position.distanceTo(targetWorld(targetPosition));
+        const halfAngle = Math.atan(radius / (2 * distance * Math.min(height, width * camera.aspect)));
+        return Math.min(THREE.MathUtils.radToDeg(halfAngle * 2), config.fov.max);
+    }
+
+    /**
+     * Moves the whole picture sideways, so the planet stands next to the panel. 0 is the middle, 1 is the full shift.
+     */
+    function setShift(amount: number) {
+        shift = amount;
+        if (shift === 0) camera.clearViewOffset();
+        else camera.setViewOffset(camera.aspect, 1, -config.focus.shift.x * camera.aspect * shift, -config.focus.shift.y * shift, camera.aspect, 1);
+    }
+
     function startFocus() {
         lockElapsed = 0;
         startFov(config.fov.lock, 'focusLock', config.focus.lockDuration);
@@ -167,7 +190,7 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         if (mode === 'focusLock') {
             startPhase('focusHold', config.focus.holdDuration);
         } else if (mode === 'focusHold') {
-            startFov(config.fov.min, 'focusZoom', config.focus.zoomDuration);
+            startFov(closeUpFov(), 'focusZoom', config.focus.zoomDuration);
         } else if (mode === 'focusZoom') {
             setMode('focused');
         } else if (mode === 'focusOut') {
@@ -230,6 +253,7 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
             refocusOnArrival = false;
             camera.position.copy(home);
             camera.fov = config.fov.default;
+            setShift(0);
             camera.updateProjectionMatrix();
             if (bodies.length > 0) targetWorld(look);
             controls.target.copy(look);
@@ -323,6 +347,11 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
 
             targetWorld(look);
             aim.copy(look);
+            if (mode === 'focusZoom') toFov = closeUpFov();
+            if (mode === 'focused') {
+                camera.fov = closeUpFov();
+                camera.updateProjectionMatrix();
+            }
             if (mode === 'focusLock') {
                 lockElapsed += dt;
                 const offset = lockWobbleOffset(lockElapsed, config.focus.lockDuration, config.focus.wobble);
@@ -335,6 +364,8 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
             const t = advanceProgress(dt);
             if (mode !== 'focusHold') {
                 camera.fov = THREE.MathUtils.lerp(fromFov, toFov, t);
+                if (mode === 'focusZoom') setShift(t);
+                if (mode === 'focusOut' && shift > 0) setShift(1 - t);
                 camera.updateProjectionMatrix();
             }
             if (progress >= 1) finishPhase();

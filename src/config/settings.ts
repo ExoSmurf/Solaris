@@ -7,6 +7,7 @@ export const camera = {
         default: 45,
         lock: 20,
         min: 10,
+        max: 40,
     },
     position: {
         start: { x: 20, y: 20, z: 20 },
@@ -27,9 +28,13 @@ export const camera = {
         barDuration: 1,
     },
     focus: {
+        /** Radius of the planet on the screen, as a part of the screen height and width. */
+        fill: { height: 0.33, width: 0.17 },
+        /** Where the planet moves from the middle, as a part of the screen, to make room for the panel. */
+        shift: { x: -0.21, y: -0.06 },
         lockDuration: 0.55,
         holdDuration: 0.6,
-        zoomDuration: 0.3,
+        zoomDuration: 1.5,
         outDuration: 1,
         wobble: {
             amplitude: 0.04,
@@ -97,14 +102,6 @@ export const hud = {
         color: 0xa259ff,
         opacity: 0.45,
     },
-    scramble: {
-        duration: 0.8,
-        delay: 0.15,
-    },
-    fit: {
-        minSize: 8,
-        padding: 6,
-    },
 };
 
 export const stars = {
@@ -112,14 +109,26 @@ export const stars = {
     minRadius: 35,
     depth: 25,
     size: 0.2,
+    /** Zooming in closer than this does not zoom the stars, so there are always some behind the planet. */
+    minFov: 30,
     hue: 0.6,
     saturation: 0.2,
     texture: 'textures/circle.webp',
 };
 
-export const gallery = {
-    zoomStep: 0.1,
-    maxZoom: 3,
+/** The planet at the renders level: it turns to the chosen render and gets its own light. */
+export const surface = {
+    turnDuration: 0.95,
+    turnSpeed: 6,
+    facing: { x: 0.28, z: 1 },
+    light: 2.5,
+};
+
+export const viewer = {
+    maxZoom: 4,
+    wheelStep: 1.15,
+    buttonStep: 1.4,
+    clickStep: 2,
 };
 
 export const easterEggs = {
@@ -150,7 +159,6 @@ export const warp = {
  * Wersja wysokiej rozdzielczości zdjęcia ma dopisane `2` do nazwy (`nazwa2.webp`).
  */
 export const paths = {
-    cardTextures: ['textures/name.webp', 'textures/diam.webp', 'textures/ress.webp', 'textures/bulk.webp'],
     images: 'textures/images/',
     previews: 'textures/images/previews/',
     defaultPreview: 'default',

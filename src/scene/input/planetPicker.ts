@@ -17,8 +17,8 @@ interface Deps {
     canInteract: () => boolean;
 }
 
-const CURSOR_STYLES: Record<CursorAction, string> = { target: 'crosshair', 'zoom-in': 'zoom-in', 'zoom-out': 'zoom-out', none: '' };
-const CURSOR_HINTS: Partial<Record<CursorAction, string>> = { 'zoom-in': 'RMB // ZOOM IN', 'zoom-out': 'RMB // ZOOM OUT' };
+const CURSOR_STYLES: Record<CursorAction, string> = { target: 'crosshair', 'zoom-in': 'zoom-in', 'zoom-out': 'grab', none: '' };
+const CURSOR_HINTS: Partial<Record<CursorAction, string>> = { 'zoom-in': 'RMB // ZOOM IN', 'zoom-out': 'LMB // ROTATE  RMB // ZOOM OUT' };
 const MOUSE_BUTTON = { primary: 0, secondary: 2 };
 
 /**
@@ -51,8 +51,10 @@ export function createPlanetPicker({ engine, cameraRig, getBodies, canInteract }
 
     /**
      * Planety, w które można wycelować: bez księżyców, obecnego celu i ciał poza kadrem.
+     * Z bliska żadna, żeby przypadkowy klik w tło nie odlatywał od oglądanej planety.
      */
     function hoverCandidates() {
+        if (cameraRig.isFocused()) return [];
         const candidates: { index: number; x: number; y: number; radius: number }[] = [];
         getBodies().forEach((body, index) => {
             if (body.isMoon || index === cameraRig.targetIndex) return;

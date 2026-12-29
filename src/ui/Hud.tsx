@@ -32,10 +32,6 @@ export function Hud() {
 
             <p id="cursorHint" data-state="hidden" />
             <div id="warpVignette" aria-hidden="true" />
-
-            <div id="container" className="container">
-                <img id="arrow" src="textures/arrow.webp" alt="" draggable={false} />
-            </div>
         </>
     );
 }

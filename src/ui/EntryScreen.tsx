@@ -49,7 +49,7 @@ export function EntryScreen({ scene, isStarted, onStart }: Props) {
                 </p>
 
                 <div className="entry-buttons">
-                    <button onClick={() => openDialogWithHistory('masterGalleryDialog')}>Gallery</button>
+                    <button onClick={() => openDialogWithHistory('galleryDialog')}>Gallery</button>
                     <button id="entryStart" disabled={!isLoaded} onClick={onStart}>Start</button>
                     <button onClick={() => openDialogWithHistory('commissionDialog')}>Commission</button>
                 </div>

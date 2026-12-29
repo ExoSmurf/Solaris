@@ -3,12 +3,12 @@ import legacy from './fixtures/legacy-main.json';
 import { systems } from '../../src/config/systems.ts';
 
 const SUN_IDS = ['sun', 'venus', 'earth', 'moon', 'saturn', 'pluto'];
-const BLACKHOLE_IDS = ['blackhole', 'pyrox', 'pyroxBlob1', 'pyroxBlob2', 'pyroxBlob3', 'pyroxBlob4', 'mirethul', 'aerolith', 'skarnis', 'neptune'];
+const BLACKHOLE_IDS = ['blackhole', 'pyrox', 'mirethul', 'aerolith', 'skarnis', 'neptune'];
+const legacyBlackHole = legacy.planetyBlackHole.filter(({ planeta }) => !planeta.startsWith('pyroxBlob'));
 
 const LEGACY_PLANETA = {
     sun: 'sun', venus: 'Venus', earth: 'earth', moon: 'moon', saturn: 'saturn', pluto: 'pluto',
-    blackhole: 'BlackHole', pyrox: 'pyrox', pyroxBlob1: 'pyroxBlob', pyroxBlob2: 'pyroxBlob2',
-    pyroxBlob3: 'pyroxBlob3', pyroxBlob4: 'pyroxBlob4', mirethul: 'mirethul', aerolith: 'aerolith',
+    blackhole: 'BlackHole', pyrox: 'pyrox', mirethul: 'mirethul', aerolith: 'aerolith',
     skarnis: 'skarnis', neptune: 'neptune',
 };
 
@@ -26,14 +26,14 @@ describe('migration: body counts and order', () => {
 
     it('black hole bodies match the legacy planetyBlackHole order', () => {
         expect(systems.blackhole.bodies.map((b) => b.id)).toEqual(BLACKHOLE_IDS);
-        expect(legacy.planetyBlackHole.map((e) => e.planeta)).toEqual(BLACKHOLE_IDS.map((id) => LEGACY_PLANETA[id]));
+        expect(legacyBlackHole.map((e) => e.planeta)).toEqual(BLACKHOLE_IDS.map((id) => LEGACY_PLANETA[id]));
     });
 });
 
 describe('migration: system bodies match legacy blok / blokObj', () => {
     const pairs = [
         ['sun', legacy.planetySun, systems.sun.bodies, SUN_IDS],
-        ['blackhole', legacy.planetyBlackHole, systems.blackhole.bodies, BLACKHOLE_IDS],
+        ['blackhole', legacyBlackHole, systems.blackhole.bodies, BLACKHOLE_IDS],
     ];
 
     for (const [system, legacyList, bodies, ids] of pairs) {
@@ -75,10 +75,7 @@ describe('migration: system bodies match legacy blok / blokObj', () => {
         });
     }
 
-    it('parent links match the legacy scene graph (moon on earth, pyrox blobs on pyrox)', () => {
+    it('parent links match the legacy scene graph (moon on earth)', () => {
         expect(systems.sun.bodies.find((b) => b.id === 'moon').parent).toBe('earth');
-        for (const id of ['pyroxBlob1', 'pyroxBlob2', 'pyroxBlob3', 'pyroxBlob4']) {
-            expect(systems.blackhole.bodies.find((b) => b.id === id).parent).toBe('pyrox');
-        }
     });
 });

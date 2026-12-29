@@ -141,37 +141,16 @@ describe('applyWobbles: bounded oscillation', () => {
 });
 
 describe('applyWobbles: black hole system', () => {
-    it('pyrox blobs only move in the negative x direction (they follow pyrox going down)', () => {
-        const pyrox = new CelestialBody(bhBody('pyrox'), makeMesh());
-        const blobs = ['pyroxBlob1', 'pyroxBlob2', 'pyroxBlob3', 'pyroxBlob4'].map((id) => new CelestialBody(bhBody(id), makeMesh()));
-        const bodies = [pyrox, ...blobs];
-        let previous = blobs.map((b) => b.mesh.rotation.x);
-        for (let i = 0; i < 3000; i++) {
-            applyWobbles(bodies, 1);
-            const now = blobs.map((b) => b.mesh.rotation.x);
-            for (let k = 0; k < blobs.length; k++) {
-                expect(now[k]).toBeLessThanOrEqual(previous[k] + 1e-12);
-            }
-            previous = now;
-        }
-    });
-
     it('pyrox stays inside its 0.5 limit', () => {
         const pyrox = new CelestialBody(bhBody('pyrox'), makeMesh());
-        const blobs = ['pyroxBlob1', 'pyroxBlob2', 'pyroxBlob3', 'pyroxBlob4'].map((id) => new CelestialBody(bhBody(id), makeMesh()));
         let max = -Infinity;
         let min = Infinity;
         for (let i = 0; i < 5000; i++) {
-            applyWobbles([pyrox, ...blobs], 1);
+            applyWobbles([pyrox], 1);
             max = Math.max(max, pyrox.mesh.rotation.x);
             min = Math.min(min, pyrox.mesh.rotation.x);
         }
         expect(max).toBeLessThanOrEqual(0.5 + 0.0036 + 1e-9);
         expect(min).toBeGreaterThanOrEqual(-0.5 - 0.0036 - 1e-9);
-    });
-
-    it('a blob whose id is missing from the system is skipped without throwing', () => {
-        const pyrox = new CelestialBody(bhBody('pyrox'), makeMesh());
-        expect(() => applyWobbles([pyrox], 1)).not.toThrow();
     });
 });

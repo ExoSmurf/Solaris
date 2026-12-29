@@ -13,6 +13,14 @@ export interface Wobble extends Turn {
     followers?: { id: string; down?: Turn; up?: Turn }[];
 }
 
+export interface DebrisConfig {
+    model: string;
+    /** Free space between rings, and between the first ring and the planet. */
+    gap: number;
+    /** From the closest to the furthest. Size is the longest side of a piece, tilt is in radians. */
+    rings: { count: number; size: number; speed: number; tilt: { x: number; z: number } }[];
+}
+
 export interface BodyConfig {
     id: string;
     /** Ścieżka do pliku .gltf. */
@@ -22,6 +30,8 @@ export interface BodyConfig {
     scale?: number;
     orbit?: { speed: number; position?: Axes };
     wobble?: Wobble;
+    /** Small rocks that circle around the body. */
+    debris?: DebrisConfig;
     shadow?: 'cast' | 'both' | 'none';
     /** Id ciała, wokół którego krąży księżyc. */
     parent?: string;
@@ -144,59 +154,19 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
                     axis: 'x',
                     limit: 0.5,
                     step: 0.0036,
-                    followers: [1, 2, 3, 4].map((n) => ({
-                        id: `pyroxBlob${n}`,
-                        down: { axis: 'x', step: 0.009 },
-                    })),
                 },
-            },
-            {
-                id: 'pyroxBlob1',
-                model: '/models/pyrox/pyroxBlob.gltf',
-                parent: 'pyrox',
-                position: { x: 0.5 },
-                spin: 0.005,
-                orbit: {
-                    speed: 0.001,
-                    position: { x: 0, y: 0 },
+                debris: {
+                    model: '/models/pyrox/pyroxBlob.gltf',
+                    gap: 0.008,
+                    rings: [
+                        { count: 4, size: 0.05, speed: 0.006, tilt: { x: 0.35, z: 0.2 } },
+                        { count: 2, size: 0.1, speed: -0.0035, tilt: { x: -0.5, z: 0.45 } },
+                        { count: 5, size: 0.035, speed: 0.0045, tilt: { x: 1.1, z: -0.3 } },
+                        { count: 3, size: 0.07, speed: 0.0025, tilt: { x: -0.2, z: -0.6 } },
+                        { count: 5, size: 0.03, speed: -0.004, tilt: { x: 0.7, z: 0.9 } },
+                        { count: 3, size: 0.08, speed: -0.0018, tilt: { x: 0.15, z: -0.15 } },
+                    ],
                 },
-                showInBar: false,
-            },
-            {
-                id: 'pyroxBlob2',
-                model: '/models/pyrox/pyroxBlob.gltf',
-                parent: 'pyrox',
-                position: { x: -0.6, z: -0.7 },
-                spin: 0.005,
-                orbit: {
-                    speed: 0.001,
-                    position: { x: 0, y: 0 },
-                },
-                showInBar: false,
-            },
-            {
-                id: 'pyroxBlob3',
-                model: '/models/pyrox/pyroxBlob.gltf',
-                parent: 'pyrox',
-                position: { x: 0.6, z: -0.7 },
-                spin: 0.002,
-                orbit: {
-                    speed: -0.0001,
-                    position: { x: 0, y: 0 },
-                },
-                showInBar: false,
-            },
-            {
-                id: 'pyroxBlob4',
-                model: '/models/pyrox/pyroxBlob.gltf',
-                parent: 'pyrox',
-                position: { x: 0.4, z: 0.8 },
-                spin: 0.001,
-                orbit: {
-                    speed: 0.003,
-                    position: { x: 0, y: 0 },
-                },
-                showInBar: false,
             },
             {
                 id: 'mirethul',

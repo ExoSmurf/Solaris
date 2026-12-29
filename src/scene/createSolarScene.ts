@@ -8,9 +8,11 @@ import { createWarpStars, createWarpTransition } from './camera/warpTransition.t
 import { createStore } from '../lib/store.ts';
 import { createEngine } from './engine.ts';
 import { createTargetHud } from './hud/targetHud.ts';
+import { createPlanetDrag } from './input/planetDrag.ts';
 import { createPlanetPicker } from './input/planetPicker.ts';
 import { addLights } from './backdrop.ts';
 import { createRenderLoop } from './loop.ts';
+import { createSurfaceView } from './world/surfaceView.ts';
 import { createStarfield } from './backdrop.ts';
 import { createSystemLoader } from './systemLoader.ts';
 import type { LoadedSystem } from './systemLoader.ts';
@@ -60,6 +62,7 @@ export function createSolarScene(container: HTMLElement) {
     });
     let activeSystem: LoadedSystem | null = null;
     let isWarping = false;
+    let destination: string | null = null;
     let disposed = false;
 
     const engine = createEngine(container);
@@ -68,7 +71,7 @@ export function createSolarScene(container: HTMLElement) {
     const starfield = createStarfield();
     const warp = createWarpTransition(warpConfig);
     const warpStars = createWarpStars(warpConfig.stars);
-    scene.add(starfield, warpStars.object);
+    scene.add(starfield.points, warpStars.object);
 
     const loader = createSystemLoader({
         renderer,
@@ -80,13 +83,20 @@ export function createSolarScene(container: HTMLElement) {
     const cameraRig = createCameraRig({ camera, controls: engine.orbit, config: cameraConfig, onChange: () => publish() });
     const getBodies = () => activeSystem?.bodies ?? [];
     const canInteract = () => activeSystem !== null && !isWarping && !cameraRig.isBusy();
-    const hud = createTargetHud({ camera, cameraRig, scene, getBodies });
+    const hud = createTargetHud({ camera, cameraRig, scene, getBodies, isWarping: () => isWarping });
     const picker = createPlanetPicker({ engine, cameraRig, getBodies, canInteract });
+    const surfaceView = createSurfaceView({ camera, cameraRig, scene, getBodies });
+    const planetDrag = createPlanetDrag({
+        canvas: renderer.domElement,
+        canDrag: () => cameraRig.mode === 'focused',
+        onRotate: surfaceView.rotate,
+    });
     const loop = createRenderLoop({
         engine,
         cameraRig,
         hud,
         picker,
+        surfaceView,
         warp,
         warpStars,
         starfield,
@@ -164,6 +174,9 @@ export function createSolarScene(container: HTMLElement) {
             onDone: () => {
                 isWarping = false;
                 publish();
+                const index = getBodies().findIndex((body) => body.id === destination);
+                destination = null;
+                if (index > 0) cameraRig.select(index);
             },
         });
     }
@@ -181,6 +194,13 @@ export function createSolarScene(container: HTMLElement) {
             (node.material as Material).dispose();
         });
         engine.dispose();
+    }
+
+    function leaveSystem() {
+        if (!canInteract()) return;
+        isWarping = true;
+        publish();
+        if (!cameraRig.setFocus(false, { then: startWarp })) startWarp();
     }
 
     const booting = boot().catch((error) => {
@@ -223,10 +243,24 @@ export function createSolarScene(container: HTMLElement) {
 
         /** Przelot do drugiego układu; z przybliżenia najpierw oddala kamerę. */
         nextSolar() {
+            leaveSystem();
+        },
+
+        /** Flight to a planet by its id, also when it is in the other system. */
+        flyTo(bodyId: string) {
             if (!canInteract()) return;
-            isWarping = true;
-            publish();
-            if (!cameraRig.setFocus(false, { then: startWarp })) startWarp();
+            const index = getBodies().findIndex((body) => body.id === bodyId);
+            if (index >= 0) {
+                cameraRig.select(index);
+                return;
+            }
+            destination = bodyId;
+            leaveSystem();
+        },
+
+        /** Turns the close planet to the place of its render with this index. */
+        showRender(index: number) {
+            surfaceView.showRender(index);
         },
 
         /** Tryb niskiej jakości wyłącza efekty (bloom). */
@@ -236,7 +270,7 @@ export function createSolarScene(container: HTMLElement) {
 
         /** Krótki błysk gwiazd (easter egg po odwiedzeniu wszystkich planet). */
         flashStars() {
-            const material = starfield.material as PointsMaterial;
+            const { material } = starfield;
             const base = material.size;
             material.size = base * easterEggs.starFlashScale;
             setTimeout(() => {
@@ -249,6 +283,7 @@ export function createSolarScene(container: HTMLElement) {
             if (disposed) return booting;
             disposed = true;
             loop.stop();
+            planetDrag.dispose();
             renderer.domElement.remove();
             return booting.then(releaseGpu);
         },

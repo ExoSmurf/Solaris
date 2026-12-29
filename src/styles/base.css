@@ -53,3 +53,8 @@ button:disabled {
     pointer-events: none;
     cursor: not-allowed;
 }
+
+html[data-dragging],
+html[data-dragging] * {
+    cursor: grabbing !important;
+}

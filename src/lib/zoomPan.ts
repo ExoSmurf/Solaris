@@ -1,139 +1,45 @@
-import { gallery } from '../config/settings.ts';
+import { viewer } from '../config/settings.ts';
 
-interface View {
+/** Zoom of an image and its shift from the middle of the box, in pixels. */
+export interface View {
     zoom: number;
-    panX: number;
-    panY: number;
+    x: number;
+    y: number;
 }
 
-const controllers = new WeakMap<HTMLImageElement, AbortController>();
-const views = new WeakMap<HTMLImageElement, View>();
-
-/**
- * Ogranicza przesunięcie tak, żeby krawędź obrazu nie weszła do środka okna.
- * Obraz mniejszy od okna zostaje na środku.
- * @param pan - przesunięcie w px
- * @param imageSize - rozmiar obrazu na ekranie po zoomie
- * @param boxSize - rozmiar okna w tej samej osi
- */
-export function clampPan(pan: number, imageSize: number, boxSize: number) {
-    const limit = Math.max(0, (imageSize - boxSize) / 2);
-    return Math.min(limit, Math.max(-limit, pan));
+interface Box {
+    width: number;
+    height: number;
 }
 
+export const WHOLE_IMAGE: View = { zoom: 1, x: 0, y: 0 };
+
+const ALMOST_WHOLE = 1.02;
+
 /**
- * Przesunięcie po zmianie zoomu, przy którym punkt pod kursorem zostaje w miejscu.
- * @param pan - obecne przesunięcie
- * @param cursor - pozycja kursora względem środka okna
+ * Limits the shift, so the edge of the image never enters the box.
  */
-export function panAfterZoom(pan: number, cursor: number, oldZoom: number, newZoom: number) {
-    return cursor - (cursor - pan) * (newZoom / oldZoom);
+export function clampView({ zoom, x, y }: View, { width, height }: Box): View {
+    const limitX = (width * (zoom - 1)) / 2;
+    const limitY = (height * (zoom - 1)) / 2;
+    return { zoom, x: Math.min(limitX, Math.max(-limitX, x)), y: Math.min(limitY, Math.max(-limitY, y)) };
 }
 
 /**
- * Ustawia transformację obrazu (zoom i przesunięcie), z ograniczeniem przesunięcia do krawędzi.
+ * Zooms by a factor and keeps the point under the cursor in place.
+ * @param cursor - position of the cursor from the middle of the box
  */
-function applyTransform(img: HTMLImageElement) {
-    const view = views.get(img)!;
-    const box = img.parentElement!;
-    view.panX = clampPan(view.panX, img.offsetWidth * view.zoom, box.clientWidth);
-    view.panY = clampPan(view.panY, img.offsetHeight * view.zoom, box.clientHeight);
-    img.style.transform = `translate(-50%, -50%) translate(${view.panX}px, ${view.panY}px) scale(${view.zoom})`;
+export function zoomView(view: View, factor: number, cursor: { x: number; y: number }, box: Box): View {
+    const next = Math.min(viewer.maxZoom, Math.max(1, view.zoom * factor));
+    const zoom = next < ALMOST_WHOLE ? 1 : next;
+    const change = zoom / view.zoom;
+    return clampView({ zoom, x: cursor.x - (cursor.x - view.x) * change, y: cursor.y - (cursor.y - view.y) * change }, box);
 }
 
 /**
- * Podpina zoom kółkiem i przeciąganie (myszą i dotykiem) do obrazu w dialogu.
- * Ponowne wywołanie dla tego samego obrazu zastępuje poprzednie listenery.
- * @returns odpina listenery
+ * Part of the image visible in the box, in percent. It is the frame on the small map.
  */
-export function setupZoomPan(img: HTMLImageElement) {
-    controllers.get(img)?.abort();
-    const controller = new AbortController();
-    controllers.set(img, controller);
-    const { signal } = controller;
-    const view = { zoom: 1, panX: 0, panY: 0 };
-    views.set(img, view);
-    let dragging = false;
-    let startX = 0;
-    let startY = 0;
-
-    img.addEventListener('wheel', (event) => {
-        img.style.transition = 'transform 0.2s';
-        event.preventDefault();
-        const rect = img.parentElement!.getBoundingClientRect();
-        const cursorX = event.clientX - rect.left - rect.width / 2;
-        const cursorY = event.clientY - rect.top - rect.height / 2;
-        const oldZoom = view.zoom;
-        view.zoom = event.deltaY < 0 ? Math.min(view.zoom + gallery.zoomStep, gallery.maxZoom) : Math.max(view.zoom - gallery.zoomStep, 1);
-        view.panX = panAfterZoom(view.panX, cursorX, oldZoom, view.zoom);
-        view.panY = panAfterZoom(view.panY, cursorY, oldZoom, view.zoom);
-        applyTransform(img);
-    }, { signal, passive: false });
-
-    img.addEventListener('mousedown', (event) => {
-        img.style.transition = 'none';
-        dragging = true;
-        startX = event.clientX - view.panX;
-        startY = event.clientY - view.panY;
-        img.style.cursor = 'grabbing';
-    }, { signal });
-
-    window.addEventListener('mousemove', (event) => {
-        if (!dragging) return;
-        view.panX = event.clientX - startX;
-        view.panY = event.clientY - startY;
-        applyTransform(img);
-    }, { signal });
-
-    window.addEventListener('mouseup', () => {
-        if (!dragging) return;
-        dragging = false;
-        img.style.cursor = 'grab';
-    }, { signal });
-
-    img.addEventListener('touchstart', (event) => {
-        if (event.touches.length !== 1) return;
-        img.style.transition = 'none';
-        dragging = true;
-        startX = event.touches[0].clientX - view.panX;
-        startY = event.touches[0].clientY - view.panY;
-        img.style.cursor = 'grabbing';
-    }, { signal, passive: false });
-
-    window.addEventListener('touchmove', (event) => {
-        if (!dragging || event.touches.length !== 1) return;
-        view.panX = event.touches[0].clientX - startX;
-        view.panY = event.touches[0].clientY - startY;
-        applyTransform(img);
-        event.preventDefault();
-    }, { signal, passive: false });
-
-    window.addEventListener('touchend', () => {
-        dragging = false;
-        img.style.cursor = 'grab';
-    }, { signal });
-
-    img.parentElement!.addEventListener('close', () => {
-        img.style.transition = 'transform 0.2s';
-        view.zoom = 1;
-        view.panX = 0;
-        view.panY = 0;
-        applyTransform(img);
-    }, { signal });
-
-    img.style.transition = 'transform 0.2s';
-    applyTransform(img);
-    return () => controller.abort();
-}
-
-/**
- * Przywraca widok bez zoomu i przesunięcia (np. przy zmianie zdjęcia).
- */
-export function resetZoomPan(img: HTMLImageElement) {
-    const view = views.get(img);
-    if (!view) return;
-    view.zoom = 1;
-    view.panX = 0;
-    view.panY = 0;
-    applyTransform(img);
+export function visiblePart({ zoom, x, y }: View, { width, height }: Box) {
+    const size = 100 / zoom;
+    return { left: 50 - size / 2 - (x / width) * size, top: 50 - size / 2 - (y / height) * size, size };
 }

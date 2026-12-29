@@ -14,52 +14,27 @@ export function highResUrl(url: string) {
     return url.replace('.webp', '2.webp');
 }
 
-/**
- * Tworzy preloader zdjęć, który ładuje każdy adres tylko raz, żeby przeglądarka miała je w cache,
- * zanim zostaną pokazane.
- * @param load - funkcja ładująca jeden adres; domyślnie tworzy `new Image()`
- */
-export function createImagePreloader(load: (url: string) => unknown = defaultLoad) {
-    const requested = new Set<string>();
-
-    return {
-        /**
-         * Zaczyna ładować zdjęcia, których jeszcze nie ładowano.
-         * @param urls - adresy zdjęć
-         * @returns ile nowych adresów zaczęto ładować
-         */
-        preload(urls: string[]) {
-            let started = 0;
-            for (const url of urls) {
-                if (!url || requested.has(url)) continue;
-                requested.add(url);
-                load(url);
-                started++;
-            }
-            return started;
-        },
-    };
-}
+const requested = new Map<string, Promise<void>>();
 
 /**
- * Domyślne ładowanie: tworzy obrazek poza stroną, co wystarczy, żeby przeglądarka go pobrała i zapisała w cache.
- * @param url - adres zdjęcia
+ * Loads an image into the browser cache, each address only once. A failed image also ends the waiting.
  */
-function defaultLoad(url: string) {
-    const image = new Image();
-    image.decoding = 'async';
-    image.src = url;
-    return image;
-}
-
-/**
- * Adresy zdjęć planety: wersja zwykła (.webp) i wysokiej rozdzielczości (2.webp), w tej kolejności.
- * @param images - nazwy zdjęć z config/info.ts
- * @param basePath - katalog zdjęć (paths.images)
- */
-export function planetImageUrls(images: string[] | undefined, basePath: string) {
-    return (images ?? []).flatMap((name) => {
-        const url = imageUrl(name, basePath);
-        return [url, highResUrl(url)];
+function load(url: string) {
+    const known = requested.get(url);
+    if (known) return known;
+    const loading = new Promise<void>((resolve) => {
+        const image = new Image();
+        image.onload = image.onerror = () => resolve();
+        image.src = url;
     });
+    requested.set(url, loading);
+    return loading;
+}
+
+/**
+ * Loads images in the background: first all normal versions, then the high resolution ones, one after another.
+ */
+export async function preloadImages(urls: string[]) {
+    await Promise.all(urls.map(load));
+    for (const url of urls) await load(highResUrl(url));
 }

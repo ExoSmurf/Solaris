@@ -11,6 +11,7 @@ import {
     searchSpread,
     smoothValue,
 } from './lockBrackets.ts';
+import type { BracketsState } from './lockBrackets.ts';
 import { scaledHud } from '../../lib/uiScale.ts';
 import { frameAround } from '../math.ts';
 import type { CameraRig } from '../camera/cameraRig.ts';
@@ -21,14 +22,17 @@ interface Deps {
     cameraRig: CameraRig;
     scene: THREE.Scene;
     getBodies: () => CelestialBody[];
+    isWarping: () => boolean;
 }
+
+const NO_BRACKETS: BracketsState = { visibility: 'hidden', closing: 0 };
 
 type Placement = NonNullable<ReturnType<typeof frameAround>>;
 
 /**
  * Nakładka HUD: status kamery, ramka celu wokół śledzonej planety i prędkość namierzania.
  */
-export function createTargetHud({ camera, cameraRig, scene, getBodies }: Deps) {
+export function createTargetHud({ camera, cameraRig, scene, getBodies, isWarping }: Deps) {
     const { orbitTrail } = hudConfig;
     const statusDisplay = createCameraStatus(document.getElementById('cameraStatus')!);
     const bracketsElement = document.getElementById('lockBrackets')!;
@@ -38,8 +42,6 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies }: Deps) {
         progress: bracketsElement.querySelector<HTMLElement>('.bracket-progress-fill')!,
     });
 
-    const ringElement = document.getElementById('container')!;
-    const arrowElement = document.getElementById('arrow')!;
     const orbitMaterial = new THREE.LineBasicMaterial({ color: orbitTrail.color, transparent: true, opacity: orbitTrail.opacity, depthWrite: false });
     const orbitPosition = new THREE.Vector3();
     let orbitLine: THREE.LineLoop | null = null;
@@ -89,16 +91,6 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies }: Deps) {
     }
 
     /**
-     * Ustawia pierścień ze strzałkami na środku planety, w rozmiarze jej zamkniętej ramki.
-     */
-    function placeRing(body: CelestialBody) {
-        const placement = frameAround(targetPosition, body.radius, camera, 1, scaledHud().brackets);
-        if (!placement) return;
-        ringElement.style.transform = `translate(${placement.center.x.toFixed(1)}px, ${placement.center.y.toFixed(1)}px)`;
-        arrowElement.style.height = `${placement.frame.size.toFixed(1)}px`;
-    }
-
-    /**
      * Tells CSS how wide the frame of a newly selected planet is, so its name can stand next to it.
      */
     function shareFrameSize(body: CelestialBody, frameSize: number | null) {
@@ -116,9 +108,7 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies }: Deps) {
         if (!body) return;
         camera.updateMatrixWorld();
         body.worldCenter(targetPosition);
-        ringElement.style.display = cameraRig.mode === 'focused' ? 'block' : 'none';
-        placeRing(body);
-        syncOrbit(body, cameraRig.mode === 'focused');
+        syncOrbit(body, cameraRig.mode === 'follow' && !isWarping());
 
         if (previousTarget === body) {
             speed = smoothValue(speed, movementSpeed(previousPosition, targetPosition, dt), hudConfig.delta.smoothing);
@@ -130,7 +120,7 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies }: Deps) {
 
         statusDisplay.show(cameraStatus(cameraRig.mode, cameraRig.targetIndex));
 
-        const bracketsState = lockBracketsState(
+        const bracketsState = isWarping() ? NO_BRACKETS : lockBracketsState(
             cameraRig.mode,
             cameraRig.phaseProgress,
             cameraRig.refocusing,

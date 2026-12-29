@@ -25,7 +25,7 @@ afterEach(() => {
 describe('App', () => {
     it('has every part exactly once', () => {
         const { container } = renderApp();
-        const ids = ['inspekcja', 'inspekcjaDane', 'masterGalleryDialog', 'commissionDialog', 'eggToast'];
+        const ids = ['galleryDialog', 'galleryViewer', 'commissionDialog', 'eggToast'];
         for (const id of ids) expect(container.querySelectorAll(`[id="${id}"]`), id).toHaveLength(1);
     });
 
@@ -37,28 +37,13 @@ describe('App', () => {
         expect(find('#entryScreen').className).toBe('leaving');
     });
 
-    it('shows the info panel only when the camera is focused', () => {
-        const { find, change } = renderApp();
-        for (const [mode, display] of [['focusZoom', 'none'], ['focused', 'block'], ['focusOut', 'none']] as const) {
+    it('shows the planet panel only when the camera is close', () => {
+        const { container, change } = renderApp();
+        const panel = () => container.querySelector('section[aria-label="Venus"] ol');
+        for (const [mode, isShown] of [['focusZoom', false], ['focused', true], ['focusOut', false]] as const) {
             change({ mode });
-            expect(find('#inspekcja').style.display).toBe(display);
-            expect(find('#inspekcjaDane').style.display).toBe(display);
+            expect(Boolean(panel()), mode).toBe(isShown);
         }
-    });
-
-    it('scrambles the text on focus and restores it when leaving, also with a new planet at once', () => {
-        const { container, find, change } = renderApp();
-        change({ mode: 'focused' });
-        expect(container.querySelectorAll('.scramble-run').length).toBeGreaterThan(5);
-        change({ mode: 'focusOut' });
-        expect(container.querySelector('.scramble-run')).toBeNull();
-        expect(find('#name').textContent).toBe('Venus');
-        change({ mode: 'focused' });
-        change({ mode: 'follow', bodyId: 'earth' });
-        expect(container.querySelector('.scramble-run')).toBeNull();
-        expect(find('#name').textContent).toBe('Earth');
-        expect(find('#informacjeRess').textContent).toContain('Diamonds');
-        expect(find('#informacjeRess').textContent).not.toContain('Lumicite');
     });
 
     it('shows the error screen when a planet does not load', () => {

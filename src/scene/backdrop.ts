@@ -29,7 +29,7 @@ export function addLights(scene: THREE.Scene) {
  * Losowe gwiazdy na sferze wokół sceny.
  */
 export function createStarfield() {
-    const { count, minRadius, depth, size, hue, saturation, texture } = starsConfig;
+    const { count, minRadius, depth, size, minFov, hue, saturation, texture } = starsConfig;
     const verts: number[] = [];
     const colors: number[] = [];
     for (let i = 0; i < count; i += 1) {
@@ -55,5 +55,25 @@ export function createStarfield() {
     const points = new THREE.Points(geo, mat);
     points.name = 'starfield';
     points.material.transparent = true;
-    return points;
+    points.frustumCulled = false;
+
+    const spread = { value: 1 };
+    mat.onBeforeCompile = (shader) => {
+        shader.uniforms.spread = spread;
+        shader.vertexShader = `uniform float spread;\n${shader.vertexShader}`.replace(
+            '#include <project_vertex>',
+            '#include <project_vertex>\nmvPosition.xy *= spread;\ngl_Position = projectionMatrix * mvPosition;',
+        );
+    };
+    const halfTangent = (angle: number) => Math.tan(THREE.MathUtils.degToRad(angle / 2));
+
+    return {
+        points,
+        material: mat,
+
+        /** Keeps the stars spread over the screen when the camera zooms in closer than `minFov`. */
+        setFov(fov: number) {
+            spread.value = Math.min(1, halfTangent(fov) / halfTangent(minFov));
+        },
+    };
 }

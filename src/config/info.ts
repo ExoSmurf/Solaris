@@ -91,22 +91,6 @@ export const bodyInfo: Record<string, BodyInfo> = {
         images: ['Nether', 'volcano'],
         preview: 'pyrox',
     },
-    pyroxBlob1: {
-        name: 'Pyrox Blob',
-        images: [],
-    },
-    pyroxBlob2: {
-        name: 'Pyrox Blob',
-        images: [],
-    },
-    pyroxBlob3: {
-        name: 'Pyrox Blob',
-        images: [],
-    },
-    pyroxBlob4: {
-        name: 'Pyrox Blob',
-        images: [],
-    },
     mirethul: {
         name: 'Mirethul',
         text: "Planet Mirethul is a mysterious, swampy world characterized by its dense, fog-laden atmosphere and treacherous terrain. The surface is covered in vast marshlands, with stagnant pools of murky water and thick vegetation that obscures visibility. Mirethul's unique ecosystem is home to a variety of strange and exotic creatures, adapted to the planet's harsh conditions. The atmosphere is rich in Mirethium Gas, a valuable resource used in advanced technology and crafting. Despite its inhospitable environment, Mirethul offers opportunities for exploration and resource gathering for those brave enough to navigate its dangers.",

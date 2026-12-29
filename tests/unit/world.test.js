@@ -200,7 +200,7 @@ describe('loadSolarSystem', () => {
     it('loads each model path from config', async () => {
         const load = vi.fn(async () => makeGroup());
         await loadSolarSystem(systems.blackhole, { scene: new THREE.Scene(), load });
-        expect(load.mock.calls.map((c) => c[0])).toEqual(systems.blackhole.bodies.map((b) => b.model));
+        expect(load.mock.calls.map((c) => c[0])).toEqual([...systems.blackhole.bodies.map((b) => b.model), '/models/pyrox/pyroxBlob.gltf']);
     });
 
     it('bodies without a parent are attached to the system root', async () => {
@@ -214,11 +214,14 @@ describe('loadSolarSystem', () => {
         expect(system.byId.get('moon').object.parent).toBe(system.byId.get('earth').mesh);
     });
 
-    it('pyrox blobs hang under the pyrox mesh', async () => {
+    it('rocks around pyrox circle with it, but do not spin with it', async () => {
         const system = await loadSolarSystem(systems.blackhole, { scene: new THREE.Scene(), load: fakeLoad });
-        for (const id of ['pyroxBlob1', 'pyroxBlob2', 'pyroxBlob3', 'pyroxBlob4']) {
-            expect(system.byId.get(id).object.parent).toBe(system.byId.get('pyrox').mesh);
-        }
+        const pyrox = system.byId.get('pyrox');
+        const rocks = system.root.getObjectByProperty('isInstancedMesh', true);
+        system.update(100);
+        system.root.updateMatrixWorld(true);
+        expect(rocks.parent).toBe(pyrox.pivot);
+        expect(rocks.getWorldPosition(new THREE.Vector3()).distanceTo(pyrox.mesh.getWorldPosition(new THREE.Vector3()))).toBeCloseTo(0);
     });
 
     it('root is added to the scene', async () => {

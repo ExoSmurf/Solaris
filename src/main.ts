@@ -18,6 +18,19 @@ function forcedError(): 'webgl' | null {
     return value === 'webgl' ? value : null;
 }
 
+/**
+ * Turns off the browser menu and dragging of page elements: the right button zooms, and images are not files to take.
+ * Text fields keep their menu, so pasting still works.
+ */
+function blockBrowserGestures() {
+    document.addEventListener('contextmenu', (event) => {
+        if (!(event.target as Element).closest?.('input, textarea')) event.preventDefault();
+    });
+    document.addEventListener('dragstart', (event) => event.preventDefault());
+}
+
+blockBrowserGestures();
+
 if (forcedError() === 'webgl' || !supportsWebGL()) {
     showErrorScreen('webgl');
 } else {

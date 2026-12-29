@@ -65,6 +65,6 @@ describe('EntryScreen', () => {
         setup();
         fireEvent.click(screen.getByRole('button', { name: 'Gallery' }));
         fireEvent.click(screen.getByRole('button', { name: 'Commission' }));
-        expect(vi.mocked(openDialogWithHistory).mock.calls).toEqual([['masterGalleryDialog'], ['commissionDialog']]);
+        expect(vi.mocked(openDialogWithHistory).mock.calls).toEqual([['galleryDialog'], ['commissionDialog']]);
     });
 });

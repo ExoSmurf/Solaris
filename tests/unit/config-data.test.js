@@ -1,3 +1,4 @@
+import { renderPlaces } from '../../src/config/renders.ts';
 import { describe, it, expect } from 'vitest';
 import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -19,9 +20,9 @@ describe('systems: structure', () => {
         expect(Object.keys(systems)).toEqual(['sun', 'blackhole']);
     });
 
-    it('sun system has 6 bodies and black hole system has 10', () => {
+    it('sun system has 6 bodies and black hole system has 6', () => {
         expect(systems.sun.bodies).toHaveLength(6);
-        expect(systems.blackhole.bodies).toHaveLength(10);
+        expect(systems.blackhole.bodies).toHaveLength(6);
     });
 
     it('every body id is unique across both systems', () => {
@@ -54,7 +55,7 @@ describe('systems: structure', () => {
 
     it('hidden-from-bar bodies are exactly the moons', () => {
         const hidden = allBodies.filter((b) => b.showInBar === false).map((b) => b.id);
-        expect(hidden).toEqual(['moon', 'pyroxBlob1', 'pyroxBlob2', 'pyroxBlob3', 'pyroxBlob4']);
+        expect(hidden).toEqual(['moon']);
     });
 });
 
@@ -62,6 +63,7 @@ describe('systems: values', () => {
     it('model paths exist in public/', () => {
         for (const body of allBodies) {
             expect(existsSync(publicFile(body.model)), body.model).toBe(true);
+            if (body.debris) expect(existsSync(publicFile(body.debris.model))).toBe(true);
         }
     });
 
@@ -165,5 +167,25 @@ describe('settings: sanity', () => {
         expect(render.exposure).toBeGreaterThan(0);
         expect(render.maxPixelRatio).toBeGreaterThanOrEqual(1);
         expect(camera.fov.min).toBeGreaterThan(0);
+    });
+});
+
+describe('places of the renders', () => {
+    const names = Object.values(bodyInfo).flatMap(({ images = [] }) => images);
+
+    it('every render has its own place on the planet, and no place is left over', () => {
+        expect(Object.keys(renderPlaces).sort()).toEqual([...names].sort());
+        for (const { images = [] } of Object.values(bodyInfo)) {
+            const places = images.map((name) => `${renderPlaces[name].lat},${renderPlaces[name].lon}`);
+            expect(new Set(places).size).toBe(images.length);
+        }
+    });
+
+    it('places are real coordinates', () => {
+        for (const { ratio, lat, lon } of Object.values(renderPlaces)) {
+            expect(ratio).toBeGreaterThan(0);
+            expect(Math.abs(lat)).toBeLessThanOrEqual(90);
+            expect(Math.abs(lon)).toBeLessThanOrEqual(180);
+        }
     });
 });

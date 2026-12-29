@@ -616,3 +616,42 @@ describe('entry', () => {
         expect(rig.mode).toBe('overview');
     });
 });
+
+describe('close view of a planet', () => {
+    const { fill, shift } = cameraConfig.focus;
+
+    function zoomIn(radius) {
+        const bodies = makeSunSystem();
+        bodies[2].radius = radius;
+        const all = setup(bodies);
+        all.rig.select(2);
+        run(all.rig, FLY + 0.05);
+        all.rig.setFocus(true);
+        run(all.rig, FOCUS_IN + 0.1);
+        return { ...all, planet: bodies[2] };
+    }
+
+    it('fits planets of any size in the same part of the screen', () => {
+        for (const radius of [0.4, 2]) {
+            const { camera, planet } = zoomIn(radius);
+            const distance = camera.position.distanceTo(planet.mesh.getWorldPosition(new THREE.Vector3()));
+            const part = radius / (2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+            expect(part).toBeCloseTo(Math.min(fill.height, fill.width));
+        }
+    });
+
+    it('moves the planet aside for the panel and back to the middle', () => {
+        const { rig, camera, planet } = zoomIn(0.4);
+        const onScreen = () => {
+            camera.updateMatrixWorld();
+            return planet.mesh.getWorldPosition(new THREE.Vector3()).project(camera);
+        };
+        expect(rig.mode).toBe('focused');
+        expect(onScreen().x).toBeCloseTo(shift.x * 2);
+        expect(onScreen().y).toBeCloseTo(-shift.y * 2);
+        rig.setFocus(false);
+        run(rig, FOCUS_OUT + 0.05);
+        expect(onScreen().x).toBeCloseTo(0);
+        expect(camera.fov).toBeCloseTo(cameraConfig.fov.default);
+    });
+});

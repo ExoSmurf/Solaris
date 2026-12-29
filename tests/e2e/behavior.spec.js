@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForIdle, waitForWarpDone, worldNames, worldButton, otherSystemButton, levelButton, flyTo, goToLevel } from './helpers.js';
+import { openApp, waitForIdle, waitForWarpDone, worldNames, worldButton, otherSystemButton, levelButton, flyTo, goToLevel, waitForOverlayGone } from './helpers.js';
 
+const planetPanel = (page) => page.locator('section:has(ol[data-columns])');
 const SUN_BAR = ['Sun', 'Venus', 'Earth', 'Saturn', 'Pluto'];
 const BLACKHOLE_BAR = ['Black hole', 'Pyrox', 'Mirethul', 'Aerolith', 'Skarnis', 'Neptune'];
 
@@ -18,21 +19,10 @@ test('starts at the system level, with renders locked until a planet is chosen',
     await expect(levelButton(page, 'Renders')).toBeDisabled();
 });
 
-test('clicking a planet in the bar selects it and fills the info panel', async ({ page }) => {
+test('clicking a planet in the dock flies to it and shows its name', async ({ page }) => {
     await flyTo(page, 'Venus');
-
     expect(await page.evaluate(() => window.__solar.planet)).toBe(1);
-    await expect(page.locator('#name')).toHaveText('Venus');
-    await expect(page.locator('#id')).toHaveText('VE-57');
-    await expect(page.locator('#informacjeDiam')).toHaveText('8,507 Blocks');
-});
-
-test('Earth info panel shows its data', async ({ page }) => {
-    await flyTo(page, 'Earth');
-
-    await expect(page.locator('#name')).toHaveText('Earth');
-    await expect(page.locator('#id')).toHaveText('ER-23');
-    await expect(page.locator('#informacjeOrbitalPeriod')).toContainText('365.25 days');
+    await expect(page.getByRole('heading', { name: 'Venus' })).toBeVisible();
 });
 
 test('the other system button switches to the black hole bar and back', async ({ page }) => {
@@ -75,16 +65,16 @@ test('the right arrow walks the planets in order and skips the moon', async ({ p
 
 test('focus shows the info panel and unfocus hides it again', async ({ page }) => {
     await flyTo(page, 'Earth');
-    await expect(page.locator('#inspekcja')).toBeHidden();
+    await expect(planetPanel(page)).toBeHidden();
 
     await goToLevel(page, 'Renders');
     expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('focused');
-    await expect(page.locator('#inspekcja')).toBeVisible();
+    await expect(planetPanel(page)).toBeVisible();
     await expect(levelButton(page, 'Renders')).toHaveAttribute('aria-current', 'step');
 
     await goToLevel(page, 'Planet');
     expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('follow');
-    await expect(page.locator('#inspekcja')).toBeHidden();
+    await expect(planetPanel(page)).toBeHidden();
     expect(await page.evaluate(() => window.__solar.fov)).toBeCloseTo(45);
 });
 
@@ -159,9 +149,8 @@ test('the right arrow at the renders level zooms out, flies to the next planet a
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => page.evaluate(() => window.__solar.cameraMode), { timeout: 90_000 }).toBe('focused');
     expect(await page.evaluate(() => window.__solar.planet)).toBe(4);
-    await expect(page.locator('#name')).toHaveText('Saturn');
-    await expect(page.locator('#inspekcja')).toBeVisible();
-    expect(await page.evaluate(() => window.__solar.fov)).toBeCloseTo(10);
+    await expect(page.getByRole('region', { name: 'Saturn' }).first()).toContainText('No renders yet');
+    expect(await page.evaluate(() => window.__solar.fov)).toBeLessThan(45);
 });
 
 test('System level flies back to the orbit around the sun and locks renders', async ({ page }) => {
@@ -172,24 +161,156 @@ test('System level flies back to the orbit around the sun and locks renders', as
     await expect(levelButton(page, 'Renders')).toBeDisabled();
 });
 
-test('Gallery shows every image from all planets', async ({ page }) => {
+test('Gallery shows every render, opens one and Escape closes the gallery', async ({ page }) => {
     await page.getByRole('button', { name: 'Gallery' }).click();
-    await expect(page.locator('#masterGalleryDialog')).toBeVisible();
-    await expect(page.locator('#masterGalleryGrid img')).toHaveCount(16);
+    const gallery = page.locator('#galleryDialog');
+    await expect(gallery).toBeVisible();
+    await expect(gallery.getByRole('button', { name: /^Open/ })).toHaveCount(16);
+    await page.keyboard.press('Escape');
+    await expect(gallery).toBeHidden();
 });
 
-test('Escape closes the gallery', async ({ page }) => {
+test('Fly there leaves the gallery and flies to a planet of the other system', async ({ page }) => {
     await page.getByRole('button', { name: 'Gallery' }).click();
-    await expect(page.locator('#masterGalleryDialog')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#masterGalleryDialog')).not.toBeVisible();
+    await page.getByRole('region', { name: 'Pyrox' }).getByRole('button', { name: 'Fly there' }).click();
+    await expect(page.locator('#galleryDialog')).toBeHidden();
+    await expect.poll(() => page.evaluate(() => window.__solar.cameraMode === 'follow' && window.__solar.system), { timeout: 60_000 }).toBe(2);
+    await expect(page.getByRole('heading', { name: 'Pyrox' })).toBeVisible();
+});
+
+test('the chosen render has its spot on the planet, joined with the panel', async ({ page }) => {
+    await flyTo(page, 'Earth');
+    await goToLevel(page, 'Renders');
+    for (const number of [1, 6]) {
+        await page.getByRole('button', { name: `Render ${number}`, exact: true }).click();
+        const spot = page.getByRole('button', { name: `Go to render ${number}`, exact: true });
+        await expect(spot).toHaveCSS('visibility', 'visible');
+        await expect(page.locator('#renderWire')).toHaveAttribute('d', /^M[\d.]+ [\d.]+H/);
+        const { x } = await spot.boundingBox();
+        expect(x).toBeLessThan((await planetPanel(page).boundingBox()).x);
+    }
+});
+
+for (const [count, columns, part] of [[1, 1, 5], [9, 2, 5], [20, 2, 8]]) {
+    test(`core sample with ${count} renders keeps the size of its layers`, async ({ page }) => {
+        await page.route('**/src/config/info.ts*', async (route) => {
+            const response = await route.fetch();
+            const names = ['cares', 'caresOther', 'mesa', 'mesas', 'mesass', 'def', 'orax', 'explo', 'cany', 'volcano'];
+            const images = Array.from({ length: count }, (_, i) => names[i % names.length]);
+            const body = (await response.text()).replace(/(pluto: \{[\s\S]*?images: )\[[^\]]*\]/, `$1${JSON.stringify(images)}`);
+            await route.fulfill({ response, body });
+        });
+        await openApp(page);
+        await waitForOverlayGone(page);
+        await flyTo(page, 'Pluto');
+        await goToLevel(page, 'Renders');
+        const { height, layers } = await page.locator('ol[data-columns]').evaluate((core) => ({
+            height: core.clientHeight,
+            layers: [...core.querySelectorAll('li')].map((layer) => [layer.offsetLeft, layer.offsetHeight]),
+        }));
+        expect(layers).toHaveLength(count);
+        expect(new Set(layers.map(([left]) => left)).size).toBe(columns);
+        for (const [, layerHeight] of layers) expect(Math.abs(layerHeight - height / part)).toBeLessThan(3);
+    });
+}
+
+test('changing the system hides the frame around the planet', async ({ page }) => {
+    await flyTo(page, 'Venus');
+    await expect(page.locator('#lockBrackets')).toHaveAttribute('data-state', 'selected');
+    await otherSystemButton(page).click();
+    await expect(page.locator('#lockBrackets')).toHaveAttribute('data-state', 'hidden', { timeout: 3000 });
+    expect(await page.evaluate(() => window.__solar.warping)).toBe(true);
+});
+
+test('the right button never opens the browser menu and zooms also on the name and the spots', async ({ page }) => {
+    await page.evaluate(() => {
+        window.openedMenus = 0;
+        window.addEventListener('contextmenu', (event) => { if (!event.defaultPrevented) window.openedMenus++; });
+    });
+    await page.getByRole('button', { name: 'Gallery' }).click({ button: 'right' });
+    await flyTo(page, 'Venus');
+    await page.getByRole('heading', { name: 'Venus' }).click({ button: 'right' });
+    await waitForIdle(page);
+    expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('focused');
+    const spot = page.locator('#renderSpots button[style*="visible"]').first();
+    await expect(spot).toBeVisible();
+    await spot.dispatchEvent('contextmenu', { bubbles: true, cancelable: true });
+    await waitForIdle(page);
+    expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('follow');
+    expect(await page.evaluate(() => window.openedMenus)).toBe(0);
+});
+
+test('the full story of a planet without renders scrolls inside its panel', async ({ page }) => {
+    await flyTo(page, 'Saturn');
+    await goToLevel(page, 'Renders');
+    await page.getByRole('button', { name: 'Read more' }).click();
+    const story = await page.getByRole('region', { name: 'Story of Saturn' }).boundingBox();
+    const panel = await page.getByRole('region', { name: 'Saturn', exact: true }).boundingBox();
+    expect(story.height).toBeGreaterThan(60);
+    expect(story.y + story.height).toBeLessThanOrEqual(panel.y + panel.height);
+    expect(panel.y + panel.height).toBeLessThan(page.viewportSize().height);
+});
+
+test('spots stay on the planet while the system keeps moving', async ({ page }) => {
+    await flyTo(page, 'Venus');
+    await goToLevel(page, 'Renders');
+    await page.waitForTimeout(3000);
+    const { spots, orbit } = await page.evaluate(async () => {
+        const spot = document.querySelector('#renderSpots [aria-current]');
+        const spots = [];
+        const orbit = new Set();
+        for (let i = 0; i < 25; i++) {
+            await new Promise(requestAnimationFrame);
+            const { x, y } = spot.getBoundingClientRect();
+            spots.push([x, y]);
+            let rotations = '';
+            window.__solar.scene.traverse(({ rotation }) => { rotations += rotation.y; });
+            orbit.add(rotations);
+        }
+        return { spots, orbit: orbit.size };
+    });
+    for (const axis of [0, 1]) {
+        const values = spots.map((spot) => spot[axis]);
+        expect(Math.max(...values) - Math.min(...values)).toBeLessThan(3);
+    }
+    expect(orbit).toBeGreaterThan(5);
+});
+
+test('dragging with the left button turns the planet, choosing its render turns it back', async ({ page }) => {
+    await flyTo(page, 'Venus');
+    await goToLevel(page, 'Renders');
+    await page.waitForTimeout(2000);
+    const spot = page.locator('#renderSpots [aria-current]');
+    const place = () => spot.evaluate((element) => element.getBoundingClientRect().x);
+    const before = await place();
+    const { width, height } = page.viewportSize();
+    await page.mouse.move(width * 0.3, height * 0.6);
+    await page.mouse.down();
+    await page.mouse.move(width * 0.25, height * 0.6, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(place).toBeLessThan(before - 25);
+    expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('focused');
+    await page.getByRole('button', { name: 'Render 1', exact: true }).click();
+    await expect.poll(async () => Math.abs(await place() - before)).toBeLessThan(4);
+});
+
+test('other planets cannot be picked by accident at the renders level', async ({ page }) => {
+    await flyTo(page, 'Saturn');
+    await goToLevel(page, 'Renders');
+    const { width, height } = page.viewportSize();
+    for (let x = 0.15; x < 0.6; x += 0.05) {
+        for (let y = 0.2; y < 0.8; y += 0.1) {
+            await page.mouse.move(width * x, height * y);
+            expect(await page.locator('canvas').evaluate((canvas) => canvas.style.cursor)).not.toBe('crosshair');
+        }
+    }
 });
 
 test('Commission goes through its steps and Escape closes it', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.getByRole('button', { name: 'Gallery' }).click();
-    await page.locator('#masterGalleryGrid img').nth(7).click();
-    await page.locator('#galleryImageDialog').getByRole('button', { name: 'I want one like this' }).click();
+    await page.getByRole('button', { name: 'Open Earth, render 3 of 8' }).click();
+    await page.locator('#galleryViewer').getByRole('button', { name: 'I want one like this' }).click();
     const dialog = page.locator('#commissionDialog');
     await expect(dialog).toContainText('Earth, render 3 of 8');
     await dialog.getByRole('button', { name: 'Copy and continue' }).click();
@@ -199,7 +320,7 @@ test('Commission goes through its steps and Escape closes it', async ({ page, co
     await expect(dialog.getByRole('heading', { name: 'What happens next' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    await expect(page.locator('#galleryImageDialog')).toBeVisible();
+    await expect(page.locator('#galleryViewer')).toBeVisible();
 });
 
 test('graphics switch to low and keep the canvas', async ({ page }) => {

@@ -11,7 +11,7 @@ export function PlanetTag({ scene }: { scene: SolarScene }) {
     const { name, images = [] } = bodyInfo[bodyId];
 
     return (
-        <section className={styles.tag} aria-label={name}>
+        <section className={styles.tag} aria-label={name} onContextMenu={() => scene.setFocus(true)}>
             <h2>{name}</h2>
             <p>{renderCount(bodyId)}</p>
             <button className="btn btn-main" onClick={() => scene.setFocus(true)}>

@@ -1,10 +1,11 @@
 import { Vector3 } from 'three';
-import type { Points, PointsMaterial } from 'three';
 import { motion as motionConfig } from '../config/settings.ts';
 import { framesBetween } from './world/motion.ts';
 import type { CameraRig } from './camera/cameraRig.ts';
 import type { createWarpStars, createWarpTransition } from './camera/warpTransition.ts';
+import type { createStarfield } from './backdrop.ts';
 import type { Engine } from './engine.ts';
+import type { SurfaceView } from './world/surfaceView.ts';
 import type { LoadedSystem } from './systemLoader.ts';
 
 interface Deps {
@@ -12,9 +13,10 @@ interface Deps {
     cameraRig: CameraRig;
     hud: { update: (dt: number) => void };
     picker: { update: () => void };
+    surfaceView: SurfaceView;
     warp: ReturnType<typeof createWarpTransition>;
     warpStars: ReturnType<typeof createWarpStars>;
-    starfield: Points;
+    starfield: ReturnType<typeof createStarfield>;
     getSystem: () => LoadedSystem | null;
     isLowQuality: () => boolean;
 }
@@ -29,9 +31,8 @@ function isMobile() {
 /**
  * Główna pętla animacji: kamera, HUD, ruch planet, celowanie i render z przelotem.
  */
-export function createRenderLoop({ engine, cameraRig, hud, picker, warp, warpStars, starfield, getSystem, isLowQuality }: Deps) {
+export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, warp, warpStars, starfield, getSystem, isLowQuality }: Deps) {
     const vignette = document.getElementById('warpVignette')!;
-    const starMaterial = starfield.material as PointsMaterial;
     const warpShift = new Vector3();
     let lastFrameTime = 0;
     let request: number | null = null;
@@ -45,7 +46,7 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, warp, warpSta
         const { camera } = engine;
         warpShift.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(offset);
         camera.position.add(warpShift);
-        starMaterial.opacity = 1 - intensity;
+        starfield.material.opacity = 1 - intensity;
         vignette.style.opacity = String(intensity);
         warpStars.update(dt, speed, intensity, camera);
         engine.render(isLowQuality());
@@ -63,9 +64,13 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, warp, warpSta
 
         const system = getSystem();
         if (system) {
-            cameraRig.update(dt);
-            hud.update(dt);
+            surfaceView.release();
             system.update(frames);
+            cameraRig.update(dt);
+            engine.camera.updateMatrixWorld();
+            surfaceView.update(dt);
+            hud.update(dt);
+            starfield.setFov(engine.camera.fov);
         }
         picker.update();
         renderWithWarp(dt);

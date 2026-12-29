@@ -9,7 +9,7 @@ export function TopBar() {
                 <p>Exo - Minecraft terrain &amp; renders</p>
             </div>
             <nav aria-label="Main">
-                <button className="btn" onClick={() => openDialogWithHistory('masterGalleryDialog')}>Gallery</button>
+                <button className="btn" onClick={() => openDialogWithHistory('galleryDialog')}>Gallery</button>
                 <button className={`btn ${styles.commission}`} onClick={() => openDialogWithHistory('commissionDialog')}>Commission</button>
             </nav>
         </header>

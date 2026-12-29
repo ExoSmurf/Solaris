@@ -6,14 +6,14 @@ import { Commission } from './commission/Commission.tsx';
 import { openDialogWithHistory } from './dialog/dialogHistory.ts';
 import { EntryScreen } from './EntryScreen.tsx';
 import { ErrorScreen } from './ErrorScreen.tsx';
-import { Gallery } from './Gallery.tsx';
-import { InfoPanel } from './info/InfoPanel.tsx';
+import { Gallery } from './gallery/Gallery.tsx';
 import { DepthScale } from './navigation/DepthScale.tsx';
 import { Dock } from './navigation/Dock.tsx';
 import { Footer } from './navigation/Footer.tsx';
 import { PlanetTag } from './navigation/PlanetTag.tsx';
 import { TopBar } from './navigation/TopBar.tsx';
 import { useNavigationKeys } from './navigation/useNavigationKeys.ts';
+import { PlanetPanel } from './planet/PlanetPanel.tsx';
 import { ScanToast } from './ScanToast.tsx';
 
 export function App({ scene }: { scene: SolarScene }) {
@@ -38,11 +38,11 @@ export function App({ scene }: { scene: SolarScene }) {
             <TopBar />
             <DepthScale scene={scene} />
             <PlanetTag scene={scene} />
-            <InfoPanel scene={scene} onCommission={commissionLike} />
+            <PlanetPanel scene={scene} onCommission={commissionLike} />
             <Dock scene={scene} />
             <Footer scene={scene} />
             <div>
-                <Gallery onCommission={commissionLike} />
+                <Gallery onCommission={commissionLike} onFlyTo={isStarted ? scene.flyTo : undefined} />
                 <Commission reference={reference} onRemoveReference={() => setReference(null)} />
             </div>
             <ScanToast scene={scene} />

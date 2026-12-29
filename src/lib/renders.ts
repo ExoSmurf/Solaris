@@ -1,4 +1,5 @@
 import { bodyInfo } from '../config/info.ts';
+import { renderPlaces } from '../config/renders.ts';
 import { imageUrl } from './images.ts';
 
 /** One render from the portfolio, with its place among the renders of the same planet. */
@@ -7,6 +8,8 @@ export interface Render {
     planet: string;
     number: number;
     total: number;
+    /** Width divided by height. */
+    ratio: number;
 }
 
 /**
@@ -14,7 +17,5 @@ export interface Render {
  */
 export function rendersOf(bodyId: string): Render[] {
     const { name, images = [] } = bodyInfo[bodyId];
-    return images.map((image, i) => ({ src: imageUrl(image), planet: name, number: i + 1, total: images.length }));
+    return images.map((image, i) => ({ src: imageUrl(image), planet: name, number: i + 1, total: images.length, ratio: renderPlaces[image].ratio }));
 }
-
-export const allRenders = Object.keys(bodyInfo).flatMap(rendersOf);
