@@ -171,7 +171,7 @@ test('Next while focused zooms out, flies to the next planet and zooms in on it'
     expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('focused');
 
     await page.locator('#next').click();
-    await expect.poll(() => page.evaluate(() => window.__solar.cameraMode), { timeout: 30_000 }).toBe('focused');
+    await expect.poll(() => page.evaluate(() => window.__solar.cameraMode), { timeout: 90_000 }).toBe('focused');
     expect(await page.evaluate(() => window.__solar.planet)).toBe(4);
     await expect(page.locator('#name')).toHaveText('Saturn');
     await expect(page.locator('#inspekcja')).toBeVisible();

@@ -11,10 +11,6 @@
     color: #fff;
 }
 
-#errorScreen[hidden] {
-    display: none;
-}
-
 #errorScreen .error-panel {
     width: 100%;
     max-width: 480px;
@@ -45,10 +41,6 @@
     margin: 0 0 16px;
     padding-left: 1.2em;
     text-align: left;
-}
-
-#errorScreen [hidden] {
-    display: none;
 }
 
 #errorScreen .error-button {

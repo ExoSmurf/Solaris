@@ -62,13 +62,3 @@ export function closeDialog(dialog) {
     dialog.classList.add(CLOSING_CLASS);
     dialog.addEventListener('animationend', onAnimationEnd);
 }
-
-/**
- * Blokuje natychmiastowe zamknięcie dialogu klawiszem Escape przez przeglądarkę,
- * żeby zamknięciem (z animacją) zajęła się aplikacja.
- * @param {HTMLDialogElement} dialog
- * @returns {void}
- */
-export function preventInstantEscape(dialog) {
-    dialog.addEventListener('cancel', (event) => event.preventDefault());
-}

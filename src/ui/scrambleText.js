@@ -122,7 +122,7 @@ function wrapFlowContent(parent) {
  * Nowe wywołanie przerywa poprzednie i od razu przywraca jego tekst.
  * @param {{now?: function(): number, requestFrame?: function(function): number, cancelFrame?: function(number): void}} [clock]
  *   zegar i planowanie klatek; domyślnie performance.now i requestAnimationFrame
- * @returns {{reveal: function(HTMLElement[], number): void, cancel: function(): void}}
+ * @returns {{reveal: (elements: HTMLElement[], durationSeconds: number, delaySeconds?: number) => void, cancel: () => void}}
  */
 export function createScrambler({
     now = () => performance.now(),

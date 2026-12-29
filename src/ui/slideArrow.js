@@ -17,7 +17,7 @@ export function arrowTop(rowTop, itemTop, itemHeight, arrowHeight) {
  * @param {HTMLElement} arrow - strzałka (#arrowSelectArrow)
  * @param {HTMLElement} row - kolumna miniatur (#row)
  * @param {string} itemSelector - selektor miniatur w kolumnie (np. ".column.removable")
- * @returns {{show: function(number): void, hide: function(): void}}
+ * @returns {{show: function(number): void, hide: function(): void, dispose: function(): void}}
  */
 export function createSlideArrow(arrow, row, itemSelector) {
     let index = null;
@@ -46,8 +46,9 @@ export function createSlideArrow(arrow, row, itemSelector) {
         placed = true;
     }
 
-    row.addEventListener('load', () => place(false), true);
-    window.addEventListener('resize', () => place(false));
+    const replace = () => place(false);
+    row.addEventListener('load', replace, true);
+    window.addEventListener('resize', replace);
 
     return {
         /**
@@ -70,6 +71,15 @@ export function createSlideArrow(arrow, row, itemSelector) {
             index = null;
             placed = false;
             arrow.style.display = 'none';
+        },
+
+        /**
+         * Odpina listenery.
+         * @returns {void}
+         */
+        dispose() {
+            row.removeEventListener('load', replace, true);
+            window.removeEventListener('resize', replace);
         },
     };
 }

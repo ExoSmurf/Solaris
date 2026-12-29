@@ -1,4 +1,4 @@
-import { closeDialog, openDialog, preventInstantEscape } from './dialogs.js';
+import { closeDialog, openDialog } from './dialogs.js';
 
 const openDialogs = [];
 let goingBack = false;
@@ -59,10 +59,6 @@ function syncWithHistory() {
  */
 export function initDialogHistory() {
     if (historyDepth() > 0) history.replaceState(null, '');
-    document.querySelectorAll('dialog').forEach((dialog) => {
-        preventInstantEscape(dialog);
-        dialog.addEventListener('close', () => syncClosedDialog(dialog));
-    });
     window.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') closeTopDialog();
     });

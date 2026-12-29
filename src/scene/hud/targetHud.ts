@@ -120,6 +120,7 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies }: Deps) {
         if (!body) return;
         camera.updateMatrixWorld();
         body.worldCenter(targetPosition);
+        ringElement.style.display = cameraRig.mode === 'focused' ? 'block' : 'none';
         placeRing(body);
         syncOrbit(body, cameraRig.mode === 'focused');
 

@@ -1,0 +1,56 @@
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { bodyInfo } from '../../config/info.js';
+import { hud, paths } from '../../config/settings.js';
+import { useSolar } from '../../hooks/useSolar.ts';
+import type { SolarScene } from '../../scene/createSolarScene.ts';
+import { fitTextToWidth } from '../fitText.js';
+import { createImagePreloader, planetImageUrls } from '../preloadImages.js';
+import { createScrambler } from '../scrambleText.js';
+import { scaledHud } from '../uiScale.js';
+import { PlanetCards } from './PlanetCards.tsx';
+import { PlanetDescription } from './PlanetDescription.tsx';
+import { PlanetPhotos } from './PlanetPhotos.tsx';
+
+const imagePreloader = createImagePreloader();
+
+export function InfoPanel({ scene }: { scene: SolarScene }) {
+    const { bodyId, mode } = useSolar(scene);
+    const cards = useRef<HTMLDivElement>(null);
+    const description = useRef<HTMLDivElement>(null);
+    const isFocused = mode === 'focused';
+    const visibility = { display: isFocused ? 'block' : 'none' };
+
+    useEffect(() => {
+        if (mode !== 'focusLock' || !bodyId) return;
+
+        imagePreloader.preload(paths.cardTextures);
+        imagePreloader.preload(planetImageUrls(bodyInfo[bodyId].images, paths.images));
+    }, [mode, bodyId]);
+
+    useLayoutEffect(() => {
+        if (!isFocused) return;
+        for (const text of cards.current!.querySelectorAll<HTMLElement>('.inspekcja')) {
+            fitTextToWidth(text, text.parentElement!, scaledHud().fit);
+        }
+
+        const scrambler = createScrambler();
+
+        scrambler.reveal([cards.current!, description.current!], hud.scramble.duration, hud.scramble.delay);
+
+        return scrambler.cancel;
+    }, [isFocused]);
+
+    return (
+        <>
+            <div id='inspekcja' style={visibility}>
+                <PlanetPhotos scene={scene} />
+                <div id='podZdjeciem' ref={cards}>
+                    <PlanetCards scene={scene} />
+                </div>
+            </div>
+            <div id='inspekcjaDane' ref={description} style={visibility}>
+                <PlanetDescription scene={scene} />
+            </div>
+        </>
+    );
+}

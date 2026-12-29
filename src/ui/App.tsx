@@ -1,0 +1,24 @@
+import type { SolarScene } from '../scene/createSolarScene.ts';
+import { BottomNav } from './BottomNav.tsx';
+import { LowQualitySwitch } from './controls/LowQualitySwitch.tsx';
+import { NavButtons } from './controls/NavButtons.tsx';
+import { PlanetFocusSwitch } from './controls/PlanetFocusSwitch.tsx';
+import { InfoPanel } from './info/InfoPanel.tsx';
+import { ScanToast } from './toast/ScanToast.tsx';
+
+export function App({ scene }: { scene: SolarScene }) {
+    return (
+        <>
+            <div id='main'>
+                <p id='navi'>Navigations</p>
+                <NavButtons scene={scene} />
+                <LowQualitySwitch scene={scene} />
+                <PlanetFocusSwitch scene={scene} />
+            </div>
+            <p id='note'>NOTE: The build is still in beta, sorry for lag :sob:</p>
+            <InfoPanel scene={scene} />
+            <BottomNav scene={scene} />
+            <ScanToast scene={scene} />
+        </>
+    );
+}

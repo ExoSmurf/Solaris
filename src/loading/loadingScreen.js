@@ -1,5 +1,6 @@
 import { loading as loadingConfig } from '../config/settings.js';
-import { forcedError, showErrorScreen } from '../app/support.js';
+import { forcedError } from '../app/support.js';
+import { showErrorScreen } from '../ui/error/showErrorScreen.tsx';
 
 /**
  * Ekran ładowania: odtwarza film, a po zakończeniu (gdy układ gotowy) wygasza go i pokazuje UI.

@@ -1,5 +1,7 @@
 #dialogee {
     display: none;
+    width: 90%;
+    height: 90%;
     align-items: center;
     overflow: hidden;
     color: white;

@@ -40,7 +40,7 @@ function defaultLoad(url) {
 
 /**
  * Adresy zdjęć planety: wersja zwykła (.webp) i wysokiej rozdzielczości (2.webp), w tej kolejności.
- * @param {string[]} images - nazwy zdjęć z config/info.js
+ * @param {string[] | undefined} images - nazwy zdjęć z config/info.js
  * @param {string} basePath - katalog zdjęć (paths.images)
  * @returns {string[]}
  */

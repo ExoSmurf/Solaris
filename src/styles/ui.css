@@ -625,7 +625,8 @@
 
 
 @media (max-width: 1000px) {
-    body>*:not(#navs):not(#errorScreen) {
+    body>*:not(#root):not(#errorRoot),
+    #root>*:not(#navs) {
         display: none !important;
     }
 

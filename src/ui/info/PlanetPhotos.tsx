@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from 'react';
+import { bodyInfo } from '../../config/info.js';
+import { paths } from '../../config/settings.js';
+import { useHighResImage } from '../../hooks/useHighResImage.ts';
+import { useSolar } from '../../hooks/useSolar.ts';
+import { resetZoomPan, setupZoomPan } from '../../info/zoomPan.js';
+import type { SolarScene } from '../../scene/createSolarScene.ts';
+import { CloseButton } from '../dialog/CloseButton.tsx';
+import { Dialog } from '../dialog/Dialog.tsx';
+import { openDialogWithHistory } from '../dialogHistory.js';
+import { createSlideArrow } from '../slideArrow.js';
+
+function ArrowButton({ id, onClick }: { id: string; onClick: () => void }) {
+    return (
+        <svg id={id} className="svgArrow" width="20" height="20" onClick={onClick}>
+            <path d="M10 20A10 10 0 1 0 0 10a10 10 0 0 0 10 10zM8.711 4.3l5.7 5.766L8.7 15.711l-1.4-1.422 4.289-4.242-4.3-4.347z" />
+        </svg>
+    );
+}
+
+function Photos({ images }: { images: string[] }) {
+    const [index, setIndex] = useState(0);
+    const [dialogImage, showDialogImage] = useHighResImage();
+    const photo = useRef<HTMLImageElement>(null);
+    const row = useRef<HTMLDivElement>(null);
+    const arrow = useRef<HTMLImageElement>(null);
+    const slideArrow = useRef<ReturnType<typeof createSlideArrow>>(null);
+
+    useEffect(() => setupZoomPan(photo.current!), []);
+
+    useEffect(() => {
+        slideArrow.current = createSlideArrow(arrow.current!, row.current!, '.column');
+        return slideArrow.current.dispose;
+    }, []);
+
+    function showPhoto(number: number) {
+        if (images.length === 0) return;
+
+        const next = (number + images.length) % images.length;
+
+        setIndex(next);
+        showDialogImage(images[next]);
+        resetZoomPan(photo.current!);
+
+        slideArrow.current!.show(next);
+    }
+
+    function openPhoto(number: number) {
+        openDialogWithHistory('dialogee');
+        showPhoto(number);
+    }
+
+    function handleClose() {
+        showDialogImage();
+        slideArrow.current!.hide();
+    }
+
+    return (
+        <>
+            <div id="zdjecia">
+                <ArrowButton id="svgRight" onClick={() => showPhoto(index + 1)} />
+                <ArrowButton id="svgLeft" onClick={() => showPhoto(index - 1)} />
+                {images.map((src, i) => (
+                    <div key={src} className={i === index ? 'slides wyswietlanie' : 'slides'} onClick={() => openPhoto(i)}>
+                        <img className="zdjecia" src={src} alt="" loading="lazy" draggable={false} />
+                    </div>
+                ))}
+            </div>
+            <Dialog id="dialogee" onClose={handleClose}>
+                <p id="zoomTip">*Try Zooming in with scroll!*</p>
+                <img id="dialogImg" ref={photo} src={dialogImage} alt="" draggable={false} />
+                <div className="row" id="row" ref={row}>
+                    <div id="arrowSelect">
+                        <img id="arrowSelectArrow" ref={arrow} src="textures/arrow.webp" alt="" draggable={false} />
+                    </div>
+                    {images.map((src, i) => (
+                        <div key={src} className="column">
+                            <img className="demo cursor" src={src} alt="" loading="lazy" draggable={false} onClick={() => showPhoto(i)} />
+                        </div>
+                    ))}
+                </div>
+                <div id="naviHolders">
+                    <ArrowButton id="svgRight2" onClick={() => showPhoto(index + 1)} />
+                    <CloseButton id="svgClose" />
+                    <ArrowButton id="svgLeft2" onClick={() => showPhoto(index - 1)} />
+                </div>
+            </Dialog>
+        </>
+    );
+}
+
+export function PlanetPhotos({ scene }: { scene: SolarScene }) {
+    const { bodyId } = useSolar(scene);
+    const names = (bodyId && bodyInfo[bodyId].images) || [];
+    const images = names.map((name) => `${paths.images}${name}.webp`);
+
+    return <Photos key={bodyId} images={images} />;
+}
