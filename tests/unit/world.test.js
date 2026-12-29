@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { CelestialBody } from '../../src/scene/world/body.ts';
-import { prepareShadows } from '../../src/scene/world/loadModel.ts';
+import { prepareShadows } from '../../src/scene/world/solarSystem.ts';
 import { loadSolarSystem } from '../../src/scene/world/solarSystem.ts';
 import { systems } from '../../src/config/systems.ts';
 

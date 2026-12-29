@@ -1,0 +1,54 @@
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: max(32px, 5rem);
+    padding: 0 2.2rem;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-md);
+    background: var(--panel-bg);
+    color: #e6d6ff;
+    font-family: inherit;
+    font-size: var(--font-md);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color var(--time-fast);
+}
+
+.btn:hover {
+    border-color: var(--accent);
+}
+
+.btn-main {
+    border-color: #b98aff;
+    background: var(--accent-deep);
+    color: var(--text);
+}
+
+.link {
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent-text);
+    font-family: inherit;
+    font-size: var(--font-sm);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+:is(.btn, .link):focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}

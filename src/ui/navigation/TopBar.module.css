@@ -1,0 +1,37 @@
+.bar {
+    position: fixed;
+    inset: 2.4rem 3.2rem auto;
+    z-index: var(--z-nav);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+}
+
+.bar h1,
+.bar p {
+    margin: 0;
+    font-weight: normal;
+}
+
+.bar h1 {
+    font-size: 3.4rem;
+    line-height: 1;
+    letter-spacing: 0.4rem;
+}
+
+.bar p {
+    margin-top: 0.4rem;
+    color: var(--text-muted);
+    font-size: var(--font-sm);
+}
+
+.bar nav {
+    display: flex;
+    gap: var(--space-2);
+    pointer-events: auto;
+}
+
+.commission {
+    border-color: var(--accent);
+}

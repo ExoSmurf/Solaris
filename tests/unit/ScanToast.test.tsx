@@ -2,7 +2,7 @@
 import { StrictMode } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ScanToast } from '../../src/ui/toast/ScanToast.tsx';
+import { ScanToast } from '../../src/ui/ScanToast.tsx';
 import { fakeScene } from './fakeScene.ts';
 
 const ALL_BUT_NEPTUNE = ['venus', 'earth', 'saturn', 'pluto', 'pyrox', 'mirethul', 'aerolith', 'skarnis'];

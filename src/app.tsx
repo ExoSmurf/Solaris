@@ -1,7 +1,52 @@
-import { StrictMode } from 'react';
+import { StrictMode, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { createSolarScene } from './scene/createSolarScene.ts';
+import type { SolarScene } from './scene/createSolarScene.ts';
+import { App } from './ui/App.tsx';
+import { Hud } from './ui/Hud.tsx';
 import { initDialogHistory } from './ui/dialog/dialogHistory.ts';
-import { SolarPage } from './ui/SolarPage.tsx';
+
+/**
+ * Przy `?test` w adresie wystawia stan sceny jako `window.__solar`. Korzystają z tego testy e2e.
+ */
+function exposeForTests(scene: SolarScene) {
+    if (!new URLSearchParams(location.search).has('test')) return;
+    Object.assign(window, {
+        __solar: {
+            get system() { return scene.getSnapshot().solarNo; },
+            get planet() { return scene.getSnapshot().targetIndex; },
+            get fov() { return scene.debug.camera.fov; },
+            get transitionComplete() { return !scene.getSnapshot().isBusy; },
+            get cameraMode() { return scene.getSnapshot().mode; },
+            get warping() { return scene.getSnapshot().isWarping; },
+            get loaded() { return scene.getSnapshot().isLoaded; },
+            ...scene.debug,
+        },
+    });
+}
+
+function SolarPage() {
+    const container = useRef<HTMLDivElement>(null);
+    const [scene, setScene] = useState<SolarScene | null>(null);
+
+    useLayoutEffect(() => {
+        const newScene = createSolarScene(container.current!);
+        exposeForTests(newScene);
+        setScene(newScene);
+
+        return () => {
+            newScene.dispose();
+        };
+    }, []);
+
+    return (
+        <>
+            <Hud />
+            <div id="container3D" ref={container} />
+            {scene && <App scene={scene} />}
+        </>
+    );
+}
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>

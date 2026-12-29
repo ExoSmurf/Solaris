@@ -1,0 +1,80 @@
+.scale {
+    position: fixed;
+    top: 27.3rem;
+    left: 3.2rem;
+    z-index: var(--z-nav);
+}
+
+.scale ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.scale li {
+    position: relative;
+}
+
+.scale li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: 3.6rem;
+    bottom: -1.6rem;
+    left: 0.9rem;
+    border-left: 2px dashed var(--panel-border);
+}
+
+.scale button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: max(48px, 9.4rem);
+    padding: 1.2rem 0 0 3.4rem;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: var(--font-md);
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+}
+
+.scale button::before {
+    content: '';
+    position: absolute;
+    top: 1.6rem;
+    left: 0;
+    box-sizing: border-box;
+    width: 2rem;
+    height: 2rem;
+    border: 2px solid var(--panel-border);
+    background: #000;
+}
+
+.scale button:hover {
+    color: var(--text);
+}
+
+.scale button:hover::before {
+    border-color: var(--accent);
+}
+
+.scale [aria-current] {
+    color: var(--text);
+}
+
+.scale [aria-current]::before {
+    border-color: #fff;
+    background: var(--accent);
+}
+
+.scale button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+.scale span {
+    color: var(--text-muted);
+    font-size: var(--font-xs);
+}

@@ -1,6 +1,6 @@
 import { Light, Line, Points } from 'three';
 import type { Material, PointsMaterial } from 'three';
-import { camera as cameraConfig, warp as warpConfig } from '../config/settings.ts';
+import { camera as cameraConfig, easterEggs, warp as warpConfig } from '../config/settings.ts';
 import type { SolarNo } from '../config/systems.ts';
 import { createCameraRig, nextPlanetIndex } from './camera/cameraRig.ts';
 import type { CameraMode } from './camera/cameraRig.ts';
@@ -9,9 +9,9 @@ import { createStore } from '../lib/store.ts';
 import { createEngine } from './engine.ts';
 import { createTargetHud } from './hud/targetHud.ts';
 import { createPlanetPicker } from './input/planetPicker.ts';
-import { addLights } from './lighting.ts';
+import { addLights } from './backdrop.ts';
 import { createRenderLoop } from './loop.ts';
-import { createStarfield } from './starfield.ts';
+import { createStarfield } from './backdrop.ts';
 import { createSystemLoader } from './systemLoader.ts';
 import type { LoadedSystem } from './systemLoader.ts';
 
@@ -21,7 +21,7 @@ export interface SolarSnapshot {
     solarNo: SolarNo;
     /** Indeks śledzonego ciała w układzie; 0 to ciało centralne. */
     targetIndex: number;
-    /** Id śledzonego ciała z config/systems.js; null, dopóki nic się nie wczytało. */
+    /** Id śledzonego ciała z config/systems.ts; null, dopóki nic się nie wczytało. */
     bodyId: string | null;
     mode: CameraMode;
     /** Trwa ruch kamery albo przelot, więc sterowanie jest zablokowane. */
@@ -39,9 +39,6 @@ export interface SolarSnapshot {
 }
 
 export type SolarScene = ReturnType<typeof createSolarScene>;
-
-const STAR_FLASH_SCALE = 2.2;
-const STAR_FLASH_MS = 1200;
 
 /**
  * Cała scena 3D za jednym interfejsem: interfejs czyta stan (`subscribe`, `getSnapshot`) i wysyła komendy.
@@ -209,6 +206,11 @@ export function createSolarScene(container: HTMLElement) {
             if (canInteract()) cameraRig.select(nextPlanetIndex(getBodies(), cameraRig.targetIndex));
         },
 
+        /** Flight to the previous planet of the system. */
+        previous() {
+            if (canInteract()) cameraRig.select(nextPlanetIndex(getBodies(), cameraRig.targetIndex, -1));
+        },
+
         /** Powrót do orbity wokół ciała centralnego. */
         showOverview() {
             if (canInteract()) cameraRig.showOverview();
@@ -236,10 +238,10 @@ export function createSolarScene(container: HTMLElement) {
         flashStars() {
             const material = starfield.material as PointsMaterial;
             const base = material.size;
-            material.size = base * STAR_FLASH_SCALE;
+            material.size = base * easterEggs.starFlashScale;
             setTimeout(() => {
                 material.size = base;
-            }, STAR_FLASH_MS);
+            }, easterEggs.starFlashDuration * 1000);
         },
 
         /** Zatrzymuje scenę i zwalnia zasoby. Trwające wczytywanie kończy się w tle, potem znika z pamięci. */

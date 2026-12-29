@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ErrorScreen } from '../../src/ui/error/ErrorScreen.tsx';
+import { ErrorScreen } from '../../src/ui/ErrorScreen.tsx';
 
 afterEach(cleanup);
 

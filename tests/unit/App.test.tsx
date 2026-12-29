@@ -25,18 +25,16 @@ afterEach(() => {
 describe('App', () => {
     it('has every part exactly once', () => {
         const { container } = renderApp();
-        const ids = ['main', 'next', 'solar', 'nextSolar', 'switch', 'switch2', 'note', 'inspekcja', 'inspekcjaDane', 'navs', 'contact', 'planetBar', 'masterGallery', 'eggToast'];
+        const ids = ['inspekcja', 'inspekcjaDane', 'masterGalleryDialog', 'commissionDialog', 'eggToast'];
         for (const id of ids) expect(container.querySelectorAll(`[id="${id}"]`), id).toHaveLength(1);
     });
 
-    it('Start flies into the system and slides the menu in', () => {
+    it('Start flies into the system', () => {
         const { find, enter } = renderApp();
         expect(find('#entryScreen').className).toBe('');
-        expect(find('#main').className).toBe('');
         fireEvent.click(find('#entryStart'));
         expect(enter).toHaveBeenCalledTimes(1);
         expect(find('#entryScreen').className).toBe('leaving');
-        expect(find('#main').className).toBe('slideIn');
     });
 
     it('shows the info panel only when the camera is focused', () => {
@@ -68,12 +66,5 @@ describe('App', () => {
         expect(container.querySelector('#errorScreen')).toBeNull();
         change({ hasError: true });
         expect(find('#errorScreen').textContent).toContain('did not load');
-    });
-
-    it('hides the bottom bar between the systems', () => {
-        const { find, change } = renderApp();
-        expect(find('#navs').className).toBe('');
-        change({ isBetweenSystems: true });
-        expect(find('#navs').className).toBe('stowed');
     });
 });

@@ -1,0 +1,120 @@
+import { useEffect, useRef, useState } from 'react';
+import { briefTemplate, discord } from '../../config/commission.ts';
+import { reviews } from '../../config/reviews.ts';
+import type { Render } from '../../lib/renders.ts';
+import { Dialog } from '../dialog/Dialog.tsx';
+import { closeTopDialog } from '../dialog/dialogHistory.ts';
+import styles from './Commission.module.css';
+import { ReviewStrip } from './ReviewStrip.tsx';
+
+const NEXT_LABELS = ['Copy and continue', 'Next', 'Done'];
+
+interface Props {
+    /** Render that made the client ask for a similar one. */
+    reference: Render | null;
+    onRemoveReference: () => void;
+}
+
+async function copyText(text: string) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+export function Commission({ reference, onRemoveReference }: Props) {
+    const [step, setStep] = useState(0);
+    const [brief, setBrief] = useState(briefTemplate);
+    const [briefCopied, setBriefCopied] = useState(false);
+    const [nickLabel, setNickLabel] = useState('Copy nick');
+    const heading = useRef<HTMLHeadingElement>(null);
+    const referenceName = reference && `${reference.planet}, render ${reference.number} of ${reference.total}`;
+
+    useEffect(() => {
+        if (heading.current?.closest('dialog')?.open) heading.current.focus();
+    }, [step]);
+
+    async function goNext() {
+        if (step === 0) setBriefCopied(await copyText(referenceName ? `Reference: ${referenceName}\n${brief}` : brief));
+        if (step === 2) closeTopDialog();
+        else setStep(step + 1);
+    }
+
+    async function copyNick() {
+        setNickLabel((await copyText(discord.nick)) ? 'Nick copied' : 'Copy by hand');
+    }
+
+    function reset() {
+        setStep(0);
+        setNickLabel('Copy nick');
+    }
+
+    return (
+        <Dialog id="commissionDialog" label="Commission a world" className={styles.dialog} onClose={reset}>
+            <header className={styles.header}>
+                <ol className={styles.progress} aria-label="Steps">
+                    {NEXT_LABELS.map((label, i) => (
+                        <li key={label} className={i < step ? styles.done : ''} aria-current={i === step ? 'step' : undefined}>{i + 1}</li>
+                    ))}
+                </ol>
+                <button className="btn" onClick={closeTopDialog}>Close</button>
+            </header>
+
+            {step === 0 && (
+                <div className={styles.step}>
+                    <h2 ref={heading} tabIndex={-1}>What do you need?</h2>
+                    <p className={styles.lead}>Fill in what you know, skip the rest.</p>
+                    {reference && (
+                        <div className={styles.reference}>
+                            <img src={reference.src} alt="" />
+                            <p>You liked this one<br /><span>{referenceName}</span></p>
+                            <button className="link" onClick={onRemoveReference}>Remove</button>
+                        </div>
+                    )}
+                    <textarea aria-label="Brief" spellCheck={false} value={brief} onChange={(event) => setBrief(event.target.value)} />
+                </div>
+            )}
+
+            {step === 1 && (
+                <div className={styles.step}>
+                    <h2 ref={heading} tabIndex={-1}>Send it on Discord</h2>
+                    <p className={styles.lead}>
+                        {briefCopied
+                            ? 'Your brief is copied. Paste it in a new ticket.'
+                            : 'Could not copy. Go back and copy the brief by hand.'}
+                    </p>
+                    <ol className={styles.list}>
+                        <li>Open #ticket-creation</li>
+                        <li>React to the bot message</li>
+                        <li>Paste your brief</li>
+                    </ol>
+                    <a className={`btn btn-main ${styles.server}`} href={discord.server} target="_blank" rel="noreferrer">Open Discord server</a>
+                    <div className={styles.direct}>
+                        <p>Or DM me: <span>{discord.nick}</span></p>
+                        <button className="btn" onClick={copyNick}><span role="status">{nickLabel}</span></button>
+                    </div>
+                </div>
+            )}
+
+            {step === 2 && (
+                <div className={styles.step}>
+                    <h2 ref={heading} tabIndex={-1}>What happens next</h2>
+                    <p className={styles.lead}>Nothing is built before we agree on it.</p>
+                    <ol className={styles.list}>
+                        <li>We agree on scope, price and deadline</li>
+                        <li>You see a preview and ask for changes</li>
+                        <li>You get the world files or renders</li>
+                    </ol>
+                    <ReviewStrip reviews={reviews} />
+                </div>
+            )}
+
+            <footer className={styles.footer}>
+                {step > 0 && <button className="btn" onClick={() => setStep(step - 1)}>Back</button>}
+                <button className={step === 1 ? 'btn' : 'btn btn-main'} onClick={goNext}>{NEXT_LABELS[step]}</button>
+            </footer>
+        </Dialog>
+    );
+}

@@ -12,7 +12,7 @@ export async function openApp(page) {
     await page.addInitScript(SEEDED_RANDOM);
     await page.goto('/?test');
     await page.waitForFunction(
-        () => window.__solar && window.__solar.loaded && document.querySelectorAll('.planetBar-btn').length > 0,
+        () => window.__solar?.loaded,
     );
     await page.locator('#entryStart').click();
     await waitForIdle(page);
@@ -20,7 +20,7 @@ export async function openApp(page) {
 
 export async function waitForIdle(page) {
     await page.waitForFunction(
-        () => document.querySelectorAll('.planetBar-btn.disabled').length === 0 && window.__solar.transitionComplete,
+        () => window.__solar.transitionComplete,
         null,
         { timeout: 60_000 },
     );
@@ -34,10 +34,30 @@ export async function waitForOverlayGone(page) {
     await page.waitForFunction(() => getComputedStyle(document.getElementById('entryScreen')).visibility === 'hidden', null, { timeout: 60_000 });
 }
 
-export function barNames(page) {
-    return page.locator('.planetBar-btn .planetBar-name').allTextContents();
+const dock = (page) => page.getByRole('navigation', { name: 'Worlds' });
+
+export function worldNames(page) {
+    return dock(page).locator('img + span').allTextContents();
 }
 
-export function barButton(page, name) {
-    return page.locator('.planetBar-btn', { has: page.locator('.planetBar-name', { hasText: new RegExp(`^${name}$`) }) });
+export function worldButton(page, name) {
+    return dock(page).getByRole('button', { name: new RegExp(`^${name},`) });
+}
+
+export function otherSystemButton(page) {
+    return dock(page).getByRole('button', { name: /system$/ }).last();
+}
+
+export function levelButton(page, name) {
+    return page.getByRole('navigation', { name: 'Zoom level' }).getByRole('button', { name: new RegExp(`^${name}`) });
+}
+
+export async function flyTo(page, name) {
+    await worldButton(page, name).click();
+    await waitForIdle(page);
+}
+
+export async function goToLevel(page, name) {
+    await levelButton(page, name).click();
+    await waitForIdle(page);
 }

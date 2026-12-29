@@ -1,0 +1,107 @@
+.dock {
+    position: fixed;
+    bottom: 5rem;
+    left: 50%;
+    z-index: var(--z-nav);
+    display: flex;
+    gap: 0.4rem;
+    padding: var(--space-2);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-lg);
+    background: var(--panel-bg);
+    transform: translateX(-50%);
+    transition: translate 0.45s ease-in-out, opacity 0.45s ease-in-out;
+}
+
+.dock[data-stowed='true'] {
+    opacity: 0;
+    translate: 0 calc(100% + 6rem);
+    pointer-events: none;
+}
+
+.world {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.3rem;
+    width: max(60px, 9.6rem);
+    height: max(60px, 9.6rem);
+    padding: 0.6rem 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--text-soft);
+    font-family: inherit;
+    font-size: var(--font-xs);
+    line-height: 1.15;
+    cursor: pointer;
+    transition: border-color var(--time-fast);
+}
+
+.world:hover {
+    border-color: var(--accent);
+}
+
+.dock button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+.world img {
+    max-width: 8.4rem;
+    height: 4.6rem;
+    margin: auto 0 0.4rem;
+    object-fit: contain;
+}
+
+.center {
+    width: 13.6rem;
+    margin-right: var(--space-1);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.world[aria-current] {
+    background: var(--accent-deep);
+    color: var(--text);
+}
+
+.unmapped img {
+    filter: grayscale(1) brightness(0.65);
+}
+
+.count {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.5rem;
+    box-sizing: border-box;
+    min-width: 2.4rem;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--panel-border);
+    border-radius: 0.6rem;
+    background: var(--well);
+    color: var(--text);
+}
+
+.unmapped .count {
+    min-width: 0;
+    width: 1.8rem;
+    height: 1.8rem;
+    padding: 0;
+    border: 1px dashed var(--text-muted);
+    border-radius: 0;
+    background: none;
+}
+
+.other {
+    height: auto;
+    margin-left: var(--space-1);
+    line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dock {
+        transition: none;
+    }
+}

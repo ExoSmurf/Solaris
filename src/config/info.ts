@@ -74,7 +74,7 @@ export const bodyInfo: Record<string, BodyInfo> = {
         preview: 'pluto',
     },
     blackhole: {
-        name: 'BlackHole',
+        name: 'Black hole',
         images: [],
         preview: 'blackhole',
     },

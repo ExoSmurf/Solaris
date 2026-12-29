@@ -4,16 +4,22 @@ import { hud, paths } from '../../config/settings.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
 import { fitTextToWidth } from '../../lib/fitText.ts';
-import { createImagePreloader, planetImageUrls } from '../../lib/preloadImages.ts';
+import { createImagePreloader, planetImageUrls } from '../../lib/images.ts';
+import type { Render } from '../../lib/renders.ts';
 import { createScrambler } from '../../lib/scrambleText.ts';
 import { scaledHud } from '../../lib/uiScale.ts';
 import { PlanetCards } from './PlanetCards.tsx';
-import { PlanetDescription } from './PlanetDescription.tsx';
+import { PlanetDescription } from './PlanetCards.tsx';
 import { PlanetPhotos } from './PlanetPhotos.tsx';
 
 const imagePreloader = createImagePreloader();
 
-export function InfoPanel({ scene }: { scene: SolarScene }) {
+interface Props {
+    scene: SolarScene;
+    onCommission: (render: Render) => void;
+}
+
+export function InfoPanel({ scene, onCommission }: Props) {
     const { bodyId, mode } = useSolar(scene);
     const cards = useRef<HTMLDivElement>(null);
     const description = useRef<HTMLDivElement>(null);
@@ -43,7 +49,7 @@ export function InfoPanel({ scene }: { scene: SolarScene }) {
     return (
         <>
             <div id='inspekcja' style={visibility}>
-                <PlanetPhotos scene={scene} />
+                <PlanetPhotos scene={scene} onCommission={onCommission} />
                 <div id='podZdjeciem' ref={cards}>
                     <PlanetCards scene={scene} />
                 </div>

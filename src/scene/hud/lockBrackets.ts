@@ -1,21 +1,13 @@
-import { jitterNoise } from '../camera/cameraRig.ts';
+import { easeOutCubic, jitterNoise } from '../math.ts';
+import type { Frame, Point } from '../math.ts';
 import type { CameraMode } from '../camera/cameraRig.ts';
-
-interface Point {
-    x: number;
-    y: number;
-}
 
 interface Position extends Point {
     z: number;
 }
 
-export interface Frame extends Point {
-    size: number;
-}
-
 export interface BracketsState {
-    visibility: 'searching' | 'closing' | 'locked' | 'fading' | 'hidden';
+    visibility: 'selected' | 'searching' | 'closing' | 'locked' | 'fading' | 'hidden';
     closing: number;
 }
 
@@ -48,30 +40,6 @@ export function formatCoordinates({ x, y, z }: Position) {
 }
 
 /**
- * Przybliżony promień planety na ekranie w pikselach.
- * @param worldRadius - promień planety w jednostkach świata
- * @param distance - odległość kamery od środka planety
- * @param fovDegrees - pionowy kąt widzenia kamery w stopniach
- * @param viewportHeight - wysokość obszaru renderowania w pikselach
- * @returns promień w pikselach (0, gdy odległość nie jest dodatnia)
- */
-export function screenRadius(worldRadius: number, distance: number, fovDegrees: number, viewportHeight: number) {
-    if (!(distance > 0)) return 0;
-    const halfHeight = Math.tan((fovDegrees * Math.PI) / 360) * distance;
-    return (worldRadius / halfHeight) * (viewportHeight / 2);
-}
-
-/**
- * Ease-out: szybki start, miękkie zatrzymanie (klamry "dojeżdżają" do celu).
- * @param t - postęp 0..1 (przycinany)
- * @returns wygładzony postęp 0..1
- */
-export function easeOutCubic(t: number) {
-    const x = Math.min(Math.max(t, 0), 1);
-    return 1 - Math.pow(1 - x, 3);
-}
-
-/**
  * Wybiera stan klamer na podstawie trybu kamery.
  * W trakcie lotu z focusu na focus klamry "szukają": zacieśniają się tylko do `searchClosing`.
  * Namierzanie kontynuuje od tego miejsca do pełnego zamknięcia, więc między fazami nie ma skoku.
@@ -80,7 +48,7 @@ export function easeOutCubic(t: number) {
  * @param refocusing - czy trwa lot zakończony automatycznym przybliżeniem (cameraRig.refocusing)
  * @param searchClosing - jak bardzo klamry zacieśniają się w trakcie szukania, 0..1
  * @returns
- *   searching: szukanie w dużym obszarze; closing: namierzanie; locked: cel namierzony; fading: znikają; hidden: ukryte
+ *   selected: spokojna ramka wokół wybranej planety; searching: szukanie w dużym obszarze; closing: namierzanie; locked: cel namierzony; fading: znikają; hidden: ukryte
  */
 export function lockBracketsState(
     mode: CameraMode,
@@ -94,31 +62,10 @@ export function lockBracketsState(
     if (mode === 'focusLock') {
         return { visibility: 'closing', closing: searchClosing + (1 - searchClosing) * phaseProgress };
     }
+    if (mode === 'follow') return { visibility: 'selected', closing: 1 };
     if (mode === 'focusHold') return { visibility: 'locked', closing: 1 };
     if (mode === 'focusZoom') return { visibility: 'fading', closing: 1 };
     return { visibility: 'hidden', closing: 0 };
-}
-
-/**
- * Liczy kwadrat, w którego rogach są klamry: od rozmiaru ekranu (closing = 0) do szerokości planety (closing = 1).
- * @param center - środek planety na ekranie w pikselach
- * @param radius - promień planety na ekranie w pikselach
- * @param viewport - rozmiar obszaru renderowania
- * @param closing - postęp zamykania 0..1
- * @param config - `hud.brackets` z config/settings.js
- * @returns lewy górny róg i bok kwadratu w pikselach
- */
-export function bracketFrame(
-    center: Point,
-    radius: number,
-    viewport: { width: number; height: number },
-    closing: number,
-    config: { padding: number; minSize: number; startScale: number },
-): Frame {
-    const target = Math.max(radius * 2 * config.padding, config.minSize);
-    const start = Math.max(viewport.width, viewport.height, target) * config.startScale;
-    const size = start + (target - start) * easeOutCubic(closing);
-    return { x: center.x - size / 2, y: center.y - size / 2, size };
 }
 
 /**

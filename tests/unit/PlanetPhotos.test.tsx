@@ -21,7 +21,7 @@ afterEach(() => {
 
 function renderPhotos(bodyId: string | null = 'venus') {
     const { scene, update } = fakeScene({ bodyId });
-    const { container } = render(<PlanetPhotos scene={scene} />);
+    const { container } = render(<PlanetPhotos scene={scene} onCommission={() => {}} />);
     const click = (selector: string) => fireEvent.click(container.querySelector(selector)!);
     const slides = () => [...container.querySelectorAll('.slides')];
     const shown = () => slides().findIndex((slide) => slide.classList.contains('wyswietlanie'));

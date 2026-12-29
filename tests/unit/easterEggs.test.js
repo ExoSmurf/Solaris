@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { planetIds } from '../../src/app/easterEggs.ts';
+import { planetIds } from '../../src/config/systems.ts';
 
 describe('planets needed for ALL SYSTEMS SCANNED', () => {
     it('leaves out the sun, the black hole and the moons', () => {

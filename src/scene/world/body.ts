@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { isMoon } from '../../config/systems.ts';
 import type { Axes, BodyConfig, Wobble } from '../../config/systems.ts';
-import { advance } from '../motion/motion.ts';
+import { advance } from './motion.ts';
 
 const MAP_KEYS = ['map', 'lightMap', 'bumpMap', 'normalMap', 'aoMap', 'emissiveMap', 'specularMap'] as const;
 
@@ -37,12 +38,12 @@ export class CelestialBody {
     readonly pivotOffset: Axes = {};
 
     /**
-     * @param config - wpis ciała z config/systems.js (id, position, spin, orbit, scale, wobble, showInBar)
+     * @param config - wpis ciała z config/systems.ts (id, position, spin, orbit, scale, wobble, showInBar)
      * @param mesh - załadowany model (gltf.scene)
      */
     constructor(config: BodyConfig, mesh: THREE.Object3D) {
         this.id = config.id;
-        this.isMoon = config.showInBar === false;
+        this.isMoon = isMoon(config);
         this.spin = config.spin;
         this.meshOffset = config.position ?? {};
         this.mesh = mesh;

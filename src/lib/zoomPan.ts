@@ -1,3 +1,5 @@
+import { gallery } from '../config/settings.ts';
+
 interface View {
     zoom: number;
     panX: number;
@@ -62,7 +64,7 @@ export function setupZoomPan(img: HTMLImageElement) {
         const cursorX = event.clientX - rect.left - rect.width / 2;
         const cursorY = event.clientY - rect.top - rect.height / 2;
         const oldZoom = view.zoom;
-        view.zoom = event.deltaY < 0 ? Math.min(view.zoom + 0.1, 3) : Math.max(view.zoom - 0.1, 1);
+        view.zoom = event.deltaY < 0 ? Math.min(view.zoom + gallery.zoomStep, gallery.maxZoom) : Math.max(view.zoom - gallery.zoomStep, 1);
         view.panX = panAfterZoom(view.panX, cursorX, oldZoom, view.zoom);
         view.panY = panAfterZoom(view.panY, cursorY, oldZoom, view.zoom);
         applyTransform(img);

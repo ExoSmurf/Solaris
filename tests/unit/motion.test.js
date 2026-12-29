@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { advance, applyWobbles, framesBetween } from '../../src/scene/motion/motion.ts';
+import { advance, applyWobbles, framesBetween } from '../../src/scene/world/motion.ts';
 import { CelestialBody } from '../../src/scene/world/body.ts';
 import { systems } from '../../src/config/systems.ts';
 

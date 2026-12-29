@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { closeTopDialog, openDialogWithHistory, syncClosedDialog } from '../../src/ui/dialog/dialogHistory.ts';
-import { Gallery } from '../../src/ui/gallery/Gallery.tsx';
+import { Gallery } from '../../src/ui/Gallery.tsx';
 
 vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({
     openDialogWithHistory: vi.fn(),
@@ -30,17 +30,15 @@ afterEach(() => {
 });
 
 function renderGallery() {
-    const { container } = render(<Gallery />);
+    const { container } = render(<Gallery onCommission={() => {}} />);
     const thumbnails = [...container.querySelectorAll<HTMLImageElement>('#masterGalleryGrid img')];
     const viewer = container.querySelector<HTMLImageElement>('#galleryImageDialogImg')!;
     return { container, thumbnails, viewer };
 }
 
 describe('Gallery', () => {
-    it('opens with the button and shows every image', () => {
+    it('shows every image', () => {
         const { thumbnails } = renderGallery();
-        fireEvent.click(screen.getByText('Gallery'));
-        expect(openDialogWithHistory).toHaveBeenCalledWith('masterGalleryDialog');
         expect(thumbnails).toHaveLength(16);
         expect(thumbnails.every((img) => img.loading === 'lazy' || img.getAttribute('loading') === 'lazy')).toBe(true);
     });

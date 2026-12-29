@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { highResUrl } from '../lib/images.ts';
 
 /**
  * Zdjęcie w zwykłej jakości, podmieniane na wersję HD (`nazwa2.webp`), gdy się wczyta.
@@ -11,7 +12,7 @@ export function useHighResImage() {
         setSrc(image);
         if (!image) return;
         const highRes = new Image();
-        const highResSrc = image.replace('.webp', '2.webp');
+        const highResSrc = highResUrl(image);
         highRes.onload = () => setSrc((current) => (current === image ? highResSrc : current));
         highRes.src = highResSrc;
     }

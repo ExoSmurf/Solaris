@@ -16,7 +16,7 @@ export function arrowTop(rowTop: number, itemTop: number, itemHeight: number, ar
  * Pierwsze ustawienie po pokazaniu jest natychmiastowe, kolejne przejścia są animowane (przez transition z CSS).
  * @param arrow - strzałka (#arrowSelectArrow)
  * @param row - kolumna miniatur (#row)
- * @param itemSelector - selektor miniatur w kolumnie (np. ".column.removable")
+ * @param itemSelector - selektor miniatur w kolumnie (np. ".column")
  */
 export function createSlideArrow(arrow: HTMLElement, row: HTMLElement, itemSelector: string) {
     let index: number | null = null;

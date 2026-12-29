@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { hud as hudConfig } from '../../config/settings.ts';
 import { cameraStatus, createCameraStatus } from './cameraStatus.ts';
 import {
-    bracketFrame,
     createLockBrackets,
     formatCoordinates,
     formatDelta,
@@ -13,7 +12,7 @@ import {
     smoothValue,
 } from './lockBrackets.ts';
 import { scaledHud } from '../../lib/uiScale.ts';
-import { projectToScreen } from '../projection.ts';
+import { frameAround } from '../math.ts';
 import type { CameraRig } from '../camera/cameraRig.ts';
 import type { CelestialBody } from '../world/body.ts';
 
@@ -24,12 +23,13 @@ interface Deps {
     getBodies: () => CelestialBody[];
 }
 
-type Placement = { frame: ReturnType<typeof bracketFrame>; pixelRadius: number };
+type Placement = NonNullable<ReturnType<typeof frameAround>>;
 
 /**
  * Nakładka HUD: status kamery, ramka celu wokół śledzonej planety i prędkość namierzania.
  */
 export function createTargetHud({ camera, cameraRig, scene, getBodies }: Deps) {
+    const { orbitTrail } = hudConfig;
     const statusDisplay = createCameraStatus(document.getElementById('cameraStatus')!);
     const bracketsElement = document.getElementById('lockBrackets')!;
     const bracketsDisplay = createLockBrackets(bracketsElement, {
@@ -40,7 +40,7 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies }: Deps) {
 
     const ringElement = document.getElementById('container')!;
     const arrowElement = document.getElementById('arrow')!;
-    const orbitMaterial = new THREE.LineBasicMaterial({ color: 0xa259ff, transparent: true, opacity: 0.45, depthWrite: false });
+    const orbitMaterial = new THREE.LineBasicMaterial({ color: orbitTrail.color, transparent: true, opacity: orbitTrail.opacity, depthWrite: false });
     const orbitPosition = new THREE.Vector3();
     let orbitLine: THREE.LineLoop | null = null;
     let orbitBody: CelestialBody | null = null;
@@ -61,8 +61,8 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies }: Deps) {
             body.worldCenter(orbitPosition);
             const radius = Math.hypot(orbitPosition.x, orbitPosition.z);
             const points = [];
-            for (let i = 0; i < 160; i++) {
-                const angle = (i / 160) * Math.PI * 2;
+            for (let i = 0; i < orbitTrail.segments; i++) {
+                const angle = (i / orbitTrail.segments) * Math.PI * 2;
                 points.push(new THREE.Vector3(Math.cos(angle) * radius, orbitPosition.y, Math.sin(angle) * radius));
             }
             orbitLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), orbitMaterial);
@@ -76,26 +76,14 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies }: Deps) {
     let previousTarget: CelestialBody | null = null;
     let speed = 0;
     let clock = 0;
-
-    /**
-     * Ramka celu wokół ciała; null, gdy ciało jest poza kadrem.
-     */
-    function bracketPlacement(body: CelestialBody, closing: number): Placement | null {
-        const placement = projectToScreen(targetPosition, body.radius, camera);
-        if (!placement) return null;
-        const viewport = { width: window.innerWidth, height: window.innerHeight };
-        return {
-            frame: bracketFrame(placement.center, placement.radius, viewport, closing, scaledHud().brackets),
-            pixelRadius: placement.radius,
-        };
-    }
+    let framedBody: CelestialBody | null = null;
 
     /**
      * Współrzędne pokazywane w ramce; podczas szukania drgają wokół celu.
      */
     function bracketCoordinates(bracketsState: { visibility: string }, body: CelestialBody, placement: Placement | null) {
         if (bracketsState.visibility !== 'searching' || !placement) return targetPosition;
-        const spread = searchSpread(placement.frame.size, body.radius, placement.pixelRadius);
+        const spread = searchSpread(placement.frame.size, body.radius, placement.radius);
         const tick = Math.floor(clock * hudConfig.brackets.searchJitterRate);
         return searchCoordinates(targetPosition, spread, tick);
     }
@@ -104,12 +92,20 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies }: Deps) {
      * Ustawia pierścień ze strzałkami na środku planety, w rozmiarze jej zamkniętej ramki.
      */
     function placeRing(body: CelestialBody) {
-        const placement = projectToScreen(targetPosition, body.radius, camera);
+        const placement = frameAround(targetPosition, body.radius, camera, 1, scaledHud().brackets);
         if (!placement) return;
-        const viewport = { width: window.innerWidth, height: window.innerHeight };
-        const frame = bracketFrame(placement.center, placement.radius, viewport, 1, scaledHud().brackets);
         ringElement.style.transform = `translate(${placement.center.x.toFixed(1)}px, ${placement.center.y.toFixed(1)}px)`;
-        arrowElement.style.height = `${frame.size.toFixed(1)}px`;
+        arrowElement.style.height = `${placement.frame.size.toFixed(1)}px`;
+    }
+
+    /**
+     * Tells CSS how wide the frame of a newly selected planet is, so its name can stand next to it.
+     */
+    function shareFrameSize(body: CelestialBody, frameSize: number | null) {
+        if (frameSize === null) framedBody = null;
+        if (frameSize === null || framedBody === body) return;
+        framedBody = body;
+        document.documentElement.style.setProperty('--target-half', `${(frameSize / 2).toFixed(1)}px`);
     }
 
     /**
@@ -141,7 +137,8 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies }: Deps) {
             hudConfig.brackets.searchClosing,
         );
         clock += dt;
-        const placement = bracketsState.visibility === 'hidden' ? null : bracketPlacement(body, bracketsState.closing);
+        const placement = bracketsState.visibility === 'hidden' ? null : frameAround(targetPosition, body.radius, camera, bracketsState.closing, scaledHud().brackets);
+        shareFrameSize(body, bracketsState.visibility === 'selected' && placement ? placement.frame.size : null);
         bracketsDisplay.show(bracketsState, placement?.frame ?? null, {
             coordinates: formatCoordinates(bracketCoordinates(bracketsState, body, placement)),
             delta: formatDelta(speed),

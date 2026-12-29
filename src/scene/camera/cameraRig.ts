@@ -1,14 +1,11 @@
 import * as THREE from 'three';
 import type { camera as cameraSettings } from '../../config/settings.ts';
+import { easeInOutCubic, jitterNoise } from '../math.ts';
+import type { Point } from '../math.ts';
 
 export type CameraMode = 'intro' | 'overview' | 'travel' | 'follow' | 'focusLock' | 'focusHold' | 'focusZoom' | 'focused' | 'focusOut';
 
 export type CameraRig = ReturnType<typeof createCameraRig>;
-
-interface Point {
-    x: number;
-    y: number;
-}
 
 interface RigBody {
     mesh: THREE.Object3D;
@@ -27,26 +24,6 @@ type Action = () => void;
 const BUSY_MODES = new Set<CameraMode>(['intro', 'travel', 'focusLock', 'focusHold', 'focusZoom', 'focusOut']);
 const FOCUSED_MODES = new Set<CameraMode>(['focusLock', 'focusHold', 'focusZoom', 'focused']);
 const PROGRESS_EPSILON = 1e-9;
-
-/**
- * Krzywa wygładzająca ruch: wolny start, szybki środek, wolny koniec.
- * @param t - postęp ruchu (przycinany do zakresu 0..1)
- * @returns wygładzony postęp w zakresie 0..1
- */
-export function easeInOutCubic(t: number) {
-    const x = THREE.MathUtils.clamp(t, 0, 1);
-    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-}
-
-/**
- * Deterministyczna liczba "losowa" dla danego numeru (ten sam numer zawsze daje tę samą wartość).
- * @param n - dowolna liczba całkowita
- * @returns wartość w zakresie -1..1
- */
-export function jitterNoise(n: number) {
-    const s = Math.sin(n * 12.9898) * 43758.5453;
-    return (s - Math.floor(s)) * 2 - 1;
-}
 
 /**
  * Przesunięcie punktu, na który patrzy kamera, podczas namierzania celu: szarpane drgania jak przy celowniku,
@@ -72,16 +49,15 @@ export function lockWobbleOffset(
 }
 
 /**
- * Zwraca indeks następnej planety po `current`, pomijając ciało centralne (indeks 0) i księżyce.
- * Po ostatniej planecie wraca do pierwszej.
- * @param bodies - ciała aktywnego układu, ciało centralne pod indeksem 0
- * @param current - indeks aktualnie śledzonego ciała
- * @returns indeks następnej planety albo 0, gdy układ nie ma planet
+ * Index of the planet after (`step` 1) or before (`step` -1) `current`, without the center (index 0) and moons.
+ * Goes around at both ends.
+ * @returns index of the planet, or 0 when the system has no planets
  */
-export function nextPlanetIndex(bodies: { isMoon: boolean }[], current: number) {
+export function nextPlanetIndex(bodies: { isMoon: boolean }[], current: number, step: 1 | -1 = 1) {
     const planets = bodies.map((_, i) => i).filter((i) => i !== 0 && !bodies[i].isMoon);
     if (planets.length === 0) return 0;
-    return planets.find((i) => i > current) ?? planets[0];
+    if (step === 1) return planets.find((i) => i > current) ?? planets[0];
+    return planets.filter((i) => i < current).at(-1) ?? planets.at(-1)!;
 }
 
 /**
@@ -91,7 +67,7 @@ export function nextPlanetIndex(bodies: { isMoon: boolean }[], current: number) 
  * focusLock -> focusHold -> focusZoom -> focused (dwufazowe przybliżenie z przystankiem), focusOut (oddalenie).
  * @param options.camera - kamera sceny
  * @param options.controls - OrbitControls używane w trybie overview
- * @param options.config - `camera` z config/settings.js (position.start, fov, fly, focus)
+ * @param options.config - `camera` z config/settings.ts (position.start, fov, fly, focus)
  * @param options.onChange - wywoływane przy każdej zmianie trybu
  * @returns sterowanie kamerą; opis metod przy każdej z nich
  */

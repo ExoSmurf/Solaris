@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import type { Points, PointsMaterial } from 'three';
 import { motion as motionConfig } from '../config/settings.ts';
-import { framesBetween } from './motion/motion.ts';
+import { framesBetween } from './world/motion.ts';
 import type { CameraRig } from './camera/cameraRig.ts';
 import type { createWarpStars, createWarpTransition } from './camera/warpTransition.ts';
 import type { Engine } from './engine.ts';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHoverLabel } from '../../src/scene/input/hoverLabel.ts';
+import { createHoverLabel } from '../../src/scene/input/targetReticle.ts';
 
 describe('createHoverLabel', () => {
     it('changes the Pluto label after five seconds of hovering', () => {

@@ -1,7 +1,7 @@
 #cameraStatus {
     position: fixed;
-    top: calc(1.333 * 12 * var(--u));
-    right: calc(1.333 * 12 * var(--u));
+    top: 9.6rem;
+    right: 3.2rem;
     z-index: 20;
     margin: 0;
     padding: calc(0.6667 * 12 * var(--u)) calc(1.167 * 12 * var(--u));
@@ -119,6 +119,15 @@
     background-color: var(--bracket-color);
     transform-origin: left center;
     transform: scaleX(0);
+}
+
+#lockBrackets[data-state="selected"] {
+    --bracket-color: #fff;
+    opacity: 1;
+}
+
+#lockBrackets[data-state="selected"] :is(.bracket-label, .bracket-readout) {
+    visibility: hidden;
 }
 
 #lockBrackets[data-state="searching"] {
@@ -360,4 +369,69 @@
 
 #cursorHint[data-state="visible"] {
     opacity: 0.8;
+}
+
+/* Winieta przelotu: rośnie wraz z prędkością (ustawiane z pętli renderu). */
+#warpVignette {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.85) 100%);
+}
+
+/* Obracająca się przerywana obwódka wokół najechanej planety. */
+#targetReticle[data-state="hover"]::after {
+    content: "";
+    position: absolute;
+    inset: -12%;
+    border: 1px dashed rgba(162, 89, 255, 0.5);
+    border-radius: 50%;
+    animation: reticle-spin 8s linear infinite, reticle-heartbeat 1.2s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes reticle-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #targetReticle[data-state="hover"]::after {
+        animation: none;
+    }
+}
+
+/* Easter egg: komunikat na dole ekranu. */
+#eggToast {
+    position: fixed;
+    left: 50%;
+    bottom: 19rem;
+    transform: translateX(-50%);
+    z-index: 27;
+    margin: 0;
+    padding: calc(4 * 12 * var(--u)) calc(8 * 12 * var(--u));
+    background: rgba(6, 6, 12, 0.85);
+    border: 1px solid rgba(162, 89, 255, 0.5);
+    color: #d6c4ff;
+    font-size: calc(1.25 * 12 * var(--u));
+    letter-spacing: 0.08em;
+    pointer-events: none;
+    transition: opacity 0.4s;
+}
+
+#eggToast[data-state="hidden"] {
+    opacity: 0;
+}
+
+/* Pulsowanie celownika w rytm bicia serca (cień, osobno od obrotu). */
+@keyframes reticle-heartbeat {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(162, 89, 255, 0);
+    }
+    40% {
+        box-shadow: 0 0 calc(10 * var(--u)) calc(2 * var(--u)) rgba(162, 89, 255, 0.45);
+    }
 }

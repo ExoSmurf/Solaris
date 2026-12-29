@@ -1,36 +1,50 @@
 import { useState } from 'react';
+import type { Render } from '../lib/renders.ts';
 import { useSolar } from '../hooks/useSolar.ts';
 import type { SolarScene } from '../scene/createSolarScene.ts';
-import { BottomNav } from './BottomNav.tsx';
-import { LowQualitySwitch } from './controls/LowQualitySwitch.tsx';
-import { NavButtons } from './controls/NavButtons.tsx';
-import { PlanetFocusSwitch } from './controls/PlanetFocusSwitch.tsx';
-import { EntryScreen } from './entry/EntryScreen.tsx';
-import { ErrorScreen } from './error/ErrorScreen.tsx';
+import { Commission } from './commission/Commission.tsx';
+import { openDialogWithHistory } from './dialog/dialogHistory.ts';
+import { EntryScreen } from './EntryScreen.tsx';
+import { ErrorScreen } from './ErrorScreen.tsx';
+import { Gallery } from './Gallery.tsx';
 import { InfoPanel } from './info/InfoPanel.tsx';
-import { ScanToast } from './toast/ScanToast.tsx';
+import { DepthScale } from './navigation/DepthScale.tsx';
+import { Dock } from './navigation/Dock.tsx';
+import { Footer } from './navigation/Footer.tsx';
+import { PlanetTag } from './navigation/PlanetTag.tsx';
+import { TopBar } from './navigation/TopBar.tsx';
+import { useNavigationKeys } from './navigation/useNavigationKeys.ts';
+import { ScanToast } from './ScanToast.tsx';
 
 export function App({ scene }: { scene: SolarScene }) {
     const { hasError } = useSolar(scene);
     const [isStarted, setIsStarted] = useState(false);
+    const [reference, setReference] = useState<Render | null>(null);
+    useNavigationKeys(scene, isStarted);
 
     function start() {
         setIsStarted(true);
         scene.enter();
     }
 
+    function commissionLike(render: Render) {
+        setReference(render);
+        openDialogWithHistory('commissionDialog');
+    }
+
     return (
         <>
             <EntryScreen scene={scene} isStarted={isStarted} onStart={start} />
-            <div id='main' className={isStarted ? 'slideIn' : ''}>
-                <p id='navi'>Navigations</p>
-                <NavButtons scene={scene} />
-                <LowQualitySwitch scene={scene} />
-                <PlanetFocusSwitch scene={scene} />
+            <TopBar />
+            <DepthScale scene={scene} />
+            <PlanetTag scene={scene} />
+            <InfoPanel scene={scene} onCommission={commissionLike} />
+            <Dock scene={scene} />
+            <Footer scene={scene} />
+            <div>
+                <Gallery onCommission={commissionLike} />
+                <Commission reference={reference} onRemoveReference={() => setReference(null)} />
             </div>
-            <p id='note'>NOTE: The build is still in beta, sorry for lag :sob:</p>
-            <InfoPanel scene={scene} />
-            <BottomNav scene={scene} />
             <ScanToast scene={scene} />
             {hasError && <ErrorScreen reason="load" />}
         </>

@@ -25,14 +25,14 @@
 
 #errorScreen h1 {
     margin: 0 0 12px;
-    font-size: 2rem;
+    font-size: 2.4rem;
     font-weight: normal;
     color: #a259ff;
 }
 
 #errorScreen p,
 #errorScreen li {
-    font-size: 1rem;
+    font-size: 1.2rem;
     line-height: 1.5;
     color: #d0d0d0;
 }
@@ -51,7 +51,7 @@
     background: #8332ed;
     color: #fff;
     font-family: inherit;
-    font-size: 1rem;
+    font-size: 1.2rem;
     cursor: pointer;
 }
 
@@ -59,5 +59,5 @@
     display: inline-block;
     margin-top: 12px;
     color: #a259ff;
-    font-size: 1rem;
+    font-size: 1.2rem;
 }

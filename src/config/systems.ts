@@ -244,3 +244,16 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
 };
 
 export const solarSystems: Record<SolarNo, SystemConfig> = { 1: systems.sun, 2: systems.blackhole };
+
+/**
+ * Księżyce nie mają przycisku na pasku ani własnego celu dla kamery.
+ */
+export function isMoon(body: BodyConfig) {
+    return body.showInBar === false;
+}
+
+/** Planety potrzebne do „ALL SYSTEMS SCANNED": bez księżyców i ciał centralnych (pierwsze w każdym układzie). */
+export const planetIds = Object.values(systems)
+    .flatMap((system) => system.bodies.slice(1))
+    .filter((body) => !isMoon(body))
+    .map((body) => body.id);

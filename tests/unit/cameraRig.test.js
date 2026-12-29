@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { createCameraRig, easeInOutCubic, jitterNoise, lockWobbleOffset, nextPlanetIndex } from '../../src/scene/camera/cameraRig.ts';
+import { createCameraRig, lockWobbleOffset, nextPlanetIndex } from '../../src/scene/camera/cameraRig.ts';
+import { easeInOutCubic, jitterNoise } from '../../src/scene/math.ts';
 import { camera as cameraConfig } from '../../src/config/settings.ts';
 
 const FLY = cameraConfig.fly.duration;
@@ -170,6 +171,12 @@ describe('nextPlanetIndex', () => {
     it('skips a run of several moons (pyrox blobs)', () => {
         const blackhole = [makeBody(0), makeBody(1), makeBody(2, 0, true), makeBody(3, 0, true), makeBody(4, 0, true), makeBody(5)];
         expect(nextPlanetIndex(blackhole, 1)).toBe(5);
+    });
+
+    it('goes back, skipping moons and the center', () => {
+        expect(nextPlanetIndex(sun, 4, -1)).toBe(2);
+        expect(nextPlanetIndex(sun, 1, -1)).toBe(5);
+        expect(nextPlanetIndex(sun, 0, -1)).toBe(5);
     });
 
     it('returns 0 when the system has only the center and moons', () => {

@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForIdle, waitForOverlayGone, waitForWarpDone, barButton } from './helpers.js';
+import { openApp, waitForIdle, waitForOverlayGone, waitForWarpDone, otherSystemButton, levelButton, worldButton, flyTo, goToLevel } from './helpers.js';
 
 const historyState = (page) => page.evaluate(() => history.state);
 
 async function openGalleryImage(page) {
-    await page.locator('#masterGallery').click();
+    await page.getByRole('button', { name: 'Gallery' }).click();
     await page.locator('#masterGalleryGrid img').first().click();
     await expect(page.locator('#galleryImageDialog')).toBeVisible();
 }
@@ -28,7 +28,8 @@ test.describe('loading failures', () => {
         await page.goto('/?test');
         await expect(page.locator('.entry-status')).toContainText('Loading Saturn');
         await expect(page.locator('#entryStart')).toBeDisabled();
-        await expect(page.locator('#navs')).toBeHidden();
+        await expect(page.locator('#entryScreen')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+        await expect(page.getByRole('navigation', { name: 'Worlds' })).toBeHidden();
         await page.locator('#entryScreen').getByText('Gallery').click();
         await expect(page.locator('#masterGalleryGrid img').first()).toBeVisible();
         await page.keyboard.press('Escape');
@@ -40,7 +41,13 @@ test.describe('loading failures', () => {
         await waitForIdle(page);
         expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('overview');
         await expect(page.locator('#entryScreen')).toBeHidden();
-        await expect(page.locator('#navs')).toBeVisible();
+        await expect(page.getByRole('navigation', { name: 'Worlds' })).toBeVisible();
+    });
+
+    test('the entry screen is visible in a narrow window', async ({ page }) => {
+        await page.setViewportSize({ width: 900, height: 700 });
+        await page.goto('/?test');
+        await expect(page.locator('#entryStart')).toBeVisible();
     });
 
     test('the WebGL error screen is visible in a narrow window', async ({ page }) => {
@@ -87,25 +94,11 @@ test.describe('dialogs', () => {
         expect(await historyState(page)).toBeNull();
     });
 
-    test('the avatar opens twice without requesting a missing file', async ({ page }) => {
-        const avatars = [];
-        page.on('request', (request) => {
-            if (request.url().includes('ExoRender')) avatars.push(request.url());
-        });
-        for (let i = 0; i < 2; i++) {
-            await page.locator('#contact').click();
-            await expect(page.locator('#avatar')).toHaveAttribute('src', /small2\.webp$/);
-            await page.keyboard.press('Escape');
-            await expect(page.locator('#contactDialog')).toBeHidden();
-        }
-        expect(avatars.filter((url) => url.includes('22.webp'))).toEqual([]);
-    });
-
     test('a slow high-res image does not replace the next one', async ({ page }) => {
         let release;
         const held = new Promise((resolve) => { release = resolve; });
-        const firstHighRes = await page.evaluate(async () => {
-            document.getElementById('masterGallery').click();
+        await page.getByRole('button', { name: 'Gallery' }).click();
+        const firstHighRes = await page.evaluate(() => {
             return document.querySelector('#masterGalleryGrid img').src.replace('.webp', '2.webp');
         });
         await page.route(firstHighRes, async (route) => {
@@ -130,10 +123,8 @@ test.describe('dialogs', () => {
 test('slide number survives closing the dialog and zoom keeps the image in place', async ({ page }) => {
     await openApp(page);
     await waitForOverlayGone(page);
-    await barButton(page, 'Venus').click();
-    await waitForIdle(page);
-    await page.locator('label[for="switch"]').click();
-    await waitForIdle(page);
+    await flyTo(page, 'Venus');
+    await goToLevel(page, 'Renders');
     await page.locator('#zdjecia .slides.wyswietlanie').click();
     await page.locator('#svgRight2').click();
     await expect(page.locator('#zdjecia .slides').nth(1)).toHaveClass(/wyswietlanie/);
@@ -159,27 +150,14 @@ test('slide number survives closing the dialog and zoom keeps the image in place
     await expect(page.locator('#zdjecia .slides').nth(2)).toHaveClass(/wyswietlanie/);
 });
 
-test('camera buttons are locked for the whole warp and unlocked after it', async ({ page }) => {
+test('navigation is locked and the dock hides for the whole warp', async ({ page }) => {
     await openApp(page);
     await waitForOverlayGone(page);
-    await page.locator('#nextSolar').click();
-    await expect(page.locator('#next')).toBeDisabled();
-    await expect(page.locator('#solar')).toBeDisabled();
-    await expect(page.locator('#switch')).toBeDisabled();
+    await otherSystemButton(page).click();
+    await expect(levelButton(page, 'System')).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.getByRole('navigation', { name: 'Worlds' })).toHaveCSS('opacity', '0', { timeout: 20_000 });
     await expect.poll(() => page.evaluate(() => window.__solar.system), { timeout: 60_000 }).toBe(2);
-    expect(await page.evaluate(() => !window.__solar.warping || document.getElementById('next').disabled)).toBe(true);
     await waitForWarpDone(page);
-    await expect(page.locator('#next')).toBeEnabled();
-    await expect(page.locator('#solar')).toBeEnabled();
-});
-
-test('contact and gallery buttons hide during the warp', async ({ page }) => {
-    await openApp(page);
-    await waitForOverlayGone(page);
-    await page.locator('#nextSolar').click();
-    for (const id of ['#contact', '#masterGallery', '.planetBarWrapper']) {
-        await expect(page.locator(id)).toHaveCSS('opacity', '0', { timeout: 20_000 });
-    }
-    await waitForWarpDone(page);
-    await expect(page.locator('#contact')).toHaveCSS('opacity', '1');
+    await expect(worldButton(page, 'Pyrox')).toHaveAttribute('aria-disabled', 'false');
+    await expect(page.getByRole('navigation', { name: 'Worlds' })).toHaveCSS('opacity', '1');
 });

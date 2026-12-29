@@ -57,3 +57,10 @@ export function PlanetCards({ scene }: { scene: SolarScene }) {
         </>
     );
 }
+
+export function PlanetDescription({ scene }: { scene: SolarScene }) {
+    const { bodyId } = useSolar(scene);
+
+    return <p className='inspekcja' id='informacje'>{bodyId && bodyInfo[bodyId].text}</p>;
+
+}

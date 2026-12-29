@@ -1,8 +1,8 @@
 import { hud } from '../config/settings.ts';
 
 /** Rozmiar projektu, do którego skaluje się cały interfejs (ten sam układ w każdej rozdzielczości). */
-export const DESIGN_WIDTH = 1666.67;
-export const DESIGN_HEIGHT = 937.5;
+const DESIGN_WIDTH = 1666.67;
+const DESIGN_HEIGHT = 937.5;
 
 /**
  * Współczynnik skali interfejsu: ile pikseli CSS ma jedna jednostka projektu.

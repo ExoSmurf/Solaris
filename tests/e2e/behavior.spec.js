@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForIdle, waitForWarpDone, barNames, barButton } from './helpers.js';
+import { openApp, waitForIdle, waitForWarpDone, worldNames, worldButton, otherSystemButton, levelButton, flyTo, goToLevel } from './helpers.js';
 
 const SUN_BAR = ['Sun', 'Venus', 'Earth', 'Saturn', 'Pluto'];
-const BLACKHOLE_BAR = ['BlackHole', 'Pyrox', 'Mirethul', 'Aerolith', 'Skarnis', 'Neptune'];
+const BLACKHOLE_BAR = ['Black hole', 'Pyrox', 'Mirethul', 'Aerolith', 'Skarnis', 'Neptune'];
 
 test.beforeEach(async ({ page }) => {
     await openApp(page);
@@ -10,17 +10,16 @@ test.beforeEach(async ({ page }) => {
 
 test('app loads into the sun system with the expected planet bar', async ({ page }) => {
     expect(await page.evaluate(() => window.__solar.system)).toBe(1);
-    expect(await barNames(page)).toEqual(SUN_BAR);
+    expect(await worldNames(page)).toEqual(SUN_BAR);
 });
 
-test('Solar View button is enabled after loading and Planet Focus is off', async ({ page }) => {
-    await expect(page.locator('#solar')).toBeEnabled();
-    await expect(page.locator('#switch')).not.toBeChecked();
+test('starts at the system level, with renders locked until a planet is chosen', async ({ page }) => {
+    await expect(levelButton(page, 'System')).toHaveAttribute('aria-current', 'step');
+    await expect(levelButton(page, 'Renders')).toBeDisabled();
 });
 
 test('clicking a planet in the bar selects it and fills the info panel', async ({ page }) => {
-    await barButton(page, 'Venus').click();
-    await waitForIdle(page);
+    await flyTo(page, 'Venus');
 
     expect(await page.evaluate(() => window.__solar.planet)).toBe(1);
     await expect(page.locator('#name')).toHaveText('Venus');
@@ -29,48 +28,44 @@ test('clicking a planet in the bar selects it and fills the info panel', async (
 });
 
 test('Earth info panel shows its data', async ({ page }) => {
-    await barButton(page, 'Earth').click();
-    await waitForIdle(page);
+    await flyTo(page, 'Earth');
 
     await expect(page.locator('#name')).toHaveText('Earth');
     await expect(page.locator('#id')).toHaveText('ER-23');
     await expect(page.locator('#informacjeOrbitalPeriod')).toContainText('365.25 days');
 });
 
-test('Next Solar System switches to the black hole bar and back', async ({ page }) => {
-    await page.locator('#nextSolar').click();
+test('the other system button switches to the black hole bar and back', async ({ page }) => {
+    await otherSystemButton(page).click();
     await expect.poll(() => page.evaluate(() => window.__solar.system), { timeout: 60_000 }).toBe(2);
-    await page.waitForFunction(() => document.querySelectorAll('.planetBar-btn').length > 0);
     await waitForIdle(page);
-    expect(await barNames(page)).toEqual(BLACKHOLE_BAR);
+    expect(await worldNames(page)).toEqual(BLACKHOLE_BAR);
 
     await waitForWarpDone(page);
     await waitForIdle(page);
-    await page.locator('#nextSolar').click();
+    await otherSystemButton(page).click();
     await expect.poll(() => page.evaluate(() => window.__solar.system), { timeout: 60_000 }).toBe(1);
-    await page.waitForFunction(() => document.querySelectorAll('.planetBar-btn').length > 0);
     await waitForIdle(page);
-    expect(await barNames(page)).toEqual(SUN_BAR);
+    expect(await worldNames(page)).toEqual(SUN_BAR);
 });
 
 test('planet bar is locked while the camera is moving', async ({ page }) => {
-    await barButton(page, 'Pluto').click();
-    expect(await page.locator('.planetBar-btn.disabled').count()).toBeGreaterThan(0);
+    await worldButton(page, 'Pluto').click();
+    await expect(worldButton(page, 'Venus')).toHaveAttribute('aria-disabled', 'true');
     await waitForIdle(page);
-    expect(await page.locator('.planetBar-btn.disabled').count()).toBe(0);
+    await expect(worldButton(page, 'Venus')).toHaveAttribute('aria-disabled', 'false');
 });
 
-test('Planet Focus switch zooms the camera in (fov drops below 45)', async ({ page }) => {
-    await barButton(page, 'Venus').click();
-    await waitForIdle(page);
-    await page.locator('label[for="switch"]').click();
+test('Renders level zooms the camera in (fov drops below 45)', async ({ page }) => {
+    await flyTo(page, 'Venus');
+    await levelButton(page, 'Renders').click();
     await expect.poll(() => page.evaluate(() => window.__solar.fov), { timeout: 30_000 }).toBeLessThan(45);
 });
 
-test('Next walks the planets in order and skips the moon', async ({ page }) => {
+test('the right arrow walks the planets in order and skips the moon', async ({ page }) => {
     const visited = [];
     for (let i = 0; i < 3; i++) {
-        await page.locator('#next').click();
+        await page.keyboard.press('ArrowRight');
         await waitForIdle(page);
         visited.push(await page.evaluate(() => window.__solar.planet));
     }
@@ -79,18 +74,15 @@ test('Next walks the planets in order and skips the moon', async ({ page }) => {
 });
 
 test('focus shows the info panel and unfocus hides it again', async ({ page }) => {
-    await barButton(page, 'Earth').click();
-    await waitForIdle(page);
+    await flyTo(page, 'Earth');
     await expect(page.locator('#inspekcja')).toBeHidden();
 
-    await page.locator('label[for="switch"]').click();
-    await waitForIdle(page);
+    await goToLevel(page, 'Renders');
     expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('focused');
     await expect(page.locator('#inspekcja')).toBeVisible();
-    await expect(page.locator('#switch')).toBeChecked();
+    await expect(levelButton(page, 'Renders')).toHaveAttribute('aria-current', 'step');
 
-    await page.locator('label[for="switch"]').click();
-    await waitForIdle(page);
+    await goToLevel(page, 'Planet');
     expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('follow');
     await expect(page.locator('#inspekcja')).toBeHidden();
     expect(await page.evaluate(() => window.__solar.fov)).toBeCloseTo(45);
@@ -104,10 +96,8 @@ test('camera status: searching -> locking in -> zooming -> fades out, nothing wh
         new MutationObserver(record).observe(element, { attributes: true, childList: true, characterData: true, subtree: true });
     });
 
-    await barButton(page, 'Earth').click();
-    await waitForIdle(page);
-    await page.locator('label[for="switch"]').click();
-    await waitForIdle(page);
+    await flyTo(page, 'Earth');
+    await goToLevel(page, 'Renders');
     await expect(page.locator('#cameraStatus')).toHaveAttribute('data-state', 'fading');
 
     const log = await page.evaluate(() => window.__statusLog);
@@ -121,7 +111,7 @@ test('camera status: searching -> locking in -> zooming -> fades out, nothing wh
     expect(zooming, JSON.stringify(log)).toBeGreaterThan(locking);
     expect(fading, JSON.stringify(log)).toBeGreaterThan(zooming);
 
-    await page.locator('label[for="switch"]').click();
+    await levelButton(page, 'Planet').click();
     await expect.poll(() => page.evaluate(() => window.__solar.cameraMode)).toBe('focusOut');
     await expect(page.locator('#cameraStatus')).toHaveAttribute('data-state', 'hidden');
     await waitForIdle(page);
@@ -129,8 +119,7 @@ test('camera status: searching -> locking in -> zooming -> fades out, nothing wh
 });
 
 test('lock brackets close in on the planet, lock, then fade while zooming', async ({ page }) => {
-    await barButton(page, 'Earth').click();
-    await waitForIdle(page);
+    await flyTo(page, 'Earth');
     await page.evaluate(() => {
         const element = document.getElementById('lockBrackets');
         const label = element.querySelector('.bracket-label');
@@ -141,11 +130,10 @@ test('lock brackets close in on the planet, lock, then fade while zooming', asyn
         new MutationObserver(() => window.__bracketLabels.push(label.textContent)).observe(label, { childList: true, characterData: true, subtree: true });
     });
 
-    await page.locator('label[for="switch"]').click();
-    await waitForIdle(page);
+    await goToLevel(page, 'Renders');
 
     const log = await page.evaluate(() => window.__bracketLog);
-    const states = log.map((entry) => entry.state).filter((state, i, all) => state !== all[i - 1]);
+    const states = log.map((entry) => entry.state).filter((state, i, all) => state !== 'selected' && state !== all[i - 1]);
     expect(states, JSON.stringify(states)).toEqual(['closing', 'locked', 'fading', 'hidden']);
 
     const closingSizes = log.filter((entry) => entry.state === 'closing' && entry.size !== null).map((entry) => entry.size);
@@ -163,14 +151,12 @@ test('lock brackets close in on the planet, lock, then fade while zooming', asyn
     await expect(page.locator('#cameraStatus')).not.toContainText('[');
 });
 
-test('Next while focused zooms out, flies to the next planet and zooms in on it', async ({ page }) => {
-    await barButton(page, 'Earth').click();
-    await waitForIdle(page);
-    await page.locator('label[for="switch"]').click();
-    await waitForIdle(page);
+test('the right arrow at the renders level zooms out, flies to the next planet and zooms in on it', async ({ page }) => {
+    await flyTo(page, 'Earth');
+    await goToLevel(page, 'Renders');
     expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('focused');
 
-    await page.locator('#next').click();
+    await page.keyboard.press('ArrowRight');
     await expect.poll(() => page.evaluate(() => window.__solar.cameraMode), { timeout: 90_000 }).toBe('focused');
     expect(await page.evaluate(() => window.__solar.planet)).toBe(4);
     await expect(page.locator('#name')).toHaveText('Saturn');
@@ -178,39 +164,62 @@ test('Next while focused zooms out, flies to the next planet and zooms in on it'
     expect(await page.evaluate(() => window.__solar.fov)).toBeCloseTo(10);
 });
 
-test('Solar View flies back to the orbit around the sun and locks Planet Focus', async ({ page }) => {
-    await barButton(page, 'Saturn').click();
-    await waitForIdle(page);
-    await page.locator('#solar').click();
-    await waitForIdle(page);
+test('System level flies back to the orbit around the sun and locks renders', async ({ page }) => {
+    await flyTo(page, 'Saturn');
+    await goToLevel(page, 'System');
     expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('overview');
     expect(await page.evaluate(() => window.__solar.planet)).toBe(0);
-    await expect(page.locator('#switch')).toBeDisabled();
+    await expect(levelButton(page, 'Renders')).toBeDisabled();
 });
 
 test('Gallery shows every image from all planets', async ({ page }) => {
-    await page.locator('#masterGallery').click();
+    await page.getByRole('button', { name: 'Gallery' }).click();
     await expect(page.locator('#masterGalleryDialog')).toBeVisible();
     await expect(page.locator('#masterGalleryGrid img')).toHaveCount(16);
 });
 
 test('Escape closes the gallery', async ({ page }) => {
-    await page.locator('#masterGallery').click();
+    await page.getByRole('button', { name: 'Gallery' }).click();
     await expect(page.locator('#masterGalleryDialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('#masterGalleryDialog')).not.toBeVisible();
 });
 
-test('Contact opens its dialog and Escape closes it', async ({ page }) => {
-    await page.locator('#contact').click();
-    await expect(page.locator('#contactDialog')).toBeVisible();
-    await expect(page.locator('#contactDialog #avatar')).toBeVisible();
+test('Commission goes through its steps and Escape closes it', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByRole('button', { name: 'Gallery' }).click();
+    await page.locator('#masterGalleryGrid img').nth(7).click();
+    await page.locator('#galleryImageDialog').getByRole('button', { name: 'I want one like this' }).click();
+    const dialog = page.locator('#commissionDialog');
+    await expect(dialog).toContainText('Earth, render 3 of 8');
+    await dialog.getByRole('button', { name: 'Copy and continue' }).click();
+    await expect(dialog).toContainText('Your brief is copied');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Reference: Earth, render 3 of 8\nPurpose/);
+    await dialog.getByRole('button', { name: 'Next' }).click();
+    await expect(dialog.getByRole('heading', { name: 'What happens next' })).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(page.locator('#contactDialog')).not.toBeVisible();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('#galleryImageDialog')).toBeVisible();
 });
 
-test('Low Quality toggle switches on and keeps the canvas', async ({ page }) => {
-    await page.locator('label[for="switch2"]').click();
-    await expect(page.locator('#switch2')).toBeChecked();
+test('graphics switch to low and keep the canvas', async ({ page }) => {
+    await page.getByRole('button', { name: 'Graphics: high' }).click();
+    await expect(page.getByRole('button', { name: 'Graphics: low' })).toBeVisible();
     await expect(page.locator('#container3D canvas')).toBeVisible();
+});
+
+test('Enter goes closer and Escape goes back one level at a time', async ({ page }) => {
+    await page.evaluate(() => document.activeElement.blur());
+    await flyTo(page, 'Venus');
+    await page.evaluate(() => document.activeElement.blur());
+    const mode = () => page.evaluate(() => window.__solar.cameraMode);
+    await page.keyboard.press('Enter');
+    await waitForIdle(page);
+    expect(await mode()).toBe('focused');
+    await page.keyboard.press('Escape');
+    await waitForIdle(page);
+    expect(await mode()).toBe('follow');
+    await page.keyboard.press('Escape');
+    await waitForIdle(page);
+    expect(await mode()).toBe('overview');
 });

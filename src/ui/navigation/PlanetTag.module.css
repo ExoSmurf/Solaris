@@ -1,0 +1,31 @@
+.tag {
+    position: fixed;
+    top: 50%;
+    left: calc(50% + var(--target-half, 6rem) + 3rem);
+    z-index: var(--z-hud);
+    translate: 0 -50%;
+    animation: appear var(--time-slow) var(--ease-out);
+}
+
+.tag h2,
+.tag p {
+    margin: 0;
+    font-weight: normal;
+}
+
+.tag h2 {
+    font-size: var(--font-xl);
+    line-height: 1;
+}
+
+.tag p {
+    margin: 0.6rem 0 1.4rem;
+    color: var(--text-muted);
+    font-size: var(--font-md);
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+    }
+}

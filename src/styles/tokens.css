@@ -1,0 +1,55 @@
+:root {
+    --u: calc(min(100vw, 177.7778vh) / 1666.67);
+
+    --panel-bg: rgba(18, 18, 24, 0.88);
+    --panel-solid: #121218;
+    --well: #0b0b10;
+    --panel-border: #404c5d;
+    --control-border: #6f7f96;
+
+    --text: #fff;
+    --text-soft: #d7d7df;
+    --text-muted: #a9a9b4;
+    --accent: #a259ff;
+    --accent-deep: #8332ed;
+    --accent-text: #c79bff;
+    --ok: #7dffa5;
+    --error: #ff5d5d;
+    --on-error: #160000;
+
+    --font-xs: max(12px, 1.6rem);
+    --font-sm: max(13px, 1.8rem);
+    --font-md: max(14px, 2.1rem);
+    --font-lg: 2.9rem;
+    --font-xl: 4rem;
+    --font-display: 11rem;
+
+    --space-1: 0.5rem;
+    --space-2: 1rem;
+    --space-3: 1.6rem;
+    --space-4: 2.4rem;
+    --space-5: 4rem;
+    --space-6: 6.4rem;
+
+    --radius-sm: 0.8rem;
+    --radius-md: 1rem;
+    --radius-lg: 1.6rem;
+    --radius-full: 100rem;
+
+    --shadow-panel: 0 0.2rem 0.8rem #000;
+    --shadow-dialog: 0 2.4rem 8rem rgba(0, 0, 0, 0.7);
+    --accent-glow: 0 0 1.2rem rgba(162, 89, 255, 0.55);
+
+    --time-fast: 0.125s;
+    --time-normal: 0.2s;
+    --time-slow: 0.5s;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+    --z-scene: -1;
+    --z-hud: 10;
+    --z-panel: 20;
+    --z-nav: 30;
+    --z-toast: 100;
+    --z-entry: 900;
+    --z-error: 1000;
+}

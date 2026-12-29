@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { bodyInfo } from '../../config/info.ts';
-import { paths } from '../../config/settings.ts';
 import { useHighResImage } from '../../hooks/useHighResImage.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
+import { rendersOf } from '../../lib/renders.ts';
+import type { Render } from '../../lib/renders.ts';
 import { resetZoomPan, setupZoomPan } from '../../lib/zoomPan.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
-import { CloseButton } from '../dialog/CloseButton.tsx';
+import { CloseButton } from '../dialog/Dialog.tsx';
 import { Dialog } from '../dialog/Dialog.tsx';
 import { openDialogWithHistory } from '../dialog/dialogHistory.ts';
 import { createSlideArrow } from './slideArrow.ts';
@@ -18,7 +18,12 @@ function ArrowButton({ id, onClick }: { id: string; onClick: () => void }) {
     );
 }
 
-function Photos({ images }: { images: string[] }) {
+interface PhotosProps {
+    renders: Render[];
+    onCommission: (render: Render) => void;
+}
+
+function Photos({ renders, onCommission }: PhotosProps) {
     const [index, setIndex] = useState(0);
     const [dialogImage, showDialogImage] = useHighResImage();
     const photo = useRef<HTMLImageElement>(null);
@@ -34,12 +39,12 @@ function Photos({ images }: { images: string[] }) {
     }, []);
 
     function showPhoto(number: number) {
-        if (images.length === 0) return;
+        if (renders.length === 0) return;
 
-        const next = (number + images.length) % images.length;
+        const next = (number + renders.length) % renders.length;
 
         setIndex(next);
-        showDialogImage(images[next]);
+        showDialogImage(renders[next].src);
         resetZoomPan(photo.current!);
 
         slideArrow.current!.show(next);
@@ -60,7 +65,7 @@ function Photos({ images }: { images: string[] }) {
             <div id="zdjecia">
                 <ArrowButton id="svgRight" onClick={() => showPhoto(index + 1)} />
                 <ArrowButton id="svgLeft" onClick={() => showPhoto(index - 1)} />
-                {images.map((src, i) => (
+                {renders.map(({ src }, i) => (
                     <div key={src} className={i === index ? 'slides wyswietlanie' : 'slides'} onClick={() => openPhoto(i)}>
                         <img className="zdjecia" src={src} alt="" loading="lazy" draggable={false} />
                     </div>
@@ -69,11 +74,12 @@ function Photos({ images }: { images: string[] }) {
             <Dialog id="dialogee" onClose={handleClose}>
                 <p id="zoomTip">*Try Zooming in with scroll!*</p>
                 <img id="dialogImg" ref={photo} src={dialogImage} alt="" draggable={false} />
+                <button className="btn btn-main viewer-commission" onClick={() => onCommission(renders[index])}>I want one like this</button>
                 <div className="row" id="row" ref={row}>
                     <div id="arrowSelect">
                         <img id="arrowSelectArrow" ref={arrow} src="textures/arrow.webp" alt="" draggable={false} />
                     </div>
-                    {images.map((src, i) => (
+                    {renders.map(({ src }, i) => (
                         <div key={src} className="column">
                             <img className="demo cursor" src={src} alt="" loading="lazy" draggable={false} onClick={() => showPhoto(i)} />
                         </div>
@@ -89,10 +95,9 @@ function Photos({ images }: { images: string[] }) {
     );
 }
 
-export function PlanetPhotos({ scene }: { scene: SolarScene }) {
+export function PlanetPhotos({ scene, onCommission }: { scene: SolarScene; onCommission: (render: Render) => void }) {
     const { bodyId } = useSolar(scene);
-    const names = (bodyId && bodyInfo[bodyId].images) || [];
-    const images = names.map((name) => `${paths.images}${name}.webp`);
+    const renders = bodyId ? rendersOf(bodyId) : [];
 
-    return <Photos key={bodyId} images={images} />;
+    return <Photos key={bodyId} renders={renders} onCommission={onCommission} />;
 }

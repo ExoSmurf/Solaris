@@ -54,7 +54,6 @@ export function createEngine(container: HTMLElement) {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
-        bloomPass.setSize(window.innerWidth / 2, window.innerHeight / 2);
         composer.setSize(window.innerWidth, window.innerHeight);
     };
     window.addEventListener('resize', resize);

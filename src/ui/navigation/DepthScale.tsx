@@ -1,0 +1,43 @@
+import { bodyInfo } from '../../config/info.ts';
+import { useSolar } from '../../hooks/useSolar.ts';
+import type { SolarScene } from '../../scene/createSolarScene.ts';
+import { levelOf, renderCount, visibleBodies } from './levels.ts';
+import styles from './DepthScale.module.css';
+
+export function DepthScale({ scene }: { scene: SolarScene }) {
+    const snapshot = useSolar(scene);
+    const { bodyId, isBusy, solarNo } = snapshot;
+    const current = levelOf(snapshot);
+    const hasPlanet = current !== 'system' && bodyId !== null;
+
+    function goToPlanet() {
+        if (current === 'renders') scene.setFocus(false);
+        if (current === 'system') scene.next();
+    }
+
+    const levels = [
+        { id: 'system', label: 'System', detail: `${visibleBodies(solarNo).length - 1} worlds`, go: () => scene.showOverview() },
+        { id: 'planet', label: 'Planet', detail: hasPlanet ? bodyInfo[bodyId].name : 'Pick a world', go: goToPlanet },
+        { id: 'renders', label: 'Renders', detail: hasPlanet ? renderCount(bodyId) : '', go: () => scene.setFocus(true) },
+    ];
+
+    return (
+        <nav className={styles.scale} aria-label="Zoom level">
+            <ol>
+                {levels.map(({ id, label, detail, go }) => (
+                    <li key={id}>
+                        <button
+                            aria-current={id === current ? 'step' : undefined}
+                            aria-disabled={isBusy}
+                            disabled={id === 'renders' && !hasPlanet}
+                            onClick={go}
+                        >
+                            {label}
+                            <span>{detail}</span>
+                        </button>
+                    </li>
+                ))}
+            </ol>
+        </nav>
+    );
+}

@@ -1,0 +1,90 @@
+.strip {
+    position: relative;
+    flex: none;
+    height: max(96px, 14.6rem);
+    margin: auto -5.2rem 0;
+    padding: 0;
+    border: 1px solid #2b323d;
+    border-width: 1px 0;
+    background: var(--well);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.strip:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -3px;
+}
+
+.review {
+    position: absolute;
+    inset: 0 5.2rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    animation: drift 7s both;
+}
+
+.strip:hover .review,
+.strip[aria-pressed='true'] .review {
+    animation-play-state: paused;
+}
+
+.author,
+.paused {
+    color: var(--text-muted);
+    font-size: var(--font-sm);
+}
+
+.paused {
+    position: absolute;
+    right: var(--space-3);
+    bottom: var(--space-1);
+}
+
+@keyframes drift {
+    from {
+        opacity: 0;
+        transform: translateX(-105%);
+        animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    14% {
+        opacity: 1;
+        transform: translateX(-1.6rem);
+        animation-timing-function: linear;
+    }
+
+    88% {
+        opacity: 1;
+        transform: translateX(1.6rem);
+        animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0);
+    }
+
+    to {
+        opacity: 0;
+        transform: translateX(105%);
+    }
+}
+
+@keyframes fade {
+    from,
+    to {
+        opacity: 0;
+    }
+
+    8%,
+    92% {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .review {
+        animation-name: fade;
+    }
+}

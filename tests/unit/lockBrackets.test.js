@@ -1,5 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { bracketFrame, createLockBrackets, easeOutCubic, formatCoordinates, formatDelta, lockBracketsState, movementSpeed, screenRadius, searchCoordinates, searchSpread, smoothValue } from '../../src/scene/hud/lockBrackets.ts';
+import { bracketFrame, easeOutCubic, screenRadius } from '../../src/scene/math.ts';
+import {
+    createLockBrackets,
+    formatCoordinates,
+    formatDelta,
+    lockBracketsState,
+    movementSpeed,
+    searchCoordinates,
+    searchSpread,
+    smoothValue,
+} from '../../src/scene/hud/lockBrackets.ts';
 import { hud } from '../../src/config/settings.ts';
 
 const config = hud.brackets;
@@ -105,8 +115,12 @@ describe('lockBracketsState', () => {
         expect(lockBracketsState('focusZoom', 0.5, PLANET, SEARCH).visibility).toBe('fading');
     });
 
+    it('frames the selected planet while the camera follows it', () => {
+        expect(lockBracketsState('follow', 0, PLANET, SEARCH)).toEqual({ visibility: 'selected', closing: 1 });
+    });
+
     it('is hidden in every other mode', () => {
-        for (const mode of ['overview', 'follow', 'focused', 'focusOut']) {
+        for (const mode of ['overview', 'focused', 'focusOut']) {
             expect(lockBracketsState(mode, 0.5, PLANET, SEARCH).visibility, mode).toBe('hidden');
         }
     });

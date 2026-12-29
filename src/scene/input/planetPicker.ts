@@ -1,16 +1,14 @@
 import * as THREE from 'three';
 import { hud as hudConfig } from '../../config/settings.ts';
-import { createTargetReticle, cursorAction, isClickGesture, pickOnScreen } from '../hud/targetReticle.ts';
-import type { CursorAction } from '../hud/targetReticle.ts';
+import { createHoverLabel, createTargetReticle, cursorAction, isClickGesture, pickOnScreen } from './targetReticle.ts';
+import type { CursorAction } from './targetReticle.ts';
 import { createScrambler } from '../../lib/scrambleText.ts';
-import { bracketFrame } from '../hud/lockBrackets.ts';
 import { scaledHud } from '../../lib/uiScale.ts';
-import { projectToScreen } from '../projection.ts';
+import { frameAround, projectToScreen } from '../math.ts';
 import { bodyInfo } from '../../config/info.ts';
 import type { CameraRig } from '../camera/cameraRig.ts';
 import type { CelestialBody } from '../world/body.ts';
 import type { Engine } from '../engine.ts';
-import { createHoverLabel } from './hoverLabel.ts';
 
 interface Deps {
     engine: Engine;
@@ -68,10 +66,8 @@ export function createPlanetPicker({ engine, cameraRig, getBodies, canInteract }
      * Ramka celownika wokół ciała na ekranie.
      */
     function hoverFrame(body: CelestialBody) {
-        const placement = screenPlacement(body);
-        if (!placement) return null;
-        const viewport = { width: window.innerWidth, height: window.innerHeight };
-        return bracketFrame(placement.center, placement.radius, viewport, 1, scaledHud().hover);
+        body.worldCenter(hoverPosition);
+        return frameAround(hoverPosition, body.radius, camera, 1, scaledHud().hover)?.frame ?? null;
     }
 
     /**

@@ -64,7 +64,6 @@ dialog.closing::backdrop {
 }
 
 #svgClose,
-#svgCloseContact,
 #svgCloseGallery,
 #svgRight2,
 #svgLeft2 {
@@ -79,7 +78,6 @@ dialog.closing::backdrop {
 }
 
 #svgClose:hover,
-#svgCloseContact:hover,
 #svgCloseGallery:hover,
 #svgRight2:hover,
 #svgLeft2:hover {
