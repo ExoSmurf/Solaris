@@ -43,7 +43,7 @@ npm run dev
 
 ## How it works
 
-<img src="docs/planets.webp" align="right" width="100" alt="">
+<img src="docs/planets.webp" align="right" width="130" alt="">
 
 - **Scene:** Three.js, with no React. Most planets are built from blocks in code, and shaders move the blocks, the stars and the black hole.
 - **Interface:** React and TypeScript. One object connects it with the scene: the interface reads the state from it and sends it commands.
