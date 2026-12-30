@@ -6,10 +6,11 @@ import { bakeBlocks, sketchLines } from '../../src/scene/city/bake.ts';
 import type { BakeLight } from '../../src/scene/city/bake.ts';
 import { createGrid } from '../../src/scene/city/blockGrid.ts';
 import { buildCity } from '../../src/scene/city/buildCity.ts';
-import { buildingHeight, measureGround, workPower } from '../../src/scene/city/builders.ts';
+import { buildingHeight, workPower } from '../../src/scene/city/builders.ts';
 import { planCity } from '../../src/scene/city/cityPlan.ts';
 import { planClientWorld, worldHeight } from '../../src/scene/city/clientWorld.ts';
 import { flightAt, glide } from '../../src/scene/city/flightPlan.ts';
+import { reachAt } from '../../src/scene/city/ground.ts';
 
 const light: BakeLight = { sun: [0, 1, 0], sunColor: { color: 0xffffff, power: 1 }, above: 0x222222, below: 0x111111, lamps: [] };
 const frames = Array.from({ length: Math.ceil(cityFlight.duration * 60) }, (_, i) => flightAt(i / 60));
@@ -59,8 +60,8 @@ describe('glide', () => {
 });
 
 describe('drones', () => {
-    const { grid, bare, order, light: worldLight } = planClientWorld();
-    const reachAt = measureGround(bakeBlocks(grid, worldLight, { bare, order }));
+    const { bare } = planClientWorld();
+    const { ground } = buildCity();
 
     it('stop working between the steps, so the beams never jump from the top to the bottom', () => {
         for (const part of [0, 1, 2]) expect(workPower(part)).toBe(0);
@@ -80,13 +81,13 @@ describe('drones', () => {
         for (let y = worldHeight.bottom; y <= worldHeight.top; y += 1) {
             for (let i = 0; i < 64; i += 1) {
                 const angle = (i / 64) * 2 * Math.PI;
-                const reach = reachAt(y, angle);
+                const reach = reachAt(ground, y, angle);
                 expect(reach).toBeLessThan(cityConfig.drones.radius - 1.5);
                 if (reach === 0) continue;
                 expect(bare.get(Math.round(Math.cos(angle) * (reach - 0.02)), y, Math.round(Math.sin(angle) * (reach - 0.02)))).toBe(1);
             }
         }
-        expect(reachAt(worldHeight.top, 0)).toBe(0);
+        expect(reachAt(ground, worldHeight.top, 0)).toBe(0);
     });
 });
 

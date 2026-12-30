@@ -25,6 +25,7 @@ export function scaledHud() {
             minSize: hud.hover.minSize * s,
             minHitRadius: hud.hover.minHitRadius * s,
             clickTolerance: hud.hover.clickTolerance * s,
+            tapTolerance: hud.hover.tapTolerance * s,
             hintOffset: hud.hover.hintOffset * s,
         },
     };

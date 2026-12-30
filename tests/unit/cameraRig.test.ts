@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
+import type { CameraMode, CameraRig } from '../../src/scene/camera/cameraRig.ts';
 import { createCameraRig, lockWobbleOffset, nextPlanetIndex } from '../../src/scene/camera/cameraRig.ts';
 import { easeInOutCubic, jitterNoise } from '../../src/scene/math.ts';
 import { camera as cameraConfig } from '../../src/config/settings.ts';
@@ -10,7 +11,7 @@ const { lockDuration: LOCK, holdDuration: HOLD, zoomDuration: ZOOM, outDuration:
 const FOCUS_IN = LOCK + HOLD + ZOOM;
 const HOME = new THREE.Vector3().copy(cameraConfig.position.start);
 
-function makeBody(x, z = 0, isMoon = false) {
+function makeBody(x: number, z = 0, isMoon = false): { mesh: THREE.Object3D; isMoon: boolean; radius?: number } {
     const mesh = new THREE.Object3D();
     mesh.position.set(x, 0, z);
     mesh.updateMatrixWorld(true);
@@ -31,14 +32,14 @@ function makeSunSystem() {
 function setup(bodies = makeSunSystem()) {
     const camera = new THREE.PerspectiveCamera(cameraConfig.fov.default, 1, 1, 1000);
     const controls = { target: new THREE.Vector3(), enabled: false, update: vi.fn() };
-    const changes = [];
+    const changes: CameraMode[] = [];
     const rig = createCameraRig({ camera, controls, config: cameraConfig, onChange: (e) => changes.push(e.mode) });
     rig.setBodies(bodies);
     changes.length = 0;
     return { rig, camera, controls, bodies, changes };
 }
 
-function run(rig, seconds, step = 1 / 60) {
+function run(rig: CameraRig, seconds: number, step = 1 / 60) {
     let t = 0;
     while (t < seconds - 1e-9) {
         const dt = Math.min(step, seconds - t);
@@ -47,7 +48,7 @@ function run(rig, seconds, step = 1 / 60) {
     }
 }
 
-function looksAt(camera, point) {
+function looksAt(camera: THREE.Camera, point: THREE.Vector3) {
     const direction = new THREE.Vector3();
     camera.getWorldDirection(direction);
     const expected = point.clone().sub(camera.position).normalize();
@@ -109,7 +110,7 @@ describe('lockWobbleOffset', () => {
     });
 
     it('dies down: the second half shakes less than the first', () => {
-        const peak = (from, to) => {
+        const peak = (from: number, to: number) => {
             let max = 0;
             for (let t = from; t <= to; t += 0.001) {
                 const { x, y } = lockWobbleOffset(t, total, wobble);
@@ -122,7 +123,7 @@ describe('lockWobbleOffset', () => {
 
     it('jumps in steps: inside one tick only the fade changes, the direction stays', () => {
         const tick = 1 / wobble.frequency;
-        const normalized = (t) => lockWobbleOffset(t, total, wobble).x / (wobble.amplitude * (1 - t / total));
+        const normalized = (t: number) => lockWobbleOffset(t, total, wobble).x / (wobble.amplitude * (1 - t / total));
         expect(tick * 2.1).toBeLessThan(total);
         expect(normalized(tick * 1.1)).toBeCloseTo(normalized(tick * 1.9), 9);
         expect(normalized(tick * 2.1)).not.toBeCloseTo(normalized(tick * 1.9), 3);
@@ -620,7 +621,7 @@ describe('entry', () => {
 describe('close view of a planet', () => {
     const { fill, shift } = cameraConfig.focus;
 
-    function zoomIn(radius) {
+    function zoomIn(radius: number) {
         const bodies = makeSunSystem();
         bodies[2].radius = radius;
         const all = setup(bodies);

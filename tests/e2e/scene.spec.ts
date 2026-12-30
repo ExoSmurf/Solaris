@@ -1,15 +1,16 @@
 import { test, expect } from '@playwright/test';
-import { openApp } from './helpers.js';
+import type { SolarScene } from '../../src/scene/createSolarScene.ts';
+import { openApp } from './helpers.ts';
 
 test('the scene can be created, disposed and created again', async ({ page }) => {
-    const errors = [];
+    const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await openApp(page);
     const result = await page.evaluate(async () => {
-        const { createSolarScene } = await import('/src/scene/createSolarScene.ts');
+        const { createSolarScene } = await import('/src/scene/createSolarScene.ts' as string) as typeof import('../../src/scene/createSolarScene.ts');
         const container = document.createElement('div');
         document.body.append(container);
-        const loaded = (scene) => new Promise((resolve) => {
+        const loaded = (scene: SolarScene) => new Promise<void>((resolve) => {
             const check = () => scene.getSnapshot().isLoaded && resolve();
             scene.subscribe(check);
             check();

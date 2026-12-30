@@ -92,6 +92,7 @@ function historyDepth(): number {
 
 /**
  * Opens a dialog over the others and saves it in the history, so the Back button closes it.
+ * After Back and Forward the current entry already belongs to a dialog of this depth, so it is used again.
  */
 export function openDialogWithHistory(dialogId: string) {
     const dialog = document.getElementById(dialogId) as HTMLDialogElement;
@@ -99,7 +100,8 @@ export function openDialogWithHistory(dialogId: string) {
     if (openDialogs.includes(dialog)) return;
     openDialogs.push(dialog);
     const address = dialogAddresses[dialogId];
-    history.pushState({ dialogDepth: openDialogs.length }, '', address ? `#${address}` : location.href);
+    const save = historyDepth() < openDialogs.length ? 'pushState' : 'replaceState';
+    history[save]({ dialogDepth: openDialogs.length }, '', address ? `#${address}` : location.href);
     for (const listener of listeners) listener();
 }
 

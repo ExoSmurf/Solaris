@@ -28,7 +28,7 @@ export function App({ scene }: { scene: SolarScene }) {
     const [step, setStep] = useState(0);
     const isCommissionOpen = useDialogOpen('commissionDialog');
     useNavigationKeys(scene, isStarted);
-    useAddress(scene, isStarted);
+    const visit = useAddress(scene, isStarted);
 
     useEffect(() => {
         scene.showCity(isStarted && isCommissionOpen ? step : null);
@@ -63,7 +63,7 @@ export function App({ scene }: { scene: SolarScene }) {
             <CityLabel step={step} />
             <Footer scene={scene} />
             <div>
-                <Gallery onCommission={commissionLike} onFlyTo={isStarted ? scene.flyTo : undefined} />
+                <Gallery onCommission={commissionLike} onFlyTo={isStarted ? visit : undefined} />
                 <Commission reference={reference} onRemoveReference={() => setReference(null)} isBeside={isStarted} onStepChange={setStep} />
             </div>
             <ScanToast scene={scene} />

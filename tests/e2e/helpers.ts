@@ -1,3 +1,5 @@
+import type { Locator, Page } from '@playwright/test';
+
 export const SEEDED_RANDOM = () => {
     let seed = 1;
     Math.random = () => {
@@ -8,7 +10,7 @@ export const SEEDED_RANDOM = () => {
     };
 };
 
-export async function openApp(page) {
+export async function openApp(page: Page) {
     await page.addInitScript(SEEDED_RANDOM);
     await page.goto('/?test');
     await page.waitForFunction(
@@ -18,7 +20,7 @@ export async function openApp(page) {
     await waitForIdle(page);
 }
 
-export async function waitForIdle(page) {
+export async function waitForIdle(page: Page) {
     await page.waitForFunction(
         () => window.__solar.transitionComplete,
         null,
@@ -26,38 +28,47 @@ export async function waitForIdle(page) {
     );
 }
 
-export async function waitForWarpDone(page) {
+export async function waitForWarpDone(page: Page) {
     await page.waitForFunction(() => window.__solar.warping === false, null, { timeout: 60_000 });
 }
 
-export async function waitForOverlayGone(page) {
-    await page.waitForFunction(() => getComputedStyle(document.getElementById('entryScreen')).visibility === 'hidden', null, { timeout: 60_000 });
+export async function waitForOverlayGone(page: Page) {
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('entryScreen')!).visibility === 'hidden', null, { timeout: 60_000 });
 }
 
-const dock = (page) => page.getByRole('navigation', { name: 'Worlds' });
+/**
+ * Place and size of an element that has to be on the page.
+ */
+export async function boxOf(locator: Locator) {
+    const box = await locator.boundingBox();
+    if (!box) throw new Error(`${locator} is not visible`);
+    return box;
+}
 
-export function worldNames(page) {
+const dock = (page: Page) => page.getByRole('navigation', { name: 'Worlds' });
+
+export function worldNames(page: Page) {
     return dock(page).locator('img + span').allTextContents();
 }
 
-export function worldButton(page, name) {
+export function worldButton(page: Page, name: string) {
     return dock(page).getByRole('button', { name: new RegExp(`^${name},`) });
 }
 
-export function otherSystemButton(page) {
+export function otherSystemButton(page: Page) {
     return dock(page).getByRole('button', { name: /system$/ }).last();
 }
 
-export function levelButton(page, name) {
+export function levelButton(page: Page, name: string) {
     return page.getByRole('navigation', { name: 'Zoom level' }).getByRole('button', { name: new RegExp(`^${name}`) });
 }
 
-export async function flyTo(page, name) {
+export async function flyTo(page: Page, name: string) {
     await worldButton(page, name).click();
     await waitForIdle(page);
 }
 
-export async function goToLevel(page, name) {
+export async function goToLevel(page: Page, name: string) {
     await levelButton(page, name).click();
     await waitForIdle(page);
 }

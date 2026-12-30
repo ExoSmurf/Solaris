@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import type { BracketsState } from '../../src/scene/hud/lockBrackets.ts';
 import { bracketFrame, easeOutCubic, screenRadius } from '../../src/scene/math.ts';
 import {
     createLockBrackets,
@@ -17,7 +18,7 @@ const viewport = { width: 1600, height: 900 };
 const center = { x: 800, y: 450 };
 
 function fakeElement() {
-    return { dataset: {}, style: {} };
+    return { dataset: {}, style: {} } as HTMLElement;
 }
 
 function fakeLabel() {
@@ -27,12 +28,12 @@ function fakeLabel() {
         get textContent() {
             return text;
         },
-        set textContent(value) {
+        set textContent(value: string) {
             text = value;
             label.writes++;
         },
     };
-    return label;
+    return label as unknown as HTMLElement & { writes: number };
 }
 
 describe('formatCoordinates', () => {
@@ -120,7 +121,7 @@ describe('lockBracketsState', () => {
     });
 
     it('is hidden in every other mode', () => {
-        for (const mode of ['overview', 'focused', 'focusOut']) {
+        for (const mode of ['overview', 'focused', 'focusOut'] as const) {
             expect(lockBracketsState(mode, 0.5, PLANET, SEARCH).visibility, mode).toBe('hidden');
         }
     });
@@ -252,14 +253,16 @@ describe('formatDelta', () => {
 
 describe('createLockBrackets', () => {
     function makeParts() {
-        return { coordinates: fakeLabel(), delta: fakeLabel(), progress: { style: {} } };
+        return { coordinates: fakeLabel(), delta: fakeLabel(), progress: fakeElement() };
     }
+
+    const state = (visibility: BracketsState['visibility']): BracketsState => ({ visibility, closing: 1 });
 
     const readout = (overrides = {}) => ({ coordinates: '[1.0, 2.0, 3.0]', delta: 'Δ 0.10 u/s', progress: 0.5, ...overrides });
 
     it('sets state, position and size on the element', () => {
         const element = fakeElement();
-        createLockBrackets(element, makeParts()).show({ visibility: 'closing' }, { x: 10, y: 20, size: 100 }, readout());
+        createLockBrackets(element, makeParts()).show(state('closing'), { x: 10, y: 20, size: 100 }, readout());
         expect(element.dataset.state).toBe('closing');
         expect(element.style.transform).toBe('translate(10.0px, 20.0px)');
         expect(element.style.width).toBe('100.0px');
@@ -268,16 +271,16 @@ describe('createLockBrackets', () => {
 
     it('hides when the planet is off screen (no frame)', () => {
         const element = fakeElement();
-        createLockBrackets(element, makeParts()).show({ visibility: 'locked' }, null, readout());
+        createLockBrackets(element, makeParts()).show(state('locked'), null, readout());
         expect(element.dataset.state).toBe('hidden');
     });
 
     it('does not touch the size when only the position changes', () => {
         const element = fakeElement();
         const brackets = createLockBrackets(element, makeParts());
-        brackets.show({ visibility: 'locked' }, { x: 10, y: 20, size: 100 }, readout());
+        brackets.show(state('locked'), { x: 10, y: 20, size: 100 }, readout());
         element.style.width = 'untouched';
-        brackets.show({ visibility: 'locked' }, { x: 11, y: 20, size: 100 }, readout());
+        brackets.show(state('locked'), { x: 11, y: 20, size: 100 }, readout());
         expect(element.style.width).toBe('untouched');
         expect(element.style.transform).toBe('translate(11.0px, 20.0px)');
     });
@@ -286,8 +289,8 @@ describe('createLockBrackets', () => {
         const element = fakeElement();
         const parts = makeParts();
         const brackets = createLockBrackets(element, parts);
-        brackets.show({ visibility: 'fading' }, { x: 10, y: 20, size: 100 }, readout());
-        brackets.show({ visibility: 'hidden' }, null, readout({ coordinates: '[9.0, 9.0, 9.0]', delta: 'Δ 9.00 u/s' }));
+        brackets.show(state('fading'), { x: 10, y: 20, size: 100 }, readout());
+        brackets.show(state('hidden'), null, readout({ coordinates: '[9.0, 9.0, 9.0]', delta: 'Δ 9.00 u/s' }));
         expect(element.style.transform).toBe('translate(10.0px, 20.0px)');
         expect(parts.coordinates.textContent).toBe('[1.0, 2.0, 3.0]');
         expect(parts.delta.textContent).toBe('Δ 0.10 u/s');
@@ -296,8 +299,8 @@ describe('createLockBrackets', () => {
     it('shows coordinates and speed and updates them live', () => {
         const parts = makeParts();
         const brackets = createLockBrackets(fakeElement(), parts);
-        brackets.show({ visibility: 'closing' }, { x: 10, y: 20, size: 100 }, readout());
-        brackets.show({ visibility: 'closing' }, { x: 10, y: 20, size: 90 }, readout({ coordinates: '[1.1, 2.0, 3.0]', delta: 'Δ 0.20 u/s' }));
+        brackets.show(state('closing'), { x: 10, y: 20, size: 100 }, readout());
+        brackets.show(state('closing'), { x: 10, y: 20, size: 90 }, readout({ coordinates: '[1.1, 2.0, 3.0]', delta: 'Δ 0.20 u/s' }));
         expect(parts.coordinates.textContent).toBe('[1.1, 2.0, 3.0]');
         expect(parts.delta.textContent).toBe('Δ 0.20 u/s');
     });
@@ -305,7 +308,7 @@ describe('createLockBrackets', () => {
     it('does not rewrite texts that did not change', () => {
         const parts = makeParts();
         const brackets = createLockBrackets(fakeElement(), parts);
-        for (let i = 0; i < 50; i++) brackets.show({ visibility: 'locked' }, { x: 10, y: 20, size: 100 }, readout());
+        for (let i = 0; i < 50; i++) brackets.show(state('locked'), { x: 10, y: 20, size: 100 }, readout());
         expect(parts.coordinates.writes).toBe(1);
         expect(parts.delta.writes).toBe(1);
     });
@@ -313,11 +316,11 @@ describe('createLockBrackets', () => {
     it('fills the progress bar and clamps it to 0..1', () => {
         const parts = makeParts();
         const brackets = createLockBrackets(fakeElement(), parts);
-        brackets.show({ visibility: 'closing' }, { x: 0, y: 0, size: 100 }, readout({ progress: 0.25 }));
+        brackets.show(state('closing'), { x: 0, y: 0, size: 100 }, readout({ progress: 0.25 }));
         expect(parts.progress.style.transform).toBe('scaleX(0.250)');
-        brackets.show({ visibility: 'locked' }, { x: 0, y: 0, size: 100 }, readout({ progress: 3 }));
+        brackets.show(state('locked'), { x: 0, y: 0, size: 100 }, readout({ progress: 3 }));
         expect(parts.progress.style.transform).toBe('scaleX(1.000)');
-        brackets.show({ visibility: 'closing' }, { x: 0, y: 0, size: 100 }, readout({ progress: -1 }));
+        brackets.show(state('closing'), { x: 0, y: 0, size: 100 }, readout({ progress: -1 }));
         expect(parts.progress.style.transform).toBe('scaleX(0.000)');
     });
 });

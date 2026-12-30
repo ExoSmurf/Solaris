@@ -8,6 +8,7 @@ import { clampView, visiblePart, WHOLE_IMAGE, zoomView } from '../../lib/zoomPan
 import type { View } from '../../lib/zoomPan.ts';
 import { Dialog } from '../dialog/Dialog.tsx';
 import { closeTopDialog } from '../dialog/dialogHistory.ts';
+import { isShortcut } from '../navigation/keyboard.ts';
 import styles from './RenderViewer.module.css';
 import { useTouchGestures } from './useTouchGestures.ts';
 
@@ -149,7 +150,7 @@ function ViewerContent({ renders, index, onIndex, onCommission, preloadsAll = tr
 
     function handleKey(event: KeyboardEvent) {
         const step = STEP_KEYS[event.key];
-        if (!step) return;
+        if (!step || isShortcut(event)) return;
         event.preventDefault();
         showNext(step);
     }

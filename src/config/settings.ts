@@ -88,6 +88,8 @@ export const hud = {
         minSize: 28,
         startScale: 1,
         clickTolerance: 6,
+        /** A finger moves more than a mouse during a tap. */
+        tapTolerance: 16,
         minHitRadius: 28,
         hitScale: 1.6,
         hintOffset: 18,

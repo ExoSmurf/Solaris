@@ -101,6 +101,16 @@ describe('PlanetPanel', () => {
         expect(onCommission).toHaveBeenCalledWith(earth[7]);
     });
 
+    it('leaves the shortcuts of the browser alone, also in the full size', () => {
+        render(<PlanetPanel scene={fakeScene({ targetIndex: 2, bodyId: 'earth', mode: 'focused' }).scene} onCommission={() => {}} />);
+        fireEvent.keyDown(document.body, { key: 'ArrowDown', altKey: true });
+        fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true });
+        expect(openDialogWithHistory).not.toHaveBeenCalled();
+        fireEvent.click(button('Full size'));
+        expect(fireEvent.keyDown(button('Next render'), { key: 'ArrowLeft', altKey: true })).toBe(true);
+        expect(document.getElementById('planetViewer')!.textContent).toContain(`1 / ${earth.length}`);
+    });
+
     it('opens the full size and keeps the render chosen there', () => {
         const { showRender } = renderPanel();
         fireEvent.click(button('Full size'));

@@ -6,18 +6,18 @@ const SUN_IDS = ['sun', 'venus', 'earth', 'moon', 'saturn', 'pluto'];
 const BLACKHOLE_IDS = ['blackhole', 'pyrox', 'mirethul', 'aerolith', 'skarnis', 'neptune'];
 const legacyBlackHole = legacy.planetyBlackHole.filter(({ planeta }) => !planeta.startsWith('pyroxBlob'));
 
-const LEGACY_PLANETA = {
+const LEGACY_PLANETA: Record<string, string> = {
     sun: 'sun', venus: 'Venus', earth: 'earth', moon: 'moon', saturn: 'saturn', pluto: 'pluto',
     blackhole: 'BlackHole', pyrox: 'pyrox', mirethul: 'mirethul', aerolith: 'aerolith',
     skarnis: 'skarnis', neptune: 'neptune',
 };
 
-const LEGACY_SCALE = { blackhole: 4, aerolith: 2, skarnis: 4 };
+const LEGACY_SCALE: Record<string, number> = { blackhole: 4, aerolith: 2, skarnis: 4 };
 /** Moved further away on purpose, so satellites of neighbouring planets never meet. */
-const MOVED = { saturn: { x: 17.2 }, pluto: { x: -24.6 }, aerolith: { x: 12.2 }, skarnis: { z: 18.3 }, neptune: { z: 23.3 } };
+const MOVED: Record<string, Partial<Record<'x' | 'y' | 'z', number>>> = { saturn: { x: 17.2 }, pluto: { x: -24.6 }, aerolith: { x: 12.2 }, skarnis: { z: 18.3 }, neptune: { z: 23.3 } };
 
-const axes = ['x', 'y', 'z'];
-const orNull = (v) => (v === undefined ? null : v);
+const axes = ['x', 'y', 'z'] as const;
+const orNull = (v?: number) => (v === undefined ? null : v);
 
 describe('migration: body counts and order', () => {
     it('sun system bodies match the legacy planetySun order', () => {
@@ -32,7 +32,7 @@ describe('migration: body counts and order', () => {
 });
 
 /** Model files were moved to one folder per planet; old path to new. */
-const MOVED_MODELS = {
+const MOVED_MODELS: Record<string, string> = {
     '/models/sun/sun.gltf': 'planets/sun/model.gltf',
     '/models/Venus/Venus.gltf': 'planets/venus/model.gltf',
     '/models/earth/earth.gltf': 'planets/earth/model.gltf',
@@ -51,7 +51,7 @@ describe('migration: system bodies match legacy blok / blokObj', () => {
     const pairs = [
         ['sun', legacy.planetySun, systems.sun.bodies, SUN_IDS],
         ['blackhole', legacyBlackHole, systems.blackhole.bodies, BLACKHOLE_IDS],
-    ];
+    ] as const;
 
     for (const [system, legacyList, bodies, ids] of pairs) {
         describe(system, () => {
@@ -78,9 +78,9 @@ describe('migration: system bodies match legacy blok / blokObj', () => {
                         expect(body.orbit).toBeUndefined();
                         return;
                     }
-                    expect(body.orbit.speed).toBe(leg.blokObj.rotation);
+                    expect(body.orbit?.speed).toBe(leg.blokObj.rotation);
                     for (const axis of axes) {
-                        expect(orNull(body.orbit.position?.[axis]), `orbit.position.${axis}`).toBe(leg.blokObj[axis] ?? null);
+                        expect(orNull(body.orbit?.position?.[axis]), `orbit.position.${axis}`).toBe(leg.blokObj[axis] ?? null);
                     }
                 });
 
@@ -93,6 +93,6 @@ describe('migration: system bodies match legacy blok / blokObj', () => {
     }
 
     it('parent links match the legacy scene graph (moon on earth)', () => {
-        expect(systems.sun.bodies.find((b) => b.id === 'moon').parent).toBe('earth');
+        expect(systems.sun.bodies.find((b) => b.id === 'moon')?.parent).toBe('earth');
     });
 });

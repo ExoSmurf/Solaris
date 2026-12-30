@@ -1,18 +1,20 @@
 import { useEffect } from 'react';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
+import { isShortcut } from './keyboard.ts';
 import { levelOf } from './levels.ts';
 
 /**
  * Keyboard flight: arrows change the world, Enter goes one level deeper, Escape one level up.
  * At the stars Escape goes back to the system, and the arrows belong to the reviews.
- * Does nothing before the start, in dialogs and when Enter belongs to a focused control.
+ * Does nothing before the start, in dialogs, for shortcuts of the browser and when Enter belongs to a focused control.
  */
 export function useNavigationKeys(scene: SolarScene, isStarted: boolean) {
     useEffect(() => {
         if (!isStarted) return;
 
-        function handleKey({ key, target }: KeyboardEvent) {
-            if (document.querySelector('dialog[open]')) return;
+        function handleKey(event: KeyboardEvent) {
+            const { key, target } = event;
+            if (isShortcut(event) || document.querySelector('dialog[open]')) return;
             const level = levelOf(scene.getSnapshot());
 
             if (level !== 'stars') {

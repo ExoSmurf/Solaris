@@ -1,5 +1,6 @@
 import { useSolar } from '../../hooks/useSolar.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
+import { releaseFocus } from './keyboard.ts';
 import { keyHints } from './levels.ts';
 import styles from './Footer.module.css';
 
@@ -8,7 +9,7 @@ export function Footer({ scene }: { scene: SolarScene }) {
     const { lowQuality } = snapshot;
 
     return (
-        <footer className={styles.footer}>
+        <footer className={styles.footer} onClick={releaseFocus}>
             <p>Not an official Minecraft product.</p>
             <p className={styles.keys}>
                 {keyHints(snapshot).map(({ keys, action }) => (

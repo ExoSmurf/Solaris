@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import type { CameraMode } from '../../src/scene/camera/cameraRig.ts';
 import { cameraStatus, createCameraStatus } from '../../src/scene/hud/cameraStatus.ts';
 
 const PLANET = 2;
@@ -12,12 +13,12 @@ function fakeElement() {
         get textContent() {
             return text;
         },
-        set textContent(value) {
+        set textContent(value: string) {
             text = value;
             element.writes++;
         },
     };
-    return element;
+    return element as unknown as HTMLElement & { writes: number };
 }
 
 describe('cameraStatus', () => {
@@ -30,7 +31,7 @@ describe('cameraStatus', () => {
     });
 
     it('lock and hold phases show "locking in..." without coordinates', () => {
-        for (const mode of ['focusLock', 'focusHold']) {
+        for (const mode of ['focusLock', 'focusHold'] as const) {
             expect(cameraStatus(mode, PLANET)).toEqual({ text: 'locking in...', visibility: 'visible' });
         }
     });
@@ -44,13 +45,13 @@ describe('cameraStatus', () => {
     });
 
     it('zooming out, following and orbiting show nothing', () => {
-        for (const mode of ['focusOut', 'follow', 'overview']) {
+        for (const mode of ['focusOut', 'follow', 'overview'] as const) {
             expect(cameraStatus(mode, PLANET).visibility, mode).toBe('hidden');
         }
     });
 
     it('an unknown mode shows nothing', () => {
-        expect(cameraStatus('somethingElse', PLANET).visibility).toBe('hidden');
+        expect(cameraStatus('somethingElse' as CameraMode, PLANET).visibility).toBe('hidden');
     });
 });
 

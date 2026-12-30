@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { StrictMode } from 'react';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hasOpenDialog, openDialogWithHistory } from '../../src/ui/dialog/dialogHistory.ts';
 import { placeOf, readAddress } from '../../src/ui/navigation/address.ts';
@@ -10,8 +10,8 @@ import { fakeScene } from './fakeScene.ts';
 vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({ openDialogWithHistory: vi.fn(), hasOpenDialog: vi.fn(() => false) }));
 
 function Page({ scene, isStarted }: { scene: ReturnType<typeof fakeScene>['scene']; isStarted: boolean }) {
-    useAddress(scene, isStarted);
-    return null;
+    const visit = useAddress(scene, isStarted);
+    return <><button onClick={() => visit('earth')}>Fly there</button><button>Other</button></>;
 }
 
 function open(hash: string, isStarted = true) {
@@ -100,6 +100,32 @@ describe('useAddress', () => {
         expect(flyTo).not.toHaveBeenCalled();
         change({ isBusy: false, mode: 'follow' });
         expect(flyTo).toHaveBeenCalledWith('venus');
+    });
+
+    it('a planet chosen while the camera is busy waits for its turn', () => {
+        const { flyTo, change } = open('');
+        change({ isBusy: true, isAway: true });
+        fireEvent.click(screen.getByText('Fly there'));
+        expect(flyTo).not.toHaveBeenCalled();
+        change({ isBusy: false, isAway: false });
+        expect(flyTo.mock.calls).toEqual([['earth']]);
+    });
+
+    it.each([
+        ['another button', () => fireEvent.click(screen.getByText('Other'))],
+        ['an arrow', () => fireEvent.keyDown(document.body, { key: 'ArrowRight' })],
+        ['Escape', () => fireEvent.keyDown(document.body, { key: 'Escape' })],
+        ['a link to a dialog', () => {
+            history.replaceState(null, '', '/#commission');
+            window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: 'http://localhost/' }));
+        }],
+    ])('the waiting planet is forgotten after %s', (_, choose) => {
+        const { flyTo, change } = open('');
+        change({ isBusy: true });
+        fireEvent.click(screen.getByText('Fly there'));
+        choose();
+        change({ isBusy: false });
+        expect(flyTo).not.toHaveBeenCalled();
     });
 
     it('coming back from a dialog keeps the camera where it is', () => {

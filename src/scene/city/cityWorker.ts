@@ -5,5 +5,5 @@ const blocks = buildCity();
 const buffersOf = ({ attributes, index }: BakedBlocks) => [index.buffer, ...Object.values(attributes).map(({ array }) => array.buffer)];
 
 self.postMessage(blocks, {
-    transfer: [...buffersOf(blocks.city), ...buffersOf(blocks.carrier), ...buffersOf(blocks.world), blocks.sketch.buffer] as ArrayBuffer[],
+    transfer: [...buffersOf(blocks.city), ...buffersOf(blocks.carrier), ...buffersOf(blocks.world), blocks.sketch.buffer, blocks.ground.buffer] as ArrayBuffer[],
 });

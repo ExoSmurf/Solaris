@@ -5,7 +5,7 @@ import { separateSurfaces } from '../../src/scene/world/solarSystem.ts';
 import { loadSolarSystem } from '../../src/scene/world/solarSystem.ts';
 import { systems } from '../../src/config/systems.ts';
 
-vi.stubGlobal('requestAnimationFrame', (callback) => setTimeout(callback));
+vi.stubGlobal('requestAnimationFrame', (callback: () => void) => setTimeout(callback));
 
 const makeMesh = () => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ map: new THREE.Texture() }));
 const makeGroup = () => {
@@ -38,29 +38,29 @@ describe('CelestialBody: movement', () => {
 
     it('pivot with no offset resets every axis to 0 on update', () => {
         const body = new CelestialBody({ id: 'a', spin: 0, orbit: { speed: 0 } }, makeMesh());
-        body.pivot.position.set(5, 5, 5);
+        body.pivot!.position.set(5, 5, 5);
         body.update();
-        expect(body.pivot.position.toArray()).toEqual([0, 0, 0]);
+        expect(body.pivot!.position.toArray()).toEqual([0, 0, 0]);
     });
 
     it('pivot offset overrides only the given axes and zeroes the rest', () => {
         const body = new CelestialBody({ id: 'a', spin: 0, orbit: { speed: 0, position: { x: 2 } } }, makeMesh());
-        body.pivot.position.set(1, 1, 1);
+        body.pivot!.position.set(1, 1, 1);
         body.update();
-        expect(body.pivot.position.toArray()).toEqual([2, 0, 0]);
+        expect(body.pivot!.position.toArray()).toEqual([2, 0, 0]);
     });
 
     it('orbit speed accumulates on the pivot, not on the mesh', () => {
         const body = new CelestialBody({ id: 'a', spin: 0, orbit: { speed: 0.1 } }, makeMesh());
         for (let i = 0; i < 5; i++) body.update();
-        expect(body.pivot.rotation.y).toBeCloseTo(0.5);
+        expect(body.pivot!.rotation.y).toBeCloseTo(0.5);
         expect(body.mesh.rotation.y).toBe(0);
     });
 
     it('negative orbit speed rotates backwards', () => {
         const body = new CelestialBody({ id: 'a', spin: 0, orbit: { speed: -0.2 } }, makeMesh());
         body.update();
-        expect(body.pivot.rotation.y).toBeCloseTo(-0.2);
+        expect(body.pivot!.rotation.y).toBeCloseTo(-0.2);
     });
 
     it('body without orbit has no pivot and its object is the mesh', () => {
@@ -81,7 +81,7 @@ describe('CelestialBody: movement', () => {
         const body = new CelestialBody({ id: 'a', spin: 0.01, orbit: { speed: 0.01 } }, makeMesh());
         for (let i = 0; i < 100000; i++) body.update();
         expect(Number.isFinite(body.mesh.rotation.y)).toBe(true);
-        expect(Number.isFinite(body.pivot.rotation.y)).toBe(true);
+        expect(Number.isFinite(body.pivot!.rotation.y)).toBe(true);
     });
 });
 
@@ -124,7 +124,7 @@ describe('CelestialBody: radius', () => {
     it('the earth radius does not include the moon hanging under it', async () => {
         const fakeLoad = vi.fn(async () => makeGroup());
         const system = await loadSolarSystem(systems.sun, { scene: new THREE.Scene(), load: fakeLoad });
-        expect(system.byId.get('earth').radius).toBeCloseTo(Math.sqrt(3) / 2);
+        expect(system.byId.get('earth')!.radius).toBeCloseTo(Math.sqrt(3) / 2);
     });
 });
 
@@ -133,7 +133,7 @@ describe('CelestialBody: dispose', () => {
         const mesh = makeMesh();
         const geoSpy = vi.spyOn(mesh.geometry, 'dispose');
         const matSpy = vi.spyOn(mesh.material, 'dispose');
-        const mapSpy = vi.spyOn(mesh.material.map, 'dispose');
+        const mapSpy = vi.spyOn(mesh.material.map!, 'dispose');
         new CelestialBody({ id: 'a', spin: 0 }, mesh).dispose();
         expect(geoSpy).toHaveBeenCalledTimes(1);
         expect(matSpy).toHaveBeenCalledTimes(1);
@@ -149,7 +149,7 @@ describe('CelestialBody: dispose', () => {
 describe('separateSurfaces', () => {
     it('gives every mesh its own depth offset and keeps the shared texture', () => {
         const group = makeGroup();
-        const [first] = group.children;
+        const first = group.children[0] as ReturnType<typeof makeMesh>;
         const second = new THREE.Mesh(new THREE.BoxGeometry(), first.material);
         second.material.side = THREE.DoubleSide;
         group.add(second);
@@ -183,25 +183,25 @@ describe('loadSolarSystem', () => {
     });
 
     it('loads each model path from config', async () => {
-        const load = vi.fn(async () => makeGroup());
+        const load = vi.fn<(url: string) => Promise<THREE.Group>>(async () => makeGroup());
         await loadSolarSystem(systems.blackhole, { scene: new THREE.Scene(), load });
         expect(load.mock.calls.map((c) => c[0])).toEqual([...systems.blackhole.bodies.flatMap((b) => b.model ?? []), 'planets/pyrox/rock.gltf']);
     });
 
     it('bodies without a parent are attached to the system root', async () => {
         const system = await loadSolarSystem(systems.sun, { scene: new THREE.Scene(), load: fakeLoad });
-        expect(system.byId.get('venus').object.parent).toBe(system.root);
-        expect(system.byId.get('earth').object.parent).toBe(system.root);
+        expect(system.byId.get('venus')!.object.parent).toBe(system.root);
+        expect(system.byId.get('earth')!.object.parent).toBe(system.root);
     });
 
     it('moon hangs under the earth mesh, not under the root', async () => {
         const system = await loadSolarSystem(systems.sun, { scene: new THREE.Scene(), load: fakeLoad });
-        expect(system.byId.get('moon').object.parent).toBe(system.byId.get('earth').mesh);
+        expect(system.byId.get('moon')!.object.parent).toBe(system.byId.get('earth')!.mesh);
     });
 
     it('rocks around pyrox circle with it, but do not spin with it', async () => {
         const system = await loadSolarSystem(systems.blackhole, { scene: new THREE.Scene(), load: fakeLoad });
-        const pyrox = system.byId.get('pyrox');
+        const pyrox = system.byId.get('pyrox')!;
         const rocks = pyrox.companions[0];
         system.update(100);
         system.root.updateMatrixWorld(true);
@@ -234,7 +234,7 @@ describe('loadSolarSystem', () => {
     });
 
     it('a failing model load rejects instead of building a half system', async () => {
-        const load = vi.fn(async (url) => {
+        const load = vi.fn(async (url: string) => {
             if (url.includes('neptune')) throw new Error('404');
             return makeGroup();
         });
@@ -249,16 +249,16 @@ describe('loadSolarSystem', () => {
         a.update(6);
         for (let i = 0; i < 6; i++) b.update(1);
         for (const id of ['venus', 'earth', 'saturn', 'pluto']) {
-            expect(a.byId.get(id).pivot.rotation.y, id).toBeCloseTo(b.byId.get(id).pivot.rotation.y, 12);
-            expect(a.byId.get(id).mesh.rotation.y, id).toBeCloseTo(b.byId.get(id).mesh.rotation.y, 12);
+            expect(a.byId.get(id)!.pivot!.rotation.y, id).toBeCloseTo(b.byId.get(id)!.pivot!.rotation.y, 12);
+            expect(a.byId.get(id)!.mesh.rotation.y, id).toBeCloseTo(b.byId.get(id)!.mesh.rotation.y, 12);
         }
     });
 
     it('update applies wobble to earth and its moon follower', async () => {
         const system = await loadSolarSystem(systems.sun, { scene: new THREE.Scene(), load: fakeLoad });
         system.update(1);
-        expect(system.byId.get('earth').mesh.rotation.x).toBeCloseTo(0.002);
-        expect(system.byId.get('moon').mesh.rotation.y).toBeCloseTo(0.02 + 0.01);
+        expect(system.byId.get('earth')!.mesh.rotation.x).toBeCloseTo(0.002);
+        expect(system.byId.get('moon')!.mesh.rotation.y).toBeCloseTo(0.02 + 0.01);
     });
 
     it('update(0) changes no rotation', async () => {
@@ -266,15 +266,15 @@ describe('loadSolarSystem', () => {
         system.update(0);
         for (const body of system.bodies) {
             expect(body.mesh.rotation.toArray().slice(0, 3), body.id).toEqual([0, 0, 0]);
-            if (body.pivot) expect(body.pivot.rotation.y, body.id).toBe(0);
+            if (body.pivot) expect(body.pivot!.rotation.y, body.id).toBe(0);
         }
     });
 
     it('update moves every body once', async () => {
         const system = await loadSolarSystem(systems.sun, { scene: new THREE.Scene(), load: fakeLoad });
         system.update();
-        expect(system.byId.get('venus').mesh.position.x).toBe(3);
-        expect(system.byId.get('venus').pivot.rotation.y).toBeCloseTo(0.00035);
+        expect(system.byId.get('venus')!.mesh.position.x).toBe(3);
+        expect(system.byId.get('venus')!.pivot!.rotation.y).toBeCloseTo(0.00035);
     });
 });
 

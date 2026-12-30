@@ -7,6 +7,10 @@
   Instead of scrolling through a list of projects, you fly between planets.
 </p>
 
+<p align="center">
+  <a href="https://exo-terrain.xyz/"><b>exo-terrain.xyz</b></a>
+</p>
+
 ## Every planet is a world
 
 <img src="docs/earth.webp" width="100%" alt="Recording: Earth made of blocks next to a panel with its renders. After every click on a render the planet turns to its place, and a line joins the two.">
@@ -43,7 +47,7 @@ npm run dev
 
 ## How it works
 
-<img src="docs/planets.webp" align="right" width="130" alt="">
+<img src="docs/planets.webp" align="right" width="150" alt="">
 
 - **Scene:** Three.js, with no React. Most planets are built from blocks in code, and shaders move the blocks, the stars and the black hole.
 - **Interface:** React and TypeScript. One object connects it with the scene: the interface reads the state from it and sends it commands.

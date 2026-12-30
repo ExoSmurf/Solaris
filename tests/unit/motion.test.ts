@@ -5,8 +5,8 @@ import { CelestialBody } from '../../src/scene/world/body.ts';
 import { systems } from '../../src/config/systems.ts';
 
 const makeMesh = () => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
-const sunBody = (id) => systems.sun.bodies.find((b) => b.id === id);
-const bhBody = (id) => systems.blackhole.bodies.find((b) => b.id === id);
+const sunBody = (id: string) => systems.sun.bodies.find((b) => b.id === id)!;
+const bhBody = (id: string) => systems.blackhole.bodies.find((b) => b.id === id)!;
 
 describe('framesBetween', () => {
     it('one 60 FPS frame is about 1 frame', () => {
@@ -41,7 +41,7 @@ describe('advance: spin and orbit scale with frames', () => {
         advance(a, 6);
         for (let i = 0; i < 6; i++) advance(b, 1);
         expect(a.mesh.rotation.y).toBeCloseTo(b.mesh.rotation.y, 12);
-        expect(a.pivot.rotation.y).toBeCloseTo(b.pivot.rotation.y, 12);
+        expect(a.pivot!.rotation.y).toBeCloseTo(b.pivot!.rotation.y, 12);
     });
 
     it('a fractional frame moves proportionally', () => {
@@ -54,7 +54,7 @@ describe('advance: spin and orbit scale with frames', () => {
         const body = new CelestialBody({ id: 'x', spin: 0.1, orbit: { speed: 0.1 } }, makeMesh());
         advance(body, 0);
         expect(body.mesh.rotation.y).toBe(0);
-        expect(body.pivot.rotation.y).toBe(0);
+        expect(body.pivot!.rotation.y).toBe(0);
     });
 
     it('a body with no orbit has no pivot movement', () => {

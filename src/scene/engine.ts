@@ -8,13 +8,15 @@ import { camera as cameraConfig, render as renderConfig } from '../config/settin
 
 export type Engine = ReturnType<typeof createEngine>;
 
+const pixelRatio = () => Math.min(window.devicePixelRatio, renderConfig.maxPixelRatio);
+
 /**
  * Creates the renderer, scene, camera, orbit controls and the chain of effects (bloom).
  */
 export function createEngine(container: HTMLElement) {
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.debug.checkShaderErrors = import.meta.env.DEV;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, renderConfig.maxPixelRatio));
+    renderer.setPixelRatio(pixelRatio());
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.LinearToneMapping;
     renderer.toneMappingExposure = renderConfig.exposure;
@@ -50,13 +52,23 @@ export function createEngine(container: HTMLElement) {
     composer.addPass(bloomPass);
     composer.addPass(new OutputPass());
 
+    let density: MediaQueryList | undefined;
+    const watchDensity = () => {
+        density?.removeEventListener('change', resize);
+        density = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+        density.addEventListener('change', resize);
+    };
     const resize = () => {
+        watchDensity();
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
+        renderer.setPixelRatio(pixelRatio());
         renderer.setSize(window.innerWidth, window.innerHeight);
+        composer.setPixelRatio(pixelRatio());
         composer.setSize(window.innerWidth, window.innerHeight);
     };
     window.addEventListener('resize', resize);
+    watchDensity();
 
     return {
         renderer,
@@ -77,6 +89,7 @@ export function createEngine(container: HTMLElement) {
         /** Releases the renderer, the WebGL context and the window listener. */
         dispose() {
             window.removeEventListener('resize', resize);
+            density?.removeEventListener('change', resize);
             orbit.dispose();
             bloomPass.dispose();
             composer.dispose();

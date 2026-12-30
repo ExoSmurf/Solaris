@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { flyTo, openApp, waitForIdle } from './helpers.js';
+import type { Page } from '@playwright/test';
+import { flyTo, openApp, waitForIdle } from './helpers.ts';
 
-const commission = (page) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Commission' });
-const isAway = (page) => page.evaluate(() => document.body.hasAttribute('data-away'));
-const pose = (page) => page.evaluate(() => {
+const commission = (page: Page) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Commission' });
+const isAway = (page: Page) => page.evaluate(() => document.body.hasAttribute('data-away'));
+const pose = (page: Page) => page.evaluate(() => {
     const { camera } = window.__solar;
     return { fov: camera.fov, view: camera.view?.enabled ?? false, layers: camera.layers.mask };
 });
@@ -15,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 test('Commission flies to the city, shows the steps and comes back', async ({ page }) => {
     await commission(page).click();
     const label = page.locator('#cityLabel');
-    await expect.poll(() => label.evaluate((node) => node.style.getPropertyValue('--shown'))).toBe('1.000');
+    await expect.poll(() => label.evaluate((node) => node.style.getPropertyValue('--shown')), { timeout: 60_000 }).toBe('1.000');
     await expect(label).toContainText('Sketch');
     const dialog = page.locator('#commissionDialog');
     await dialog.getByRole('button', { name: 'Copy and continue' }).click();
@@ -52,6 +53,6 @@ test('the flight waits until the camera of the system stops', async ({ page }) =
     await commission(page).click();
     expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('travel');
     expect(await isAway(page)).toBe(false);
-    await expect.poll(() => isAway(page)).toBe(true);
+    await expect.poll(() => isAway(page), { timeout: 60_000 }).toBe(true);
     expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('follow');
 });

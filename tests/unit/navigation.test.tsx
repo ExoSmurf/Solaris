@@ -229,6 +229,39 @@ describe('useNavigationKeys', () => {
     });
 });
 
+describe('shortcuts of the browser', () => {
+    it.each(['altKey', 'ctrlKey', 'metaKey'])('%s with an arrow or Enter does nothing', (modifier) => {
+        const { scene, next, previous, setFocus, showStars } = fakeScene({ ...earth, mode: 'follow' });
+        function Keys() {
+            useNavigationKeys(scene, true);
+            return null;
+        }
+        render(<Keys />);
+        for (const key of ['ArrowLeft', 'ArrowRight', 'Enter']) fireEvent.keyDown(document.body, { key, [modifier]: true });
+        cleanup();
+        const stars = fakeScene({ mode: 'stars' });
+        render(<ReviewSky scene={stars.scene} />);
+        const review = document.querySelector('blockquote')!.textContent;
+        fireEvent.keyDown(document.body, { key: 'ArrowRight', [modifier]: true });
+        expect(document.querySelector('blockquote')!.textContent).toBe(review);
+        for (const command of [next, previous, setFocus, showStars]) expect(command).not.toHaveBeenCalled();
+    });
+});
+
+describe('focus after a click', () => {
+    it('leaves a button clicked with the mouse, and stays on a button pressed from the keyboard', () => {
+        const { scene } = fakeScene({ ...earth, mode: 'follow' });
+        render(<><Dock scene={scene} /><DepthScale scene={scene} /><Footer scene={scene} /></>);
+        for (const name of [/^Venus/, /^Renders/, /^Graphics/]) {
+            button(name).focus();
+            fireEvent.click(button(name), { detail: 0 });
+            expect(document.activeElement).toBe(button(name));
+            fireEvent.click(button(name), { detail: 1 });
+            expect(document.activeElement).toBe(document.body);
+        }
+    });
+});
+
 describe('keyHints', () => {
     const hintsFor = (mode: SolarSnapshot['mode'], targetIndex: number, bodyId: string) =>
         keyHints({ mode, targetIndex, bodyId, isAway: false }).map(({ keys, action }) => `${keys.join(' ')} ${action}`);

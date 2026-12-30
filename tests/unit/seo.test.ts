@@ -4,7 +4,7 @@ import { discord } from '../../src/config/commission.ts';
 import { addressTags, renderList, sitemap, structuredData } from '../../tools/seo.ts';
 
 const url = 'https://example.com/';
-const filesIn = (text) => [...text.matchAll(/https:\/\/example\.com\/([^"<]+\.(?:webp|jpg|html))/g)].map(([, file]) => file);
+const filesIn = (text: string) => [...text.matchAll(/https:\/\/example\.com\/([^"<]+\.(?:webp|jpg|html))/g)].map(([, file]) => file);
 
 describe('SEO tags', () => {
     it('both pages point to one original address, and only the main one names the phone page', () => {

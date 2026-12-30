@@ -4,6 +4,7 @@ import { reviewGroups } from '../../config/reviews.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
 import { openDialogWithHistory } from '../dialog/dialogHistory.ts';
+import { isShortcut } from '../navigation/keyboard.ts';
 import styles from './ReviewSky.module.css';
 
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
@@ -30,9 +31,10 @@ function Reviews({ scene, group, index, onChoose }: Props) {
     }
 
     useEffect(() => {
-        function handleKey({ key }: KeyboardEvent) {
-            if (!STEPS[key] || document.querySelector('dialog[open]')) return;
-            move(STEPS[key]);
+        function handleKey(event: KeyboardEvent) {
+            const step = STEPS[event.key];
+            if (!step || isShortcut(event) || document.querySelector('dialog[open]')) return;
+            move(step);
         }
 
         window.addEventListener('keydown', handleKey);

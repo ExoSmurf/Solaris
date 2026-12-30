@@ -3,4 +3,4 @@
  * The build puts it in the canonical link, the share image, the structured data and the sitemap.
  * While it is empty, the build leaves them out.
  */
-export const siteUrl: string = '';
+export const siteUrl: string = 'https://exo-terrain.xyz/';

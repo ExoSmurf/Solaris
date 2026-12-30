@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { boxOf } from './helpers.ts';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
@@ -7,38 +9,38 @@ const WIDTHS = [320, 360, 390, 430];
 /**
  * Collects the addresses of everything the page downloads.
  */
-function recordRequests(page) {
-    const urls = [];
+function recordRequests(page: Page) {
+    const urls: string[] = [];
     page.on('request', (request) => urls.push(new URL(request.url()).pathname));
     return urls;
 }
 
-async function openPage(page) {
+async function openPage(page: Page) {
     await page.goto('/mobile.html');
     await expect(page.getByRole('heading', { name: 'SOLARIS' })).toBeVisible();
 }
 
-const isHighRes = (url) => url.endsWith('-hd.webp');
+const isHighRes = (url: string) => url.endsWith('-hd.webp');
 
-const smallTargets = (page) => page.evaluate(() => [...document.querySelectorAll('button, a, summary, textarea')]
+const smallTargets = (page: Page) => page.evaluate(() => [...document.querySelectorAll('button, a, summary, textarea')]
     .filter((element) => element.checkVisibility())
     .map((element) => ({ name: element.textContent || element.ariaLabel, ...element.getBoundingClientRect().toJSON() }))
     .filter(({ width, height }) => width < 44 || height < 44)
     .map(({ name, width, height }) => `${name} ${width}x${height}`));
 
-const smallText = (page) => page.evaluate(() => [...document.querySelectorAll('body *')]
-    .filter((element) => element.checkVisibility() && [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim()))
+const smallText = (page: Page) => page.evaluate(() => [...document.querySelectorAll('body *')]
+    .filter((element) => element.checkVisibility() && [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent?.trim()))
     .filter((element) => parseFloat(getComputedStyle(element).fontSize) < (element.matches('textarea') ? 16 : 12))
     .map((element) => element.textContent));
 
 /**
  * Waits until windows finish opening: they grow from 97%, so earlier measurements are too small.
  */
-const animationsEnd = (page) => page.evaluate(() => Promise.allSettled(document.getAnimations()
-    .filter(({ effect }) => effect.target.matches('dialog'))
+const animationsEnd = (page: Page) => page.evaluate(() => Promise.allSettled(document.getAnimations()
+    .filter(({ effect }) => (effect as KeyframeEffect).target?.matches('dialog'))
     .map(({ finished }) => finished)));
 
-const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test('the phone never downloads the 3D scene, and high resolution only for the open render', async ({ page }) => {
     const urls = recordRequests(page);
@@ -107,7 +109,7 @@ test('a swipe changes the render and two fingers zoom it', async ({ page, contex
     const viewer = page.locator('#phoneViewer');
     await animationsEnd(page);
     const client = await context.newCDPSession(page);
-    const touch = (type, ...xs) => client.send('Input.dispatchTouchEvent', { type, touchPoints: xs.map((x, id) => ({ x, y: 370, id })) });
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...xs: number[]) => client.send('Input.dispatchTouchEvent', { type, touchPoints: xs.map((x, id) => ({ x, y: 370, id })) });
 
     await touch('touchStart', 300);
     for (let x = 280; x >= 100; x -= 20) await touch('touchMove', x);
@@ -115,11 +117,11 @@ test('a swipe changes the render and two fingers zoom it', async ({ page, contex
     await expect(viewer).toContainText('4 / 8');
 
     const image = viewer.getByAltText('Earth, render 4 of 8');
-    const { width } = await image.boundingBox();
+    const { width } = await boxOf(image);
     await touch('touchStart', 170, 220);
     for (let step = 1; step <= 30; step++) await touch('touchMove', 170 - step, 220 + step);
     await touch('touchEnd');
-    await expect.poll(async () => (await image.boundingBox()).width).toBeGreaterThan(width * 1.8);
+    await expect.poll(async () => (await boxOf(image)).width).toBeGreaterThan(width * 1.8);
     await expect(viewer).toContainText('4 / 8');
 });
 
@@ -128,9 +130,9 @@ test('everything fits in landscape', async ({ page }) => {
     await openPage(page);
     expect(await overflow(page)).toBe(0);
     await page.getByRole('button', { name: 'Open Earth, render 3 of 8' }).click();
-    const image = await page.getByAltText('Earth, render 3 of 8').boundingBox();
+    const image = await boxOf(page.getByAltText('Earth, render 3 of 8'));
     for (const name of ['Zoom in', 'Previous render', 'Next render', 'I want one like this']) {
-        const box = await page.locator('#phoneViewer').getByRole('button', { name }).boundingBox();
+        const box = await boxOf(page.locator('#phoneViewer').getByRole('button', { name }));
         expect(box.x).toBeGreaterThanOrEqual(image.x + image.width - 1);
         expect(box.y + box.height).toBeLessThanOrEqual(360);
     }

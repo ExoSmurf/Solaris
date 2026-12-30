@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForIdle, waitForWarpDone, worldNames, worldButton, otherSystemButton, levelButton, flyTo, goToLevel, waitForOverlayGone } from './helpers.js';
+import type { Page } from '@playwright/test';
+import { boxOf, openApp, waitForIdle, waitForWarpDone, worldNames, worldButton, otherSystemButton, levelButton, flyTo, goToLevel, waitForOverlayGone } from './helpers.ts';
 
-const planetPanel = (page) => page.locator('section:has(ol[data-columns])');
+const planetPanel = (page: Page) => page.locator('section:has(ol[data-columns])');
 const SUN_BAR = ['Sun', 'Venus', 'Earth', 'Saturn', 'Pluto'];
 const BLACKHOLE_BAR = ['Black hole', 'Pyrox', 'Mirethul', 'Aerolith', 'Skarnis', 'Neptune'];
 
@@ -53,7 +54,7 @@ test('Renders level zooms the camera in (fov drops below 45)', async ({ page }) 
 });
 
 test('the right arrow walks the planets in order and skips the moon', async ({ page }) => {
-    const visited = [];
+    const visited: number[] = [];
     for (let i = 0; i < 3; i++) {
         await page.keyboard.press('ArrowRight');
         await waitForIdle(page);
@@ -80,7 +81,7 @@ test('focus shows the info panel and unfocus hides it again', async ({ page }) =
 
 test('camera status: searching -> locking in -> zooming -> fades out, nothing while zooming out', async ({ page }) => {
     await page.evaluate(() => {
-        const element = document.getElementById('cameraStatus');
+        const element = document.getElementById('cameraStatus')!;
         window.__statusLog = [];
         const record = () => window.__statusLog.push(`${element.dataset.state}|${element.textContent}`);
         new MutationObserver(record).observe(element, { attributes: true, childList: true, characterData: true, subtree: true });
@@ -91,7 +92,7 @@ test('camera status: searching -> locking in -> zooming -> fades out, nothing wh
     await expect(page.locator('#cameraStatus')).toHaveAttribute('data-state', 'fading');
 
     const log = await page.evaluate(() => window.__statusLog);
-    const firstIndex = (pattern) => log.findIndex((entry) => pattern.test(entry));
+    const firstIndex = (pattern: RegExp) => log.findIndex((entry) => pattern.test(entry));
     const searching = firstIndex(/^visible\|searching\.\.\.$/);
     const locking = firstIndex(/^visible\|locking in\.\.\.$/);
     const zooming = firstIndex(/^visible\|zooming\.\.\.$/);
@@ -111,8 +112,8 @@ test('camera status: searching -> locking in -> zooming -> fades out, nothing wh
 test('lock brackets close in on the planet, lock, then fade while zooming', async ({ page }) => {
     await flyTo(page, 'Earth');
     await page.evaluate(() => {
-        const element = document.getElementById('lockBrackets');
-        const label = element.querySelector('.bracket-label');
+        const element = document.getElementById('lockBrackets')!;
+        const label = element.querySelector('.bracket-label')!;
         window.__bracketLog = [];
         window.__bracketLabels = [];
         const record = () => window.__bracketLog.push({ state: element.dataset.state, size: parseFloat(element.style.width) || null });
@@ -126,7 +127,7 @@ test('lock brackets close in on the planet, lock, then fade while zooming', asyn
     const states = log.map((entry) => entry.state).filter((state, i, all) => state !== 'selected' && state !== all[i - 1]);
     expect(states, JSON.stringify(states)).toEqual(['closing', 'locked', 'fading', 'hidden']);
 
-    const closingSizes = log.filter((entry) => entry.state === 'closing' && entry.size !== null).map((entry) => entry.size);
+    const closingSizes = log.flatMap(({ state, size }) => (state === 'closing' && size !== null ? [size] : []));
     expect(closingSizes.length).toBeGreaterThan(1);
     expect(closingSizes[closingSizes.length - 1]).toBeLessThan(closingSizes[0]);
 
@@ -186,8 +187,8 @@ test('the chosen render has its spot on the planet, joined with the panel', asyn
         const spot = page.getByRole('button', { name: `Go to render ${number}`, exact: true });
         await expect(spot).toHaveCSS('visibility', 'visible');
         await expect(page.locator('#renderWire')).toHaveAttribute('d', /^M[\d.]+ [\d.]+H/);
-        const { x } = await spot.boundingBox();
-        expect(x).toBeLessThan((await planetPanel(page).boundingBox()).x);
+        const { x } = await boxOf(spot);
+        expect(x).toBeLessThan((await boxOf(planetPanel(page))).x);
     }
 });
 
@@ -244,11 +245,11 @@ test('the full story of a planet without renders scrolls inside its panel', asyn
     await flyTo(page, 'Saturn');
     await goToLevel(page, 'Renders');
     await page.getByRole('button', { name: 'Read more' }).click();
-    const story = await page.getByRole('region', { name: 'Story of Saturn' }).boundingBox();
-    const panel = await page.getByRole('region', { name: 'Saturn', exact: true }).boundingBox();
+    const story = await boxOf(page.getByRole('region', { name: 'Story of Saturn' }));
+    const panel = await boxOf(page.getByRole('region', { name: 'Saturn', exact: true }));
     expect(story.height).toBeGreaterThan(60);
     expect(story.y + story.height).toBeLessThanOrEqual(panel.y + panel.height);
-    expect(panel.y + panel.height).toBeLessThan(page.viewportSize().height);
+    expect(panel.y + panel.height).toBeLessThan(page.viewportSize()!.height);
 });
 
 test('spots stay on the planet while the system keeps moving', async ({ page }) => {
@@ -256,8 +257,8 @@ test('spots stay on the planet while the system keeps moving', async ({ page }) 
     await goToLevel(page, 'Renders');
     await page.waitForTimeout(3000);
     const { spots, orbit } = await page.evaluate(async () => {
-        const spot = document.querySelector('#renderSpots [aria-current]');
-        const spots = [];
+        const spot = document.querySelector('#renderSpots [aria-current]')!;
+        const spots: number[][] = [];
         const orbit = new Set();
         for (let i = 0; i < 25; i++) {
             await new Promise(requestAnimationFrame);
@@ -283,7 +284,7 @@ test('dragging with the left button turns the planet, choosing its render turns 
     const spot = page.locator('#renderSpots [aria-current]');
     const place = () => spot.evaluate((element) => element.getBoundingClientRect().x);
     const before = await place();
-    const { width, height } = page.viewportSize();
+    const { width, height } = page.viewportSize()!;
     await page.mouse.move(width * 0.3, height * 0.6);
     await page.mouse.down();
     await page.mouse.move(width * 0.25, height * 0.6, { steps: 5 });
@@ -297,7 +298,7 @@ test('dragging with the left button turns the planet, choosing its render turns 
 test('other planets cannot be picked by accident at the renders level', async ({ page }) => {
     await flyTo(page, 'Saturn');
     await goToLevel(page, 'Renders');
-    const { width, height } = page.viewportSize();
+    const { width, height } = page.viewportSize()!;
     for (let x = 0.15; x < 0.6; x += 0.05) {
         for (let y = 0.2; y < 0.8; y += 0.1) {
             await page.mouse.move(width * x, height * y);
@@ -330,9 +331,9 @@ test('graphics switch to low and keep the canvas', async ({ page }) => {
 });
 
 test('Enter goes closer and Escape goes back one level at a time', async ({ page }) => {
-    await page.evaluate(() => document.activeElement.blur());
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
     await flyTo(page, 'Venus');
-    await page.evaluate(() => document.activeElement.blur());
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
     const mode = () => page.evaluate(() => window.__solar.cameraMode);
     await page.keyboard.press('Enter');
     await waitForIdle(page);
@@ -353,7 +354,7 @@ test('Stars shows the reviews in the sky, Escape goes back to the system', async
     const quote = sky.locator('blockquote');
     const first = await quote.textContent();
     await page.keyboard.press('ArrowRight');
-    await expect(quote).not.toHaveText(first);
+    await expect(quote).not.toHaveText(first!);
     await page.getByRole('navigation', { name: 'Review topics' }).getByRole('button', { name: /^Speed/ }).click();
     await expect(sky.getByRole('button', { name: /^Review by/ })).toHaveCount(6);
     await waitForIdle(page);

@@ -4,6 +4,7 @@ import type { Place } from './blockGrid.ts';
 import { planCarrier } from './carrierPlan.ts';
 import { planCity } from './cityPlan.ts';
 import { planClientWorld } from './clientWorld.ts';
+import { measureGround } from './ground.ts';
 
 export type CityBlocks = ReturnType<typeof buildCity>;
 
@@ -21,11 +22,13 @@ function sunFromCarrier(): Place {
 export function buildCity() {
     const hull = planCity();
     const carrier = planCarrier(sunFromCarrier());
-    const world = planClientWorld();
+    const client = planClientWorld();
+    const world = bakeBlocks(client.grid, client.light, { order: client.order, bare: client.bare });
     return {
         city: bakeBlocks(hull.grid, hull.light),
         carrier: bakeBlocks(carrier.grid, carrier.light),
-        world: bakeBlocks(world.grid, world.light, { order: world.order, bare: world.bare }),
-        sketch: sketchLines(world.grid),
+        world,
+        sketch: sketchLines(client.grid),
+        ground: measureGround(world),
     };
 }

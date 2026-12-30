@@ -57,7 +57,7 @@ export function createCityModel(blocks: CityBlocks) {
     shield.renderOrder = 1;
 
     const traffic = createCityTraffic();
-    const builders = createBuilders(blocks.world);
+    const builders = createBuilders(blocks.ground);
     root.add(new THREE.Mesh(toGeometry(blocks.city), createHullMaterial(time, city.shine)), carrier, world, shield, traffic.group, builders.group);
     root.traverse((node) => { node.frustumCulled = false; });
 

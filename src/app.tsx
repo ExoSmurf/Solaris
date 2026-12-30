@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { createSolarScene } from './scene/createSolarScene.ts';
 import type { SolarScene } from './scene/createSolarScene.ts';
 import { App } from './ui/App.tsx';
+import { showErrorScreen } from './ui/ErrorScreen.tsx';
 import { Hud } from './ui/Hud.tsx';
 import { initDialogHistory } from './ui/dialog/dialogHistory.ts';
 
@@ -48,7 +49,12 @@ function SolarPage() {
     );
 }
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById('root')!, {
+    onUncaughtError(error) {
+        console.error(error);
+        showErrorScreen('webgl');
+    },
+}).render(
     <StrictMode>
         <SolarPage />
     </StrictMode>,

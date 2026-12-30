@@ -1,6 +1,7 @@
 import { bodyInfo } from '../../config/info.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
+import { releaseFocus } from './keyboard.ts';
 import { levelOf, renderCount, visibleBodies } from './levels.ts';
 import styles from './DepthScale.module.css';
 
@@ -23,7 +24,7 @@ export function DepthScale({ scene }: { scene: SolarScene }) {
     ];
 
     return (
-        <nav className={styles.scale} aria-label="Zoom level">
+        <nav className={styles.scale} aria-label="Zoom level" onClick={releaseFocus}>
             <ol>
                 {levels.map(({ id, label, detail, go }) => (
                     <li key={id}>

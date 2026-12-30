@@ -10,11 +10,11 @@ import { highResUrl, imageUrl, previewUrl } from '../../src/lib/images.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PUBLIC = join(ROOT, 'public');
-const publicFile = (webPath) => join(PUBLIC, webPath);
+const publicFile = (webPath: string) => join(PUBLIC, webPath);
 
 const allBodies = Object.values(systems).flatMap((s) => s.bodies);
 const allIds = allBodies.map((b) => b.id);
-const isFiniteNumber = (v) => typeof v === 'number' && Number.isFinite(v);
+const isFiniteNumber = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
 
 describe('systems: structure', () => {
     it('defines exactly two systems', () => {
@@ -72,7 +72,7 @@ describe('systems: values', () => {
     it('spin, orbit speed and position components are finite numbers', () => {
         for (const body of allBodies) {
             expect(isFiniteNumber(body.spin), `${body.id} spin`).toBe(true);
-            for (const axis of ['x', 'y', 'z']) {
+            for (const axis of ['x', 'y', 'z'] as const) {
                 if (body.position && body.position[axis] !== undefined) {
                     expect(isFiniteNumber(body.position[axis]), `${body.id} position.${axis}`).toBe(true);
                 }
@@ -148,7 +148,7 @@ describe('settings: sanity', () => {
         expect(camera.fly.duration).toBeGreaterThan(0);
         expect(camera.fly.barDuration).toBeGreaterThan(0);
         expect(camera.fly.barDuration).toBeLessThanOrEqual(camera.fly.duration);
-        for (const key of ['lockDuration', 'holdDuration', 'zoomDuration', 'outDuration']) {
+        for (const key of ['lockDuration', 'holdDuration', 'zoomDuration', 'outDuration'] as const) {
             expect(camera.focus[key], key).toBeGreaterThan(0);
         }
         expect(camera.focus.wobble.amplitude).toBeGreaterThanOrEqual(0);

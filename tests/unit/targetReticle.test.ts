@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { Scrambler } from '../../src/lib/scrambleText.ts';
 import { pickOnScreen, isClickGesture, createTargetReticle, cursorAction } from '../../src/scene/input/targetReticle.ts';
 
 const hitConfig = { minHitRadius: 28, hitScale: 1.6 };
@@ -45,13 +46,13 @@ describe('isClickGesture', () => {
 describe('createTargetReticle', () => {
     const config = { scrambleDuration: 0.3, scrambleDelay: 0.5 };
     const frame = { x: 10, y: 20, size: 50 };
-    let element;
-    let name;
-    let scrambler;
+    let element: HTMLElement;
+    let name: HTMLElement;
+    let scrambler: Scrambler;
 
     beforeEach(() => {
-        element = { dataset: {}, style: {} };
-        name = { textContent: '' };
+        element = { dataset: {}, style: {} } as HTMLElement;
+        name = { textContent: '' } as HTMLElement;
         scrambler = { reveal: vi.fn(), cancel: vi.fn() };
     });
 

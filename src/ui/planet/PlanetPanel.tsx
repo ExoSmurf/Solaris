@@ -11,6 +11,7 @@ import { rendersOf } from '../../lib/renders.ts';
 import type { Render } from '../../lib/renders.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
 import { openDialogWithHistory } from '../dialog/dialogHistory.ts';
+import { isShortcut, releaseFocus } from '../navigation/keyboard.ts';
 import { RenderViewer } from '../viewer/RenderViewer.tsx';
 import { coreLayout } from './coreLayout.ts';
 import { planetFacts } from './planetFacts.ts';
@@ -88,7 +89,7 @@ function RendersPanel({ scene, planet, renders, onCommission }: RendersProps) {
 
     useEffect(() => {
         function handleKey(event: KeyboardEvent) {
-            if (document.querySelector('dialog[open]')) return;
+            if (isShortcut(event) || document.querySelector('dialog[open]')) return;
             const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
             if (step && !(event.target as Element).closest('[role="region"]')) {
                 event.preventDefault();
@@ -104,7 +105,7 @@ function RendersPanel({ scene, planet, renders, onCommission }: RendersProps) {
     return (
         <>
             <svg className={styles.wire} aria-hidden="true"><path id="renderWire" /></svg>
-            <div id="renderSpots" className={styles.spots} onContextMenu={() => scene.setFocus(false)}>
+            <div id="renderSpots" className={styles.spots} onClick={releaseFocus} onContextMenu={() => scene.setFocus(false)}>
                 {renders.map(({ src, number }, i) => (
                     <button
                         key={src}
@@ -114,7 +115,7 @@ function RendersPanel({ scene, planet, renders, onCommission }: RendersProps) {
                     />
                 ))}
             </div>
-            <section className={styles.panel} aria-label={planet.name}>
+            <section className={styles.panel} aria-label={planet.name} onClick={releaseFocus}>
                 <ol
                     className={styles.core}
                     ref={core}

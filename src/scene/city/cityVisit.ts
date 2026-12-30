@@ -20,14 +20,16 @@ interface Deps {
 /** The camera at the city sees only this layer: the city, the stars and the streaks. */
 const CITY_LAYER = 1;
 
+/** When the browser blocks workers, only `blocks` fails, so the page works without the city. */
 function buildInWorker() {
-    const worker = new Worker(new URL('./cityWorker.ts', import.meta.url), { type: 'module' });
+    let worker: Worker | undefined;
     let cancel = () => {};
     const blocks = new Promise<CityBlocks>((resolve, reject) => {
+        worker = new Worker(new URL('./cityWorker.ts', import.meta.url), { type: 'module' });
         worker.onmessage = ({ data }: MessageEvent<CityBlocks>) => resolve(data);
         worker.onerror = (event) => reject(new Error(event.message || 'The city was not built'));
         cancel = () => reject(new Error('The building of the city was stopped'));
-    }).finally(() => worker.terminate());
+    }).finally(() => worker?.terminate());
     return { blocks, cancel };
 }
 

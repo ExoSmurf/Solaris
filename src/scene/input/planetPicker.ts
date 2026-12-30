@@ -23,6 +23,7 @@ const MOUSE_BUTTON = { primary: 0, secondary: 2 };
 
 /**
  * Aiming at planets with the mouse: a preview reticle under the cursor, left click selects, right click zooms in.
+ * A tap with one finger selects too. A second finger on the screen cancels the choice.
  */
 export function createPlanetPicker({ engine, cameraRig, getBodies, canInteract }: Deps) {
     const { renderer, camera } = engine;
@@ -128,24 +129,38 @@ export function createPlanetPicker({ engine, cameraRig, getBodies, canInteract }
         if (canInteract()) cameraRig.setFocus(!cameraRig.isFocused());
     }
 
-    const canvas = renderer.domElement;
-    canvas.addEventListener('pointermove', (event) => {
+    function movePointer(event: PointerEvent) {
         pointer.x = event.clientX;
         pointer.y = event.clientY;
         pointer.inside = true;
-    });
+    }
+
+    /**
+     * A tap: a finger does not hover, so it aims only now.
+     */
+    function selectTouched(event: PointerEvent) {
+        movePointer(event);
+        update();
+        selectHovered();
+    }
+
+    const canvas = renderer.domElement;
+    canvas.addEventListener('pointermove', movePointer);
     canvas.addEventListener('pointerleave', () => {
         pointer.inside = false;
     });
     canvas.addEventListener('pointerdown', (event) => {
-        pressed = { x: event.clientX, y: event.clientY, button: event.button };
+        pressed = event.isPrimary ? { x: event.clientX, y: event.clientY, button: event.button } : null;
     });
     canvas.addEventListener('pointerup', (event) => {
-        const clicked = isClickGesture(pressed, { x: event.clientX, y: event.clientY }, scaledHud().hover.clickTolerance);
+        const isTouch = event.pointerType === 'touch';
+        const { clickTolerance, tapTolerance } = scaledHud().hover;
+        const clicked = isClickGesture(pressed, { x: event.clientX, y: event.clientY }, isTouch ? tapTolerance : clickTolerance);
         const button = pressed?.button;
         pressed = null;
         if (!clicked) return;
-        if (button === MOUSE_BUTTON.primary) selectHovered();
+        if (isTouch) selectTouched(event);
+        else if (button === MOUSE_BUTTON.primary) selectHovered();
         else if (button === MOUSE_BUTTON.secondary) toggleZoom();
     });
     canvas.addEventListener('contextmenu', (event) => event.preventDefault());
