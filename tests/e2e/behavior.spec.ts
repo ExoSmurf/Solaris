@@ -382,3 +382,13 @@ test('a link leads to a planet of the other system, and dialogs keep their own a
     await page.goForward();
     await expect(page.locator('#galleryDialog')).toBeVisible();
 });
+
+test('the page for a wrong address leads back to the system and to a commission', async ({ page }) => {
+    const urls: string[] = [];
+    page.on('request', (request) => urls.push(request.url()));
+    await page.goto('/404.html');
+    await expect(page.locator('#planet > div')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Back to Solaris' })).toHaveAttribute('href', '/');
+    await expect(page.getByRole('link', { name: 'Commission a world' })).toHaveAttribute('href', '/commission');
+    expect(urls.filter((url) => /three|\/scene\/|\.gltf/.test(url))).toEqual([]);
+});

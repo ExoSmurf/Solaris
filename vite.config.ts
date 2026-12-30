@@ -22,6 +22,7 @@ export default defineConfig(({ command }) => ({
         rollupOptions: {
             input: {
                 main: fileURLToPath(new URL('./index.html', import.meta.url)),
+                notFound: fileURLToPath(new URL('./404.html', import.meta.url)),
                 mobile: fileURLToPath(new URL('./mobile.html', import.meta.url)),
             },
             output: {

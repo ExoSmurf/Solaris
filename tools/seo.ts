@@ -11,6 +11,8 @@ import type { Card } from './cards.ts';
 const PHONE_PAGE = 'mobile.html';
 const MAIN_PAGE = 'index.html';
 const CARD_MARKS = ['<!-- card -->', '<!-- /card -->'];
+/** Netlify shows it at addresses that lead nowhere. */
+const NOT_FOUND_PAGE = '404.html';
 const RENDERS_MARK = '<!-- renders -->';
 /** Phones and tablets leave for the phone page, so they should not load the scene. */
 const WIDE_SCREEN = '(min-width: 1000px)';
@@ -117,6 +119,7 @@ export function seo(): Plugin {
         name: 'solaris-seo',
         enforce: 'post',
         transformIndexHtml(html, { path, bundle }) {
+            if (path.endsWith(NOT_FOUND_PAGE)) return html;
             const isPhonePage = path.endsWith(PHONE_PAGE);
             return {
                 html: withHomeCard(html.replace(RENDERS_MARK, renderList), isPhonePage),

@@ -1,0 +1,104 @@
+@import './tokens.css';
+@import './base.css';
+
+:root {
+    --u: max(1px, calc(min(100vw, 177.7778vh) / 1666.67));
+}
+
+html,
+body {
+    overflow: auto;
+}
+
+body {
+    font-size: var(--font-md);
+    line-height: 1.5;
+    user-select: auto;
+}
+
+main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    justify-content: center;
+    gap: var(--space-3) var(--space-5);
+    box-sizing: border-box;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: var(--space-4);
+}
+
+#planet {
+    --size: 26rem;
+    display: grid;
+    align-content: center;
+    width: var(--size);
+    height: var(--size);
+}
+
+@media (min-width: 1000px) {
+    #planet {
+        --size: 44rem;
+    }
+
+    #planet > div {
+        scale: 1.8;
+    }
+}
+
+.message {
+    flex: 1 1 32rem;
+    max-width: 56rem;
+}
+
+h1 {
+    margin: 0 0 var(--space-3);
+    font-size: 3.4rem;
+    font-weight: normal;
+    line-height: 1.2;
+    text-wrap: balance;
+}
+
+p {
+    margin: 0 0 var(--space-4);
+    color: var(--text-soft);
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+a {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    background: var(--panel-solid);
+    text-decoration: none;
+    transition: border-color var(--time-fast);
+}
+
+a:hover {
+    border-color: var(--accent-text);
+}
+
+a.primary {
+    border-color: var(--accent);
+    background: var(--accent-deep);
+}
+
+a.primary:hover {
+    border-color: var(--text);
+}
+
+a:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 3px;
+}

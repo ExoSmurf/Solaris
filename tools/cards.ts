@@ -93,7 +93,7 @@ export const placeCards: Card[] = [
         title: 'Commission a world',
         description: 'Say what you need: the size, the terrain, the version and the deadline.',
         image: 'commission',
-        discord: { file: 'commission-small.png', isSmall: true },
+        discord: { file: 'commission-small.gif', isSmall: true },
         color: '#a259ff',
         action: 'Start a commission',
         hasCommission: false,
