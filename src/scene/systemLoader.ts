@@ -45,10 +45,9 @@ export function createSystemLoader({ renderer, scene, camera, warpStars, onBodyL
      * Every material gets a different shader for the screen and for a texture. The effects need the second one,
      * so a texture is set as the target. Children go before their parents, as a parent is compiled with its children.
      */
-    async function compileGradually() {
-        const target = new WebGLRenderTarget(1, 1);
+    async function compileGradually(root: Object3D, target: WebGLRenderTarget | null) {
         const nodes: Object3D[] = [];
-        scene.traverse((node) => nodes.unshift(node));
+        root.traverse((node) => nodes.unshift(node));
         for (const node of nodes) {
             const count = renderer.info.programs!.length;
             renderer.setRenderTarget(target);
@@ -56,7 +55,6 @@ export function createSystemLoader({ renderer, scene, camera, warpStars, onBodyL
             renderer.setRenderTarget(null);
             if (renderer.info.programs!.length > count) await nextFrame();
         }
-        target.dispose();
     }
 
     return {
@@ -75,10 +73,29 @@ export function createSystemLoader({ renderer, scene, camera, warpStars, onBodyL
         async warm(system: LoadedSystem) {
             if (warmed.has(system.solarNo)) return;
             warpStars.object.visible = true;
-            await compileGradually();
+            const target = new WebGLRenderTarget(1, 1);
+            await compileGradually(scene, target);
+            target.dispose();
             warpStars.object.visible = false;
             await uploadTexturesGradually(system.root);
             warmed.add(system.solarNo);
+        },
+
+        /** Compiles the shaders of a group that is not in any system, also for the low quality mode, and sends its parts to the GPU one by one. */
+        async warmGroup(group: Object3D) {
+            const target = new WebGLRenderTarget(1, 1);
+            await compileGradually(group, target);
+            await compileGradually(group, null);
+            const eye = camera.clone();
+            eye.layers.enableAll();
+            const takeBreak = createBreaks();
+            for (const part of group.children) {
+                renderer.setRenderTarget(target);
+                renderer.render(part, eye);
+                renderer.setRenderTarget(null);
+                await takeBreak();
+            }
+            target.dispose();
         },
 
         /** Removes the loaded systems from the scene and from the GPU memory. */

@@ -1,0 +1,37 @@
+/* The flight to the city behind the commission window: the controls of the system make room for it. */
+:where(#systemUi > :not(dialog)) {
+    transition: opacity 0.4s ease-out;
+}
+
+body[data-away] :is(#cameraStatus, #lockBrackets, #targetReticle, #cursorHint, #systemUi > :not(dialog)) {
+    opacity: 0;
+    pointer-events: none;
+}
+
+body[data-away]:has(#commissionDialog[open]:not(.closing)) dialog:not(#commissionDialog) {
+    opacity: 0;
+}
+
+body[data-away]:has(#commissionDialog[open]:not(.closing)) dialog:not(#commissionDialog)::backdrop {
+    opacity: 0;
+}
+
+/* Keeps the texts readable over the bright city. */
+#cityLabel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        linear-gradient(rgba(6, 6, 14, 0.9), transparent 15%, transparent 78%, rgba(6, 6, 14, 0.92)),
+        radial-gradient(60% 45% at 0 100%, rgba(6, 6, 14, 0.85), transparent);
+}
+
+/* The text about the step goes out together with the window. */
+#cityLabel {
+    transition: opacity 0.12s;
+}
+
+body:not(:has(#commissionDialog[open]:not(.closing))) #cityLabel {
+    opacity: 0;
+}

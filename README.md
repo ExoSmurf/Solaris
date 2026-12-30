@@ -7,25 +7,21 @@
   Instead of scrolling through a list of projects, you fly between planets.
 </p>
 
-<p align="center">
-  <img src="docs/planets.webp" width="320" alt="A planet of blocks comes apart, and its pieces turn into the next planet: Earth, Pyrox and Venus.">
-</p>
-
 ## Every planet is a world
 
-<img src="docs/earth.webp" alt="Earth made of blocks, next to a panel with a render and a list of eight pictures. A line joins the picture with its place on the planet.">
+<img src="docs/earth.webp" width="100%" alt="Recording: Earth made of blocks next to a panel with its renders. After every click on a render the planet turns to its place, and a line joins the two.">
 
 Each render has its own place on the planet. Pick one, and the planet turns to it. Like the terrain? One click adds it to your commission as a reference.
 
 ## Not everything is mapped yet
 
-<img src="docs/aerolith.webp" alt="Aerolith: islands of rock around a glowing blue core. The panel says that 31 percent of the planet is mapped.">
+<img src="docs/aerolith.webp" width="100%" alt="Recording: Aerolith, islands of rock around a glowing blue core. Satellites shine at it, and the panel shows how much of it is mapped.">
 
 Planets without renders are mapped by satellites. They leave their station, uncover the ground piece by piece, and fly back. Mapped places slowly get lost again, so the work never ends.
 
 ## Reviews are in the sky
 
-<img src="docs/reviews.webp" alt="A constellation in the shape of a cube. Every star is a review from a client, and the selected one is shown next to it.">
+<img src="docs/reviews.webp" width="100%" alt="Recording: a constellation in the shape of a cube, where every star is a review from a client. Then the camera turns to the next constellation.">
 
 Three constellations hang above the system: a block, a pickaxe and a sword. Every star in them is a review from a client.
 
@@ -46,6 +42,8 @@ npm run dev
 | `npm run test:e2e` | browser tests (Playwright) |
 
 ## How it works
+
+<img src="docs/planets.webp" align="right" width="100" alt="">
 
 - **Scene:** Three.js, with no React. Most planets are built from blocks in code, and shaders move the blocks, the stars and the black hole.
 - **Interface:** React and TypeScript. One object connects it with the scene: the interface reads the state from it and sends it commands.

@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Render } from '../lib/renders.ts';
 import { useSolar } from '../hooks/useSolar.ts';
 import type { SolarScene } from '../scene/createSolarScene.ts';
+import { CityLabel } from './commission/CityLabel.tsx';
 import { Commission } from './commission/Commission.tsx';
 import { openDialogWithHistory } from './dialog/dialogHistory.ts';
+import { useDialogOpen } from './dialog/useDialogOpen.ts';
 import { EntryScreen } from './EntryScreen.tsx';
 import { ErrorScreen } from './ErrorScreen.tsx';
 import { Gallery } from './gallery/Gallery.tsx';
@@ -20,11 +22,21 @@ import { SkyDock } from './reviews/SkyDock.tsx';
 import { ScanToast } from './ScanToast.tsx';
 
 export function App({ scene }: { scene: SolarScene }) {
-    const { hasError } = useSolar(scene);
+    const { hasError, isAway } = useSolar(scene);
     const [isStarted, setIsStarted] = useState(false);
     const [reference, setReference] = useState<Render | null>(null);
+    const [step, setStep] = useState(0);
+    const isCommissionOpen = useDialogOpen('commissionDialog');
     useNavigationKeys(scene, isStarted);
     useAddress(scene, isStarted);
+
+    useEffect(() => {
+        scene.showCity(isStarted && isCommissionOpen ? step : null);
+    }, [scene, isStarted, isCommissionOpen, step]);
+
+    useEffect(() => {
+        document.body.toggleAttribute('data-away', isAway);
+    }, [isAway]);
 
     function start() {
         setIsStarted(true);
@@ -40,16 +52,19 @@ export function App({ scene }: { scene: SolarScene }) {
         <>
             <EntryScreen scene={scene} isStarted={isStarted} onStart={start} />
             <TopBar />
-            <DepthScale scene={scene} />
-            <PlanetTag scene={scene} />
-            <PlanetPanel scene={scene} onCommission={commissionLike} />
-            <ReviewSky scene={scene} />
-            <SkyDock scene={scene} />
-            <Dock scene={scene} />
+            <div id="systemUi">
+                <DepthScale scene={scene} />
+                <PlanetTag scene={scene} />
+                <PlanetPanel scene={scene} onCommission={commissionLike} />
+                <ReviewSky scene={scene} />
+                <SkyDock scene={scene} />
+                <Dock scene={scene} />
+            </div>
+            <CityLabel step={step} />
             <Footer scene={scene} />
             <div>
                 <Gallery onCommission={commissionLike} onFlyTo={isStarted ? scene.flyTo : undefined} />
-                <Commission reference={reference} onRemoveReference={() => setReference(null)} />
+                <Commission reference={reference} onRemoveReference={() => setReference(null)} isBeside={isStarted} onStepChange={setStep} />
             </div>
             <ScanToast scene={scene} />
             {hasError && <ErrorScreen reason="load" />}

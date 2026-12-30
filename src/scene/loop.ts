@@ -4,6 +4,7 @@ import { framesBetween } from './world/motion.ts';
 import type { CameraRig } from './camera/cameraRig.ts';
 import type { createWarpStars, createWarpTransition } from './camera/warpTransition.ts';
 import type { createStarfield } from './backdrop.ts';
+import type { CityVisit } from './city/cityVisit.ts';
 import type { Engine } from './engine.ts';
 import type { Constellations } from './world/constellation.ts';
 import type { SurfaceView } from './world/surfaceView.ts';
@@ -21,6 +22,7 @@ interface Deps {
     warp: ReturnType<typeof createWarpTransition>;
     warpStars: ReturnType<typeof createWarpStars>;
     starfield: ReturnType<typeof createStarfield>;
+    cityVisit: CityVisit;
     getSystem: () => LoadedSystem | null;
     isLowQuality: () => boolean;
 }
@@ -34,8 +36,9 @@ function isMobile() {
 
 /**
  * The main animation loop: camera, HUD, planet movement, aiming and render with the warp.
+ * While the camera turns away to the city, the system slows down, and it stands still until the camera is back.
  */
-export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, stationLine, constellations, warp, warpStars, starfield, getSystem, isLowQuality }: Deps) {
+export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, stationLine, constellations, warp, warpStars, starfield, cityVisit, getSystem, isLowQuality }: Deps) {
     const vignette = document.getElementById('warpVignette')!;
     const warpShift = new Vector3();
     let lastFrameTime = 0;
@@ -52,9 +55,12 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
         camera.position.add(warpShift);
         starfield.material.opacity = 1 - intensity;
         constellations.setOpacity(1 - intensity);
-        vignette.style.opacity = String(intensity);
+        vignette.style.opacity = String(Math.max(intensity, cityVisit.flash));
         warpStars.update(dt, speed, intensity, camera);
+        cityVisit.apply();
+        starfield.setFov(camera.fov);
         engine.render(isLowQuality());
+        cityVisit.restore();
         camera.position.sub(warpShift);
     }
 
@@ -68,19 +74,20 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
         lastFrameTime = time;
 
         const system = getSystem();
-        if (system) {
+        cityVisit.update(dt);
+        const pace = 1 - cityVisit.turn;
+        if (system && pace > 0) {
             surfaceView.release();
-            system.update(frames);
-            cameraRig.update(dt);
+            system.update(frames * pace);
+            cameraRig.update(dt * pace);
             engine.camera.updateMatrixWorld();
-            surfaceView.update(dt);
-            for (const survey of system.surveys) survey.update(dt, engine.camera);
+            surfaceView.update(dt * pace);
+            for (const survey of system.surveys) survey.update(dt * pace, engine.camera);
             stationLine.update(dt);
             constellations.update(dt);
             hud.update(dt);
-            starfield.setFov(engine.camera.fov);
-            starfield.setLens(system.solarNo === 2 ? system.bodies[0] : null);
         }
+        starfield.setLens(system?.solarNo === 2 && pace > 0 ? system.bodies[0] : null);
         starfield.update(dt);
         picker.update();
         renderWithWarp(dt);

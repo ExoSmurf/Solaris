@@ -4,6 +4,8 @@ import { camera as cameraConfig, easterEggs, warp as warpConfig } from '../confi
 import type { SolarNo } from '../config/systems.ts';
 import { createCameraRig, nextPlanetIndex } from './camera/cameraRig.ts';
 import type { CameraMode } from './camera/cameraRig.ts';
+import { createCityModel } from './city/cityModel.ts';
+import { createCityVisit } from './city/cityVisit.ts';
 import { createWarpStars, createWarpTransition } from './camera/warpTransition.ts';
 import { createStore } from '../lib/store.ts';
 import { createEngine } from './engine.ts';
@@ -37,6 +39,8 @@ export interface SolarSnapshot {
     /** Index of the constellation of reviews that the camera looks at. */
     skyIndex: number;
     lowQuality: boolean;
+    /** The camera is at the city behind the commission window, or on the way there or back. */
+    isAway: boolean;
     /** Ids of the bodies whose models are already loaded (progress on the entry screen). */
     loadedIds: string[];
     /** Both systems are loaded and warmed up, so one can start. */
@@ -61,6 +65,7 @@ export function createSolarScene(container: HTMLElement) {
         isBetweenSystems: false,
         skyIndex: 0,
         lowQuality: false,
+        isAway: false,
         loadedIds: [],
         isLoaded: false,
         hasError: false,
@@ -87,7 +92,9 @@ export function createSolarScene(container: HTMLElement) {
     });
     const cameraRig = createCameraRig({ camera, controls: engine.orbit, config: cameraConfig, onChange: () => publish() });
     const getBodies = () => activeSystem?.bodies ?? [];
-    const canInteract = () => activeSystem !== null && !isWarping && !cameraRig.isBusy();
+    const isStill = () => activeSystem !== null && !isWarping && !cameraRig.isBusy();
+    const cityVisit = createCityVisit({ camera, scene, starfield: starfield.points, canLeave: isStill, onChange: () => publish() });
+    const canInteract = () => isStill() && !cityVisit.active;
     const hud = createTargetHud({ camera, cameraRig, scene, getBodies, isWarping: () => isWarping });
     const picker = createPlanetPicker({ engine, cameraRig, getBodies, canInteract });
     const surfaceView = createSurfaceView({ camera, cameraRig, scene, getBodies });
@@ -109,6 +116,7 @@ export function createSolarScene(container: HTMLElement) {
         warp,
         warpStars,
         starfield,
+        cityVisit,
         getSystem: () => activeSystem,
         isLowQuality: () => store.getSnapshot().lowQuality,
     });
@@ -125,7 +133,8 @@ export function createSolarScene(container: HTMLElement) {
             }),
             mode: cameraRig.mode,
             skyIndex: cameraRig.skyIndex,
-            isBusy: cameraRig.isBusy() || isWarping,
+            isBusy: cameraRig.isBusy() || isWarping || cityVisit.active,
+            isAway: cityVisit.active,
             isWarping,
         });
     }
@@ -148,9 +157,22 @@ export function createSolarScene(container: HTMLElement) {
     }
 
     /**
+     * Adds the city when both systems are ready. Without it the commission window stays over the system.
+     */
+    async function addCity(building: ReturnType<typeof cityVisit.build>) {
+        const model = createCityModel(await building);
+        if (disposed) return;
+        cityVisit.use(model);
+        scene.add(model.root);
+        await loader.warmGroup(model.root);
+    }
+
+    /**
      * Start: prepares both systems one after another, then shows the first one and sets the camera for the flight in.
      */
     async function boot() {
+        const building = cityVisit.build();
+        building.catch(() => {});
         for (const solarNo of [1, 2] as const) {
             const system = await loader.prepare(solarNo);
             if (disposed) return;
@@ -163,6 +185,9 @@ export function createSolarScene(container: HTMLElement) {
         if (disposed) return;
         cameraRig.waitForEntry();
         store.update({ isLoaded: true });
+        await addCity(building).catch((error) => {
+            if (!disposed) console.error(error);
+        });
     }
 
     /**
@@ -196,6 +221,7 @@ export function createSolarScene(container: HTMLElement) {
      */
     function releaseGpu() {
         loader.dispose();
+        cityVisit.dispose();
         constellations.dispose();
         scene.traverse((node) => {
             if (node instanceof Light) node.dispose();
@@ -280,6 +306,11 @@ export function createSolarScene(container: HTMLElement) {
             return activeSystem?.surveys.find((survey) => survey.bodyId === bodyId)?.mapped ?? null;
         },
 
+        /** Flies to the city that shows the steps of a commission; null flies back to the system. */
+        showCity(step: number | null) {
+            cityVisit.show(step);
+        },
+
         /** Turns the close planet to the place of its render with this index. */
         showRender(index: number) {
             surfaceView.showRender(index);
@@ -310,6 +341,7 @@ export function createSolarScene(container: HTMLElement) {
             if (disposed) return booting;
             disposed = true;
             loop.stop();
+            cityVisit.cancel();
             planetDrag.dispose();
             renderer.domElement.remove();
             return booting.then(releaseGpu);

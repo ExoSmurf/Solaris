@@ -62,7 +62,26 @@ function closeDialog(dialog: HTMLDialogElement) {
 }
 
 const openDialogs: HTMLDialogElement[] = [];
+const listeners = new Set<() => void>();
 let goingBack = false;
+
+/**
+ * Calls the listener after every opening and closing of a dialog. The closing counts from its start, before the dialog fades out.
+ * @returns function that stops it
+ */
+export function subscribeToDialogs(listener: () => void) {
+    listeners.add(listener);
+    return () => {
+        listeners.delete(listener);
+    };
+}
+
+/**
+ * Whether the dialog with this id is open.
+ */
+export function isDialogOpen(dialogId: string) {
+    return openDialogs.some((dialog) => dialog.id === dialogId);
+}
 
 /**
  * How many dialogs are open according to the current entry of the browser history.
@@ -81,6 +100,7 @@ export function openDialogWithHistory(dialogId: string) {
     openDialogs.push(dialog);
     const address = dialogAddresses[dialogId];
     history.pushState({ dialogDepth: openDialogs.length }, '', address ? `#${address}` : location.href);
+    for (const listener of listeners) listener();
 }
 
 /**
@@ -113,6 +133,7 @@ export function syncClosedDialog(dialog: HTMLDialogElement) {
 function syncWithHistory() {
     goingBack = false;
     while (openDialogs.length > historyDepth()) closeDialog(openDialogs.pop()!);
+    for (const listener of listeners) listener();
 }
 
 /**

@@ -15,6 +15,18 @@
     overflow: hidden;
 }
 
+.beside {
+    width: max(72rem, min(440px, 94vw));
+    height: max(74rem, min(560px, 88vh));
+    margin: 9.6rem 3.2rem auto auto;
+    padding: 3.4rem 4rem;
+}
+
+.beside::backdrop {
+    background: none;
+    backdrop-filter: none;
+}
+
 .dialog :is(h2, p, ol) {
     margin: 0;
     padding: 0;

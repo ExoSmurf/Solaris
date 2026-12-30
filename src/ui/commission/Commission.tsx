@@ -13,6 +13,9 @@ interface Props {
     /** Render that made the client ask for a similar one. */
     reference: Render | null;
     onRemoveReference: () => void;
+    /** Leaves room for the city: the window stands at the side and does not darken the page. */
+    isBeside?: boolean;
+    onStepChange?: (step: number) => void;
 }
 
 async function copyText(text: string) {
@@ -24,13 +27,15 @@ async function copyText(text: string) {
     }
 }
 
-export function Commission({ reference, onRemoveReference }: Props) {
+export function Commission({ reference, onRemoveReference, isBeside = false, onStepChange }: Props) {
     const [step, setStep] = useState(0);
     const [brief, setBrief] = useState(briefTemplate);
     const [briefCopied, setBriefCopied] = useState(false);
     const [nickLabel, setNickLabel] = useState('Copy nick');
     const heading = useRef<HTMLHeadingElement>(null);
     const referenceName = reference && `${reference.planet}, render ${reference.number} of ${reference.total}`;
+
+    useEffect(() => onStepChange?.(step), [step, onStepChange]);
 
     useEffect(() => {
         if (heading.current?.closest('dialog')?.open) heading.current.focus();
@@ -52,7 +57,7 @@ export function Commission({ reference, onRemoveReference }: Props) {
     }
 
     return (
-        <Dialog id="commissionDialog" label="Commission a world" className={styles.dialog} onClose={reset}>
+        <Dialog id="commissionDialog" label="Commission a world" className={isBeside ? `${styles.dialog} ${styles.beside}` : styles.dialog} onClose={reset}>
             <header className={styles.header}>
                 <ol className={styles.progress} aria-label="Steps">
                     {NEXT_LABELS.map((label, i) => (
@@ -65,7 +70,7 @@ export function Commission({ reference, onRemoveReference }: Props) {
             {step === 0 && (
                 <div className={styles.step}>
                     <h2 ref={heading} tabIndex={-1}>What do you need?</h2>
-                    <p className={styles.lead}>Commissions are open. We agree on the price on Discord.<br />Fill in what you know, skip the rest.</p>
+                    <p className={styles.lead}>Commissions are open. Price agreed on Discord.<br />Fill in what you know, skip the rest.</p>
                     {reference && (
                         <div className={styles.reference}>
                             <img src={reference.src} alt="" />

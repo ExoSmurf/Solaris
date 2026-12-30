@@ -25,12 +25,13 @@ interface KeyHint {
 /**
  * What the keyboard does now; only the keys that work at this level.
  */
-export function keyHints(snapshot: Pick<SolarSnapshot, 'mode' | 'targetIndex' | 'bodyId'>): KeyHint[] {
+export function keyHints(snapshot: Pick<SolarSnapshot, 'mode' | 'targetIndex' | 'bodyId' | 'isAway'>): KeyHint[] {
     const level = levelOf(snapshot);
     const hasRenders = Boolean(snapshot.bodyId && bodyInfo[snapshot.bodyId].images?.length);
     const sideways = { keys: ['<', '>'], action: level === 'stars' ? 'next review' : 'next world' };
     const back = { keys: ['Esc'], action: 'back' };
 
+    if (snapshot.isAway) return [back];
     if (level === 'system') return [sideways];
     if (level === 'stars') return [sideways, back];
     if (level === 'planet') return [sideways, { keys: ['Enter'], action: hasRenders ? 'view renders' : 'closer look' }, back];
