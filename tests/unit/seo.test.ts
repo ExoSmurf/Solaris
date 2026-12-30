@@ -7,7 +7,7 @@ import { cardTags, discordCard, homeCard, placeCards } from '../../tools/cards.t
 import { renderList, sitemap, structuredData, withCard } from '../../tools/seo.ts';
 
 const url = 'https://example.com/';
-const filesIn = (text: string) => [...text.matchAll(/https:\/\/example\.com\/([^"<]+\.(?:webp|jpg|gif|html))/g)].map(([, file]) => file);
+const filesIn = (text: string) => [...text.matchAll(/https:\/\/example\.com\/([^"<]+\.(?:webp|jpg|gif|png|html))/g)].map(([, file]) => file);
 
 describe('SEO tags', () => {
     it('lists every render, and all named files exist', () => {
