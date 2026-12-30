@@ -50,3 +50,18 @@ describe('cards of links', () => {
         expect(html).toContain('property="og:url" content="https://example.com/earth"');
     });
 });
+
+describe('redirects', () => {
+    const rules = readFileSync('public/_redirects', 'utf8').split('\n').filter(Boolean).map((line) => line.split(' '));
+    const places = [homeCard, ...placeCards].map(({ path }) => `/${path}`);
+
+    it('lead from mistyped addresses to places that exist', () => {
+        const sources = rules.map(([from]) => from);
+        expect(new Set(sources).size).toBe(sources.length);
+        for (const [from, to, status] of rules) {
+            expect(places, from).toContain(to);
+            expect(places, from).not.toContain(from);
+            expect(status, from).toBe('301');
+        }
+    });
+});
