@@ -12,6 +12,8 @@ interface RigBody {
     mesh: THREE.Object3D;
     isMoon: boolean;
     radius?: number;
+    /** How many times more space than its radius the body takes in the close view. */
+    room?: number;
 }
 
 interface Options {
@@ -165,11 +167,11 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
      * Field of view in which the planet takes the part of the screen given by `focus.fill`.
      */
     function closeUpFov() {
-        const { radius } = bodies[targetIndex];
+        const { radius, room = 1 } = bodies[targetIndex];
         if (!radius) return config.fov.min;
         const { height, width } = config.focus.fill;
         const distance = camera.position.distanceTo(targetWorld(targetPosition));
-        const halfAngle = Math.atan(radius / (2 * distance * Math.min(height, width * camera.aspect)));
+        const halfAngle = Math.atan((radius * room) / (2 * distance * Math.min(height, width * camera.aspect)));
         return Math.min(THREE.MathUtils.radToDeg(halfAngle * 2), config.fov.max);
     }
 

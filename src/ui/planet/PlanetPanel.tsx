@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { bodyInfo } from '../../config/info.ts';
 import type { BodyInfo } from '../../config/info.ts';
+import { surveys } from '../../config/surveys.ts';
 import { useHighResImage } from '../../hooks/useHighResImage.ts';
+import { useMappedPart } from '../../hooks/useMappedPart.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
 import { preloadImages } from '../../lib/images.ts';
 import { rendersOf } from '../../lib/renders.ts';
@@ -12,6 +14,7 @@ import { openDialogWithHistory } from '../dialog/dialogHistory.ts';
 import { RenderViewer } from '../viewer/RenderViewer.tsx';
 import { coreLayout } from './coreLayout.ts';
 import { planetFacts } from './planetFacts.ts';
+import { SurveyMap } from './SurveyMap.tsx';
 import styles from './PlanetPanel.module.css';
 
 const VIEWER_ID = 'planetViewer';
@@ -169,26 +172,44 @@ function RendersPanel({ scene, planet, renders, onCommission }: RendersProps) {
     );
 }
 
-function UnmappedPanel({ planet }: { planet: BodyInfo }) {
+function UnmappedPanel({ scene, planet, bodyId }: { scene: SolarScene; planet: BodyInfo; bodyId: string }) {
     const [isStoryOpen, setIsStoryOpen] = useState(false);
+    const mapped = useMappedPart(scene);
+    const survey = surveys[bodyId];
 
     return (
-        <section className={`${styles.panel} ${styles.unmapped}`} aria-label={planet.name}>
-            <div className={styles.main}>
-                <Name planet={planet} />
-                <Facts planet={planet} />
-                <p className={styles.idea}>No renders yet. Got an idea for one?</p>
-                <div className={styles.actions}>
-                    <button className="btn btn-main" onClick={() => openDialogWithHistory('commissionDialog')}>Commission a world</button>
+        <>
+            {survey && (
+                <>
+                    <svg className={styles.wire} aria-hidden="true"><path id="stationLine" /></svg>
+                    <div id="stationSpot" className={styles.stationSpot} />
+                    <div className={styles.caption}>
+                        <strong>{survey.title}</strong>
+                        <p>{survey.note}</p>
+                    </div>
+                </>
+            )}
+            <section id="surveyPanel" className={`${styles.panel} ${styles.unmapped}`} aria-label={planet.name}>
+                <div className={styles.main}>
+                    {survey && <SurveyMap colors={survey.colors} mapped={mapped} />}
+                    <div className={styles.name}>
+                        <h2>{planet.name}</h2>
+                        {survey && <span className={styles.mapped} aria-hidden="true">{Math.round(mapped * 100)}% mapped</span>}
+                    </div>
+                    <p>No renders yet. {!survey && 'Got an idea for one?'}</p>
+                    {survey && <p className={styles.idea}>{survey.invite}</p>}
+                    <div className={styles.actions}>
+                        <button className="btn btn-main" onClick={() => openDialogWithHistory('commissionDialog')}>Commission a world</button>
+                    </div>
+                    <div>
+                        <button className="link" aria-expanded={isStoryOpen} onClick={() => setIsStoryOpen(!isStoryOpen)}>
+                            {isStoryOpen ? 'Read less' : 'Read more'}
+                        </button>
+                    </div>
+                    {isStoryOpen && <Story planet={planet}><Facts planet={planet} /></Story>}
                 </div>
-                <div>
-                    <button className="link" aria-expanded={isStoryOpen} onClick={() => setIsStoryOpen(!isStoryOpen)}>
-                        {isStoryOpen ? 'Read less' : 'Read more'}
-                    </button>
-                </div>
-                {isStoryOpen && <Story planet={planet} />}
-            </div>
-        </section>
+            </section>
+        </>
     );
 }
 
@@ -208,6 +229,6 @@ export function PlanetPanel({ scene, onCommission }: Props) {
 
     const planet = bodyInfo[bodyId];
     const renders = rendersOf(bodyId);
-    if (renders.length === 0) return <UnmappedPanel planet={planet} />;
+    if (renders.length === 0) return <UnmappedPanel scene={scene} planet={planet} bodyId={bodyId} />;
     return <RendersPanel scene={scene} planet={planet} renders={renders} onCommission={onCommission} />;
 }

@@ -33,9 +33,12 @@ export class CelestialBody {
     wobbleDown: boolean;
     readonly radius: number;
     readonly localCenter: THREE.Vector3;
+    readonly room: number;
     readonly pivot: THREE.Object3D | null;
     readonly orbitSpeed: number = 0;
     readonly pivotOffset: Axes = {};
+    /** Things around the planet that are not a part of its model, like satellites. They turn with it when it is turned by hand. */
+    readonly companions: THREE.Object3D[] = [];
 
     /**
      * @param config - wpis ciała z config/systems.ts (id, position, spin, orbit, scale, wobble, showInBar)
@@ -49,6 +52,7 @@ export class CelestialBody {
         this.mesh = mesh;
         this.wobble = config.wobble ?? null;
         this.wobbleDown = false;
+        this.room = config.room ?? 1;
 
         if (config.scale !== undefined) mesh.scale.setScalar(config.scale);
         const bounds = measureBounds(mesh);

@@ -23,6 +23,9 @@ function setup() {
     scene.add(body.object);
     scene.updateMatrixWorld(true);
     camera.lookAt(body.worldCenter(new THREE.Vector3()));
+    const companion = new THREE.Object3D();
+    body.pivot!.add(companion);
+    body.companions.push(companion);
     const cameraRig = { mode: 'follow' as CameraMode, targetIndex: 0 };
     const view = createSurfaceView({ camera, cameraRig, scene, getBodies: () => [body] });
 
@@ -41,7 +44,7 @@ function setup() {
         const direction = placeDirection(renderPlaces[bodyInfo.venus.images![index]]).transformDirection(mesh.matrixWorld);
         return direction.applyQuaternion(camera.quaternion.clone().invert());
     }
-    return { view, run, seen, mesh };
+    return { view, run, seen, mesh, companion };
 }
 
 describe('placeDirection', () => {
@@ -83,6 +86,27 @@ describe('createSurfaceView', () => {
         view.showRender(0);
         run('focused', 2);
         expect(seen(0).distanceTo(before)).toBeLessThan(0.01);
+    });
+
+    it('turns the things around the planet together with it, and gives them back', () => {
+        const { view, run, mesh, companion } = setup();
+        const start = mesh.quaternion.clone();
+        const none = new THREE.Quaternion();
+        const planetTurn = () => mesh.quaternion.clone().multiply(start.clone().invert());
+
+        run('focused', 2);
+        expect(companion.quaternion.angleTo(none)).toBeGreaterThan(0.1);
+        expect(companion.quaternion.angleTo(planetTurn())).toBeLessThan(0.02);
+        const before = companion.quaternion.clone();
+        view.rotate(0.6, 0.3);
+        run('focused', 0.1);
+        expect(companion.quaternion.angleTo(before)).toBeGreaterThan(0.5);
+        expect(companion.quaternion.angleTo(planetTurn())).toBeLessThan(0.02);
+        view.showRender(3);
+        run('focused', 2);
+        expect(companion.quaternion.angleTo(planetTurn())).toBeLessThan(0.02);
+        run('focusOut', 2);
+        expect(companion.quaternion.angleTo(none)).toBeCloseTo(0);
     });
 
     it('turning by hand does nothing before the planet is close', () => {

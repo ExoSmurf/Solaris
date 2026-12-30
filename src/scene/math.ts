@@ -46,6 +46,13 @@ export function jitterNoise(n: number) {
 }
 
 /**
+ * Random-looking number from 0 to 1, always the same for the same seed.
+ */
+export function randomFrom(seed: number) {
+    return (jitterNoise(seed) + 1) / 2;
+}
+
+/**
  * Przybliżony promień planety na ekranie w pikselach.
  * @param worldRadius - promień planety w jednostkach świata
  * @param distance - odległość kamery od środka planety

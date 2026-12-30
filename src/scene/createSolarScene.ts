@@ -13,6 +13,7 @@ import { createPlanetPicker } from './input/planetPicker.ts';
 import { addLights } from './backdrop.ts';
 import { createRenderLoop } from './loop.ts';
 import { createConstellations } from './world/constellation.ts';
+import { createStationLine } from './hud/stationLine.ts';
 import { createSurfaceView } from './world/surfaceView.ts';
 import { createStarfield } from './backdrop.ts';
 import { createSystemLoader } from './systemLoader.ts';
@@ -103,6 +104,7 @@ export function createSolarScene(container: HTMLElement) {
         hud,
         picker,
         surfaceView,
+        stationLine: createStationLine({ camera, cameraRig, getSystem: () => activeSystem }),
         constellations,
         warp,
         warpStars,
@@ -270,6 +272,12 @@ export function createSolarScene(container: HTMLElement) {
             }
             destination = bodyId;
             leaveSystem();
+        },
+
+        /** Mapped part of the followed planet, from 0 to 1; null when it has renders. It changes on every frame. */
+        mappedPart() {
+            const { bodyId } = store.getSnapshot();
+            return activeSystem?.surveys.find((survey) => survey.bodyId === bodyId)?.mapped ?? null;
         },
 
         /** Turns the close planet to the place of its render with this index. */

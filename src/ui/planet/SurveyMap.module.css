@@ -1,0 +1,12 @@
+.map {
+    flex: none;
+    width: 100%;
+    border: 0.6rem solid #23232c;
+    box-sizing: border-box;
+    background: var(--well);
+    shape-rendering: crispEdges;
+}
+
+.map rect {
+    transition: opacity var(--time-slow);
+}

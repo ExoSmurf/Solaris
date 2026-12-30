@@ -28,6 +28,8 @@ export interface BodyConfig {
     position?: Axes;
     spin: number;
     scale?: number;
+    /** Room for what surrounds the body in the close view, counted in its radii (1 when missing). */
+    room?: number;
     orbit?: { speed: number; position?: Axes };
     wobble?: Wobble;
     /** Small rocks that circle around the body. */
@@ -41,6 +43,8 @@ export interface BodyConfig {
 
 export interface SystemConfig {
     name: string;
+    /** Size of the satellites around unexplored planets, the same in the whole system. */
+    satelliteSize: number;
     bodies: BodyConfig[];
 }
 
@@ -50,6 +54,7 @@ export type SolarNo = 1 | 2;
 export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
     sun: {
         name: 'Solar System',
+        satelliteSize: 0.96,
         bodies: [
             {
                 id: 'sun',
@@ -105,7 +110,7 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
             {
                 id: 'saturn',
                 model: '/models/saturn/saturn.gltf',
-                position: { x: 17 },
+                position: { x: 17.2 },
                 spin: 0.01,
                 orbit: {
                     speed: 0.0008,
@@ -120,7 +125,7 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
             {
                 id: 'pluto',
                 model: '/models/pluto/pluto.gltf',
-                position: { x: -24 },
+                position: { x: -24.6 },
                 spin: 0.01,
                 orbit: {
                     speed: 0.0005,
@@ -132,6 +137,7 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
 
     blackhole: {
         name: 'Black Hole System',
+        satelliteSize: 0.36,
         bodies: [
             {
                 id: 'blackhole',
@@ -173,6 +179,7 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
                 model: '/models/Mirethul/Mirethul.gltf',
                 position: { x: -8 },
                 spin: 0.003,
+                room: 2.2,
                 orbit: {
                     speed: 0.0001,
                     position: { x: 0, y: 0 },
@@ -181,8 +188,9 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
             {
                 id: 'aerolith',
                 model: '/models/Aerolith/aerolith.gltf',
-                position: { x: 11 },
+                position: { x: 12.2 },
                 spin: 0.005,
+                room: 1.1,
                 scale: 2,
                 orbit: {
                     speed: 0.0003,
@@ -192,8 +200,9 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
             {
                 id: 'skarnis',
                 model: '/models/skarnis/skarnis.gltf',
-                position: { z: 15 },
+                position: { z: 18.3 },
                 spin: 0,
+                room: 1.25,
                 scale: 4,
                 orbit: {
                     speed: 0.001,
@@ -203,8 +212,9 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
             {
                 id: 'neptune',
                 model: '/models/neptune/neptune.gltf',
-                position: { y: 0, z: 19 },
+                position: { y: 0, z: 23.3 },
                 spin: 0.007,
+                room: 1.15,
                 orbit: {
                     speed: 0.0002,
                 },

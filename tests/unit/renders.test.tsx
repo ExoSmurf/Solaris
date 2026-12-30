@@ -136,10 +136,12 @@ describe('PlanetPanel', () => {
 
     it('invites to commission a planet without renders', () => {
         renderPanel('saturn');
-        expect(screen.getByText('No renders yet. Got an idea for one?')).toBeTruthy();
+        expect(screen.getByText(/^No renders yet/)).toBeTruthy();
+        expect(screen.getByText('42% mapped')).toBeTruthy();
+        expect(screen.getByText('Scan failed')).toBeTruthy();
         expect(screen.queryByRole('region', { name: 'Story of Saturn' })).toBeNull();
-        expect(screen.getByText('Diameter')).toBeTruthy();
         fireEvent.click(button('Read more'));
+        expect(screen.getByText('Diameter')).toBeTruthy();
         expect(screen.getByRole('region', { name: 'Story of Saturn' })).toBeTruthy();
         fireEvent.click(button('Commission a world'));
         expect(openDialogWithHistory).toHaveBeenCalledWith('commissionDialog');

@@ -1,10 +1,13 @@
 import type { Mesh, MeshStandardMaterial, Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as THREE from 'three';
+import { bodyInfo } from '../../config/info.ts';
+import { surveys as surveyConfigs } from '../../config/surveys.ts';
 import type { SystemConfig } from '../../config/systems.ts';
 import { CelestialBody } from './body.ts';
 import { createDebris } from './debris.ts';
 import { applyWobbles } from './motion.ts';
+import { createSurvey } from './survey.ts';
 
 export type ShadowMode = 'cast' | 'both' | 'none';
 
@@ -77,6 +80,7 @@ interface Options {
  * @param options - scena docelowa i opcjonalny loader (do testów)
  * @returns
  *   root: grupa z całym układem; bodies: ciała w kolejności z configu; byId: ciała po id;
+ *   surveys: mapowanie planet bez zdjęć, przesuwane osobno, po obrocie oglądanej planety;
  *   update(frames = 1): przesuwa każde ciało o `frames` klatek 60 FPS i wykonuje kołysanie (wobble);
  *   unload(): usuwa układ ze sceny i zwalnia pamięć
  */
@@ -101,13 +105,18 @@ export async function loadSolarSystem(config: SystemConfig, { scene, load = load
     });
 
     const debris = await Promise.all(config.bodies.filter((cfg) => cfg.debris).map(async (cfg) => {
-        const { object, radius } = byId.get(cfg.id)!;
+        const { object, radius, companions } = byId.get(cfg.id)!;
         const rocks = createDebris(await load(cfg.debris!.model), cfg.debris!, radius);
         const { x = 0, y = 0, z = 0 } = cfg.position ?? {};
         rocks.object.position.set(x, y, z);
         object.add(rocks.object);
+        companions.push(rocks.object);
         return rocks;
     }));
+
+    const surveys = bodies
+        .filter(({ id }) => surveyConfigs[id] && !bodyInfo[id].images?.length)
+        .map((body) => createSurvey(body, surveyConfigs[body.id], config.satelliteSize));
 
     scene.add(root);
 
@@ -115,6 +124,7 @@ export async function loadSolarSystem(config: SystemConfig, { scene, load = load
         root,
         bodies,
         byId,
+        surveys,
         update(frames = 1) {
             for (const body of bodies) body.update(frames);
             applyWobbles(bodies, frames);
@@ -124,6 +134,7 @@ export async function loadSolarSystem(config: SystemConfig, { scene, load = load
             scene.remove(root);
             for (const body of bodies) body.dispose();
             for (const rocks of debris) rocks.dispose();
+            for (const survey of surveys) survey.dispose();
         },
     };
 }

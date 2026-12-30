@@ -13,6 +13,8 @@ const LEGACY_PLANETA = {
 };
 
 const LEGACY_SCALE = { blackhole: 4, aerolith: 2, skarnis: 4 };
+/** Moved further away on purpose, so satellites of neighbouring planets never meet. */
+const MOVED = { saturn: { x: 17.2 }, pluto: { x: -24.6 }, aerolith: { x: 12.2 }, skarnis: { z: 18.3 }, neptune: { z: 23.3 } };
 const CAST_ONLY_SHADOW = new Set(['sun', 'blackhole']);
 
 const axes = ['x', 'y', 'z'];
@@ -50,7 +52,7 @@ describe('migration: system bodies match legacy blok / blokObj', () => {
 
                 it(`${id}: mesh position and spin`, () => {
                     for (const axis of axes) {
-                        expect(orNull(body.position?.[axis]), `position.${axis}`).toBe(leg.blok[axis] ?? null);
+                        expect(orNull(body.position?.[axis]), `position.${axis}`).toBe(MOVED[id]?.[axis] ?? leg.blok[axis] ?? null);
                     }
                     expect(body.spin).toBe(leg.blok.rotation);
                 });

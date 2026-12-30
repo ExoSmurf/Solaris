@@ -58,7 +58,13 @@ export function createSurfaceView({ camera, cameraRig, scene, getBodies }: Deps)
     const parentTurn = new THREE.Quaternion();
     const spots = new Map<string, Spot[]>();
     const turned = new THREE.Quaternion();
-    const handTurn = new THREE.Quaternion();
+    const handStep = new THREE.Quaternion();
+    /** Rotation of the planet when the camera started to come close. */
+    const startRotation = new THREE.Quaternion();
+    /** Rotation of the planet that keeps it as `turned` for the camera. */
+    const shown = new THREE.Quaternion();
+    const companionTurn = new THREE.Quaternion();
+    const still = new THREE.Quaternion();
     const ownRotation = new THREE.Euler();
     let renderIndex = 0;
     let isTurnedByHand = false;
@@ -121,6 +127,14 @@ export function createSurfaceView({ camera, cameraRig, scene, getBodies }: Deps)
         document.getElementById('renderWire')?.setAttribute('d', wire);
     }
 
+    /**
+     * Turns the things around the planet as much as the planet has turned since the camera started to come close.
+     */
+    function turnCompanions(body: CelestialBody, part: number) {
+        companionTurn.copy(startRotation).invert().premultiply(shown);
+        for (const companion of body.companions) companion.quaternion.slerpQuaternions(still, companionTurn, part);
+    }
+
     return {
         /** Chooses the render to which the planet turns. */
         showRender(index: number) {
@@ -133,8 +147,8 @@ export function createSurfaceView({ camera, cameraRig, scene, getBodies }: Deps)
             const angle = Math.hypot(right, down);
             if (!held || angle === 0) return;
             isTurnedByHand = true;
-            handTurn.setFromAxisAngle(outward.set(down / angle, right / angle, 0), angle);
-            turned.premultiply(handTurn);
+            handStep.setFromAxisAngle(outward.set(down / angle, right / angle, 0), angle);
+            turned.premultiply(handStep);
         },
 
         /** Gives the planet its own rotation back; call before the planets move. */
@@ -153,15 +167,20 @@ export function createSurfaceView({ camera, cameraRig, scene, getBodies }: Deps)
             const goal = goalFor(body);
             if (!held) isTurnedByHand = false;
             if (held && !isTurnedByHand) turned.slerp(goal, isStill ? 1 : 1 - Math.exp(-surface.turnSpeed * dt));
-            if (!held) turned.copy(goal);
+            if (!held) {
+                turned.copy(goal);
+                startRotation.copy(body.mesh.quaternion);
+            }
             amount = THREE.MathUtils.clamp(amount + (isClose ? step : -step), 0, 1);
             light.intensity = surface.light * amount;
             held = amount > 0 ? body : null;
+            const part = THREE.MathUtils.smoothstep(amount, 0, 1);
+            shown.copy(body.mesh.parent!.getWorldQuaternion(parentTurn).invert()).multiply(camera.quaternion).multiply(turned);
+            turnCompanions(body, part);
             if (!held) return;
 
             ownRotation.copy(body.mesh.rotation);
-            body.mesh.parent!.getWorldQuaternion(parentTurn).invert();
-            body.mesh.quaternion.slerp(parentTurn.multiply(camera.quaternion).multiply(turned), THREE.MathUtils.smoothstep(amount, 0, 1));
+            body.mesh.quaternion.slerp(shown, part);
             light.target.position.copy(body.worldCenter(center));
             light.position.set(-0.5, 0.7, 1).applyQuaternion(camera.quaternion).add(center);
             if (cameraRig.mode === 'focused') placeSpots(body);

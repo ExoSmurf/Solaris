@@ -21,7 +21,7 @@
 
 .unmapped {
     display: flex;
-    width: 64rem;
+    width: 54rem;
     height: auto;
     max-height: 66rem;
     padding: var(--space-4);
@@ -149,6 +149,11 @@
     line-height: 1;
 }
 
+.name .mapped {
+    color: var(--accent-text);
+    font-size: var(--font-sm);
+}
+
 .name span,
 .idea {
     color: var(--text-muted);
@@ -173,6 +178,30 @@
     scrollbar-color: var(--control-border) transparent;
     scrollbar-width: thin;
     user-select: text;
+}
+
+/* Under the planet, which stands at `camera.focus.shift` */
+.caption {
+    position: fixed;
+    bottom: 19rem;
+    left: 29%;
+    z-index: var(--z-hud);
+    text-align: center;
+    translate: -50% 0;
+    animation: arrive var(--time-slow) var(--ease-out);
+    pointer-events: none;
+}
+
+.caption strong {
+    font-size: var(--font-lg);
+    font-weight: normal;
+    text-transform: uppercase;
+}
+
+.caption p {
+    margin: 0.4rem 0 0;
+    color: var(--text-soft);
+    font-size: var(--font-sm);
 }
 
 .unmapped .main {
@@ -209,20 +238,6 @@
     text-align: right;
 }
 
-.unmapped .facts {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    column-gap: var(--space-4);
-}
-
-.unmapped .facts div {
-    display: block;
-}
-
-.unmapped .facts dd {
-    text-align: left;
-}
-
 .actions {
     display: flex;
     gap: var(--space-2);
@@ -238,6 +253,26 @@
     stroke: #fff;
     stroke-dasharray: 4 5;
     pointer-events: none;
+}
+
+.stationSpot {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: var(--z-hud);
+    pointer-events: none;
+}
+
+.stationSpot::before {
+    content: '';
+    position: absolute;
+    box-sizing: border-box;
+    translate: -50% -50%;
+}
+
+.stationSpot,
+.wire path {
+    transition: opacity var(--time-slow);
 }
 
 .spots {
@@ -284,6 +319,7 @@
     pointer-events: none;
 }
 
+.stationSpot::before,
 .spots button[aria-current]::before {
     width: 22px;
     height: 22px;

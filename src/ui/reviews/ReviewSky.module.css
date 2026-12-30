@@ -27,7 +27,7 @@
     align-items: flex-start;
     width: 61rem;
     translate: 0 -50%;
-    animation: appear var(--time-slow) 0.2s backwards;
+    animation: appear var(--time-slow) 0.8s backwards;
 }
 
 .review h2 {

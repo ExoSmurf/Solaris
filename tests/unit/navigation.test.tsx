@@ -118,6 +118,8 @@ describe('SkyDock', () => {
         render(<SkyDock scene={scene} />);
         const dock = screen.getByRole('navigation', { name: 'Review topics', hidden: true });
         expect(dock.hasAttribute('inert')).toBe(true);
+        act(() => update({ mode: 'toStars' }));
+        expect(dock.hasAttribute('inert')).toBe(true);
         act(() => update({ mode: 'stars' }));
         expect(dock.hasAttribute('inert')).toBe(false);
         expect(button('The result, 7 reviews').getAttribute('aria-current')).toBe('true');

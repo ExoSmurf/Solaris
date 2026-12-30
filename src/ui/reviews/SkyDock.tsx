@@ -1,13 +1,11 @@
 import { reviewGroups } from '../../config/reviews.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
-import { levelOf } from '../navigation/levels.ts';
 import styles from './SkyDock.module.css';
 
 export function SkyDock({ scene }: { scene: SolarScene }) {
-    const snapshot = useSolar(scene);
-    const { skyIndex, isBusy, isBetweenSystems } = snapshot;
-    const isStowed = isBetweenSystems || levelOf(snapshot) !== 'stars';
+    const { mode, skyIndex, isBusy, isWarping } = useSolar(scene);
+    const isStowed = mode !== 'stars' || isWarping;
 
     return (
         <nav className={styles.dock} aria-label="Review topics" data-stowed={isStowed} inert={isStowed}>
