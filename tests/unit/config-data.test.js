@@ -1,6 +1,6 @@
 import { renderPlaces } from '../../src/config/renders.ts';
 import { describe, it, expect } from 'vitest';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { systems } from '../../src/config/systems.ts';
@@ -181,5 +181,13 @@ describe('places of the renders', () => {
             expect(Math.abs(lat)).toBeLessThanOrEqual(90);
             expect(Math.abs(lon)).toBeLessThanOrEqual(180);
         }
+    });
+});
+
+describe('mobile.html', () => {
+    it('is only an entry: no list of images and no styles of its own', () => {
+        const html = readFileSync(join(ROOT, 'mobile.html'), 'utf8');
+        expect(html).toContain('src="/src/mobile.tsx"');
+        expect(html).not.toMatch(/<img|\.webp|<style/);
     });
 });

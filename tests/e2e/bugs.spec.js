@@ -85,6 +85,16 @@ test.describe('dialogs', () => {
         await expect(page.locator('#galleryDialog')).toBeHidden();
     });
 
+    for (const [button, id] of [['Gallery', 'galleryDialog'], ['Commission', 'commissionDialog']]) {
+        test(`${button} takes the focus when it opens and gives it back`, async ({ page }) => {
+            const opener = page.getByRole('button', { name: button, exact: true });
+            await opener.click();
+            await expect(page.locator(`#${id} :focus`)).toHaveCount(1);
+            await page.keyboard.press('Escape');
+            await expect(opener).toBeFocused();
+        });
+    }
+
     test('X removes the history entry, so Back does not need an extra press', async ({ page }) => {
         await openGalleryImage(page);
         await page.locator('#galleryViewer').getByRole('button', { name: 'Close' }).click();

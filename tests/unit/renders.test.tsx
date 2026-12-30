@@ -121,7 +121,7 @@ describe('PlanetPanel', () => {
     it('opens the full size of the only render of a planet, without a film strip', () => {
         renderPanel('pluto');
         fireEvent.click(button('Full size'));
-        expect(screen.getByAltText('Pluto, render 1 of 1')).toBeTruthy();
+        expect(screen.getByAltText(/^Pluto, render 1 of 1:/)).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Next render', hidden: true })).toBeNull();
     });
 
@@ -148,9 +148,9 @@ describe('PlanetPanel', () => {
     });
 
     it('loads the images of the planet while the camera is locking in', () => {
-        const { update } = renderPanel('venus');
+        const { update } = renderPanel();
         loading.length = 0;
-        act(() => update({ mode: 'focusLock' }));
+        act(() => update({ mode: 'focusLock', bodyId: 'venus' }));
         expect(loading.map(({ src }) => src)).toEqual(rendersOf('venus').map(({ src }) => src));
     });
 });
@@ -173,7 +173,7 @@ describe('Gallery', () => {
         const first = loading[0];
         fireEvent.click(button('Next render'));
         act(() => first.onload?.());
-        const image = screen.getByAltText<HTMLImageElement>('Earth, render 2 of 8');
+        const image = screen.getByAltText<HTMLImageElement>(/^Earth, render 2 of 8:/);
         expect(image.getAttribute('src')).toBe(earth[1].src);
         act(() => loading[1].onload?.());
         expect(image.getAttribute('src')).toBe(earth[1].src.replace('.webp', '-hd.webp'));

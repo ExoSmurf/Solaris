@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import { createStore } from '../../src/lib/store.ts';
 import type { SolarScene, SolarSnapshot } from '../../src/scene/createSolarScene.ts';
 
-/** Atrapa sceny 3D do testów komponentów: stan zmienia się przez `update`, a komendy są śledzone. */
+/** Fake 3D scene for component tests: the state changes through `update`, and the commands are tracked. */
 export function fakeScene(patch: Partial<SolarSnapshot> = {}) {
     const store = createStore<SolarSnapshot>({
         solarNo: 1,

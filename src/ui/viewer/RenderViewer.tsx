@@ -9,16 +9,18 @@ import type { View } from '../../lib/zoomPan.ts';
 import { Dialog } from '../dialog/Dialog.tsx';
 import { closeTopDialog } from '../dialog/dialogHistory.ts';
 import styles from './RenderViewer.module.css';
+import { useTouchGestures } from './useTouchGestures.ts';
 
 const STEP_KEYS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 const MIDDLE = { x: 0, y: 0 };
 
-function ZoomableImage({ render }: { render: Render }) {
+function ZoomableImage({ render, onSwipe }: { render: Render; onSwipe: (step: number) => void }) {
     const src = useHighResImage(render.src);
     const box = useRef<HTMLDivElement>(null);
     const [view, setView] = useState<View>(WHOLE_IMAGE);
     const [size, setSize] = useState({ width: 1, height: 1 });
     const part = visiblePart(view, size);
+    const { onTouchStart, onTouchMove, onTouchEnd } = useTouchGestures(view, setView, onSwipe);
 
     useEffect(() => {
         const element = box.current!;
@@ -79,13 +81,21 @@ function ZoomableImage({ render }: { render: Render }) {
                 className={styles.image}
                 data-zoomed={view.zoom > 1}
                 style={{ '--ratio': render.ratio } as CSSProperties}
-                onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
-                onPointerMove={drag}
+                onPointerDown={(event) => {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    if (event.pointerType === 'touch') {
+                        setSize(event.currentTarget.getBoundingClientRect());
+                        onTouchStart(event);
+                    }
+                }}
+                onPointerMove={(event) => (event.pointerType === 'touch' ? onTouchMove(event) : drag(event))}
+                onPointerUp={onTouchEnd}
+                onPointerCancel={onTouchEnd}
                 onClick={handleClick}
             >
                 <img
                     src={src}
-                    alt={`${render.planet}, render ${render.number} of ${render.total}`}
+                    alt={`${render.planet}, render ${render.number} of ${render.total}: ${render.description}`}
                     draggable={false}
                     style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}
                 />
@@ -115,9 +125,11 @@ interface ContentProps {
     index: number;
     onIndex: (index: number) => void;
     onCommission: (render: Render) => void;
+    /** False loads only the render on the screen, to save mobile data. */
+    preloadsAll?: boolean;
 }
 
-function ViewerContent({ renders, index, onIndex, onCommission }: ContentProps) {
+function ViewerContent({ renders, index, onIndex, onCommission, preloadsAll = true }: ContentProps) {
     const content = useRef<HTMLDivElement>(null);
     const film = useRef<HTMLDivElement>(null);
     const render = renders[index];
@@ -132,8 +144,8 @@ function ViewerContent({ renders, index, onIndex, onCommission }: ContentProps) 
     }, [index]);
 
     useEffect(() => {
-        preloadImages(renders.map(({ src }) => src));
-    }, [renders]);
+        if (preloadsAll) preloadImages(renders.map(({ src }) => src), index);
+    }, [renders, index, preloadsAll]);
 
     function handleKey(event: KeyboardEvent) {
         const step = STEP_KEYS[event.key];
@@ -144,12 +156,17 @@ function ViewerContent({ renders, index, onIndex, onCommission }: ContentProps) 
 
     return (
         <div ref={content} className={styles.content} tabIndex={-1} onKeyDown={handleKey}>
-            <ZoomableImage key={render.src} render={render} />
-            <p className={styles.title}>{render.planet} <span>{render.number} / {render.total}</span></p>
+            <ZoomableImage key={render.src} render={render} onSwipe={(step) => renders.length > 1 && showNext(step)} />
+            <p className={styles.title} aria-live="polite">{render.planet} <span>{render.number} / {render.total}</span></p>
             {renders.length > 1 && (
                 <>
-                    <button className={`btn ${styles.previous}`} aria-label="Previous render" onClick={() => showNext(-1)}>&lt;</button>
-                    <button className={`btn ${styles.next}`} aria-label="Next render" onClick={() => showNext(1)}>&gt;</button>
+                    <button className={`btn ${styles.previous}`} aria-label="Previous render" onClick={() => showNext(-1)}>
+                        <span className={styles.arrow}>&lt;</span><span className={styles.phoneOnly}>Previous</span>
+                    </button>
+                    <button className={`btn ${styles.next}`} aria-label="Next render" onClick={() => showNext(1)}>
+                        <span className={styles.arrow}>&gt;</span><span className={styles.phoneOnly}>Next</span>
+                    </button>
+                    <p className={`${styles.hint} ${styles.phoneOnly}`} aria-hidden="true">Swipe for more</p>
                 </>
             )}
             <div className={styles.bottom}>

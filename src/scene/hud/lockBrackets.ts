@@ -27,9 +27,9 @@ const COORDINATE_DECIMALS = 1;
 const DELTA_DECIMALS = 2;
 
 /**
- * Formatuje pozycję jako "[x, y, z]".
- * @param position - pozycja planety w świecie
- * @returns np. "[3.0, 0.0, -1.2]"
+ * Formats a position as "[x, y, z]".
+ * @param position - position of the planet in the world
+ * @returns e.g. "[3.0, 0.0, -1.2]"
  */
 export function formatCoordinates({ x, y, z }: Position) {
     const format = (value: number) => {
@@ -40,15 +40,15 @@ export function formatCoordinates({ x, y, z }: Position) {
 }
 
 /**
- * Wybiera stan klamer na podstawie trybu kamery.
- * W trakcie lotu z focusu na focus klamry "szukają": zacieśniają się tylko do `searchClosing`.
- * Namierzanie kontynuuje od tego miejsca do pełnego zamknięcia, więc między fazami nie ma skoku.
- * @param mode - tryb kamery z cameraRig
- * @param phaseProgress - postęp bieżącej fazy kamery 0..1
- * @param refocusing - czy trwa lot zakończony automatycznym przybliżeniem (cameraRig.refocusing)
- * @param searchClosing - jak bardzo klamry zacieśniają się w trakcie szukania, 0..1
+ * Chooses the state of the brackets based on the camera mode.
+ * During a flight from focus to focus the brackets "search": they close in only up to `searchClosing`.
+ * The locking goes on from this point to the full closing, so there is no jump between the phases.
+ * @param mode - camera mode from cameraRig
+ * @param phaseProgress - progress of the current phase of the camera 0..1
+ * @param refocusing - whether a flight that ends with an automatic zoom in is going on (cameraRig.refocusing)
+ * @param searchClosing - how much the brackets close in during the search, 0..1
  * @returns
- *   selected: spokojna ramka wokół wybranej planety; searching: szukanie w dużym obszarze; closing: namierzanie; locked: cel namierzony; fading: znikają; hidden: ukryte
+ *   selected: a calm frame around the chosen planet; searching: searching in a large area; closing: locking; locked: target locked; fading: fade away; hidden: hidden
  */
 export function lockBracketsState(
     mode: CameraMode,
@@ -69,11 +69,11 @@ export function lockBracketsState(
 }
 
 /**
- * Fałszywe współrzędne w trakcie szukania: punkt z szukanego obszaru wokół planety, zmieniany co tick.
- * @param position - prawdziwa pozycja planety
- * @param spread - promień szukanego obszaru w jednostkach świata
- * @param tick - numer kroku (zmienia się kilka razy na sekundę); ten sam tick daje ten sam punkt
- * @returns punkt w odległości najwyżej `spread` na każdej osi
+ * Fake coordinates during the search: a point from the searched area around the planet, changed on every tick.
+ * @param position - true position of the planet
+ * @param spread - radius of the searched area in world units
+ * @param tick - number of the step (changes a few times a second); the same tick gives the same point
+ * @returns a point at most `spread` away on every axis
  */
 export function searchCoordinates(position: Position, spread: number, tick: number): Position {
     return {
@@ -84,11 +84,11 @@ export function searchCoordinates(position: Position, spread: number, tick: numb
 }
 
 /**
- * Promień obszaru objętego klamrami, przeliczony z pikseli na jednostki świata przy odległości planety.
- * @param frameSize - bok kwadratu klamer w pikselach
- * @param worldRadius - promień planety w jednostkach świata
- * @param pixelRadius - promień planety na ekranie w pikselach
- * @returns promień obszaru w jednostkach świata (0, gdy planeta nie ma rozmiaru na ekranie)
+ * Radius of the area covered by the brackets, converted from pixels to world units at the distance of the planet.
+ * @param frameSize - side of the bracket square in pixels
+ * @param worldRadius - radius of the planet in world units
+ * @param pixelRadius - radius of the planet on the screen in pixels
+ * @returns radius of the area in world units (0 when the planet has no size on the screen)
  */
 export function searchSpread(frameSize: number, worldRadius: number, pixelRadius: number) {
     if (!(pixelRadius > 0)) return 0;
@@ -96,11 +96,11 @@ export function searchSpread(frameSize: number, worldRadius: number, pixelRadius
 }
 
 /**
- * Prędkość przesunięcia planety między dwiema klatkami.
- * @param previous - pozycja w poprzedniej klatce
- * @param current - pozycja w tej klatce
- * @param dt - czas między klatkami w sekundach
- * @returns jednostki świata na sekundę (0, gdy dt nie jest dodatnie)
+ * Speed of the movement of the planet between two frames.
+ * @param previous - position in the previous frame
+ * @param current - position in this frame
+ * @param dt - time between the frames in seconds
+ * @returns world units per second (0 when dt is not positive)
  */
 export function movementSpeed(previous: Position, current: Position, dt: number) {
     if (!(dt > 0)) return 0;
@@ -111,30 +111,30 @@ export function movementSpeed(previous: Position, current: Position, dt: number)
 }
 
 /**
- * Wygładza wartość, żeby liczba na ekranie nie skakała co klatkę (średnia krocząca wykładnicza).
- * @param previous - poprzednia wygładzona wartość
- * @param next - nowa surowa wartość
- * @param smoothing - 0..1; im bliżej 1, tym wolniej reaguje
- * @returns nowa wygładzona wartość
+ * Smooths a value, so the number on the screen does not jump every frame (exponential moving average).
+ * @param previous - previous smoothed value
+ * @param next - new raw value
+ * @param smoothing - 0..1; the closer to 1, the slower it reacts
+ * @returns new smoothed value
  */
 export function smoothValue(previous: number, next: number, smoothing: number) {
     return previous * smoothing + next * (1 - smoothing);
 }
 
 /**
- * Formatuje prędkość jako "Δ 0.42 u/s".
- * @param speed - jednostki świata na sekundę
+ * Formats a speed as "Δ 0.42 u/s".
+ * @param speed - world units per second
  */
 export function formatDelta(speed: number) {
     return `Δ ${speed.toFixed(DELTA_DECIMALS)} u/s`;
 }
 
 /**
- * Podpina klamry do elementu DOM: kontener z czterema rogami, współrzędnymi w prawym górnym rogu
- * oraz prędkością i paskiem postępu w lewym dolnym rogu. Zmienia DOM tylko przy zmianie.
- * @param element - kontener klamer (np. #lockBrackets)
+ * Connects the brackets to a DOM element: a container with four corners, coordinates in the top right corner,
+ * and the speed and a progress bar in the bottom left corner. Changes the DOM only on a change.
+ * @param element - container of the brackets (e.g. #lockBrackets)
  * @param parts
- *   coordinates: etykieta współrzędnych; delta: etykieta prędkości; progress: wypełnienie paska postępu
+ *   coordinates: label of the coordinates; delta: label of the speed; progress: fill of the progress bar
  */
 export function createLockBrackets(element: HTMLElement, parts: Parts) {
     const last: Record<string, string | null> = { visibility: null, transform: null, size: null, coordinates: null, delta: null, progress: null };
@@ -147,10 +147,10 @@ export function createLockBrackets(element: HTMLElement, parts: Parts) {
 
     return {
         /**
-         * Wyświetla klamry w danym stanie i ramce razem z odczytami.
-         * @param state - wynik lockBracketsState()
-         * @param frame - wynik bracketFrame() albo null, gdy planeta jest poza kadrem
-         * @param readout - teksty i postęp namierzania 0..1
+         * Shows the brackets in the given state and frame together with the readouts.
+         * @param state - result of lockBracketsState()
+         * @param frame - result of bracketFrame(), or null when the planet is out of the frame
+         * @param readout - texts and progress of the locking 0..1
          */
         show(state: BracketsState, frame: Frame | null, readout: Readout) {
             const visibility = frame ? state.visibility : 'hidden';

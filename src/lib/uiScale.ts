@@ -1,20 +1,20 @@
 import { hud } from '../config/settings.ts';
 
-/** Rozmiar projektu, do którego skaluje się cały interfejs (ten sam układ w każdej rozdzielczości). */
+/** Size of the design to which the whole interface is scaled (the same layout in every resolution). */
 const DESIGN_WIDTH = 1666.67;
 const DESIGN_HEIGHT = 937.5;
 
 /**
- * Współczynnik skali interfejsu: ile pikseli CSS ma jedna jednostka projektu.
- * Ta sama wartość co --u w base.css, więc HUD i CSS skalują się razem.
+ * Scale factor of the interface: how many CSS pixels one design unit has.
+ * The same value as --u in tokens.css, so the HUD and CSS scale together.
  */
 export function uiScale() {
     return Math.min(window.innerWidth / DESIGN_WIDTH, window.innerHeight / DESIGN_HEIGHT);
 }
 
 /**
- * Konfiguracja HUD z wartościami w pikselach przeskalowanymi do aktualnej skali interfejsu.
- * @returns ustawienia ramki i celownika
+ * HUD configuration with the values in pixels, scaled to the current scale of the interface.
+ * @returns settings of the frame and the reticle
  */
 export function scaledHud() {
     const s = uiScale();

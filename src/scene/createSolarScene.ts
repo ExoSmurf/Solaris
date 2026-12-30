@@ -19,27 +19,27 @@ import { createStarfield } from './backdrop.ts';
 import { createSystemLoader } from './systemLoader.ts';
 import type { LoadedSystem } from './systemLoader.ts';
 
-/** Stan sceny widoczny dla interfejsu. Nowy obiekt powstaje tylko przy zmianie. */
+/** State of the scene visible to the interface. A new object is made only on a change. */
 export interface SolarSnapshot {
-    /** Pokazany układ: 1 to Słońce, 2 to czarna dziura. */
+    /** The system shown: 1 is the Sun, 2 is the black hole. */
     solarNo: SolarNo;
-    /** Indeks śledzonego ciała w układzie; 0 to ciało centralne. */
+    /** Index of the tracked body in the system; 0 is the central body. */
     targetIndex: number;
-    /** Id śledzonego ciała z config/systems.ts; null, dopóki nic się nie wczytało. */
+    /** Id of the tracked body from config/systems.ts; null until anything has loaded. */
     bodyId: string | null;
     mode: CameraMode;
-    /** Trwa ruch kamery albo przelot, więc sterowanie jest zablokowane. */
+    /** The camera is moving or a warp is going on, so the controls are blocked. */
     isBusy: boolean;
-    /** Od kliknięcia „Next Solar System" do końca przelotu. */
+    /** From the click on "Next Solar System" to the end of the warp. */
     isWarping: boolean;
-    /** Stary układ już odleciał, a nowy jeszcze się nie pojawił. */
+    /** The old system has already flown away, and the new one has not shown up yet. */
     isBetweenSystems: boolean;
     /** Index of the constellation of reviews that the camera looks at. */
     skyIndex: number;
     lowQuality: boolean;
-    /** Id ciał, których modele są już wczytane (postęp na ekranie wejścia). */
+    /** Ids of the bodies whose models are already loaded (progress on the entry screen). */
     loadedIds: string[];
-    /** Oba układy są wczytane i rozgrzane, więc można zacząć. */
+    /** Both systems are loaded and warmed up, so one can start. */
     isLoaded: boolean;
     hasError: boolean;
 }
@@ -47,8 +47,8 @@ export interface SolarSnapshot {
 export type SolarScene = ReturnType<typeof createSolarScene>;
 
 /**
- * Cała scena 3D za jednym interfejsem: interfejs czyta stan (`subscribe`, `getSnapshot`) i wysyła komendy.
- * Scena sama zaczyna wczytywać oba układy.
+ * The whole 3D scene behind one interface: the UI reads the state (`subscribe`, `getSnapshot`) and sends commands.
+ * The scene starts loading both systems by itself.
  */
 export function createSolarScene(container: HTMLElement) {
     const store = createStore<SolarSnapshot>({
@@ -114,7 +114,7 @@ export function createSolarScene(container: HTMLElement) {
     });
 
     /**
-     * Przepisuje stan kamery i układu do snapshotu.
+     * Copies the state of the camera and the system into the snapshot.
      */
     function publish() {
         store.update({
@@ -136,7 +136,7 @@ export function createSolarScene(container: HTMLElement) {
     }
 
     /**
-     * Pokazuje układ, podpina go pod kamerę i uruchamia pętlę.
+     * Shows a system, connects it to the camera and starts the loop.
      */
     async function showSystem(solarNo: SolarNo) {
         const system = await loader.prepare(solarNo);
@@ -148,7 +148,7 @@ export function createSolarScene(container: HTMLElement) {
     }
 
     /**
-     * Start: przygotowuje po kolei oba układy, potem pokazuje pierwszy i ustawia kamerę do wlotu.
+     * Start: prepares both systems one after another, then shows the first one and sets the camera for the flight in.
      */
     async function boot() {
         for (const solarNo of [1, 2] as const) {
@@ -166,7 +166,7 @@ export function createSolarScene(container: HTMLElement) {
     }
 
     /**
-     * Podmienia układ w połowie przelotu, gdy nie widać żadnych planet.
+     * Swaps the system in the middle of the warp, when no planets are visible.
      */
     async function swapSystem() {
         const next = store.getSnapshot().solarNo === 1 ? 2 : 1;
@@ -192,7 +192,7 @@ export function createSolarScene(container: HTMLElement) {
     }
 
     /**
-     * Zwalnia pamięć GPU: układy, gwiazdy, światła i renderer.
+     * Frees the GPU memory: systems, stars, lights and the renderer.
      */
     function releaseGpu() {
         loader.dispose();
@@ -222,17 +222,17 @@ export function createSolarScene(container: HTMLElement) {
         subscribe: store.subscribe,
         getSnapshot: store.getSnapshot,
 
-        /** Wlot do układu z ekranu wejścia. */
+        /** Flight into the system from the entry screen. */
         enter() {
             cameraRig.enter();
         },
 
-        /** Lot do ciała o danym indeksie; `fast` skraca lot (pasek planet). */
+        /** Flight to the body with the given index; `fast` shortens the flight (planet bar). */
         select(index: number, options?: { fast?: boolean }) {
             if (canInteract()) cameraRig.select(index, options);
         },
 
-        /** Lot do następnej planety układu. */
+        /** Flight to the next planet of the system. */
         next() {
             if (canInteract()) cameraRig.select(nextPlanetIndex(getBodies(), cameraRig.targetIndex));
         },
@@ -242,7 +242,7 @@ export function createSolarScene(container: HTMLElement) {
             if (canInteract()) cameraRig.select(nextPlanetIndex(getBodies(), cameraRig.targetIndex, -1));
         },
 
-        /** Powrót do orbity wokół ciała centralnego. */
+        /** Going back to the orbit around the central body. */
         showOverview() {
             if (canInteract()) cameraRig.showOverview();
         },
@@ -252,12 +252,12 @@ export function createSolarScene(container: HTMLElement) {
             if (canInteract()) cameraRig.showStars(index);
         },
 
-        /** Przybliża śledzoną planetę albo oddala kamerę. */
+        /** Zooms in on the tracked planet or zooms the camera out. */
         setFocus(focused: boolean) {
             if (canInteract()) cameraRig.setFocus(focused);
         },
 
-        /** Przelot do drugiego układu; z przybliżenia najpierw oddala kamerę. */
+        /** Warp to the other system; from the close view it first zooms the camera out. */
         nextSolar() {
             leaveSystem();
         },
@@ -290,12 +290,12 @@ export function createSolarScene(container: HTMLElement) {
             constellations.showReview(index);
         },
 
-        /** Tryb niskiej jakości wyłącza efekty (bloom). */
+        /** The low quality mode turns the effects (bloom) off. */
         setLowQuality(lowQuality: boolean) {
             store.update({ lowQuality });
         },
 
-        /** Krótki błysk gwiazd (easter egg po odwiedzeniu wszystkich planet). */
+        /** A short flash of the stars (easter egg after visiting all planets). */
         flashStars() {
             const { material } = starfield;
             const base = material.size;
@@ -305,7 +305,7 @@ export function createSolarScene(container: HTMLElement) {
             }, easterEggs.starFlashDuration * 1000);
         },
 
-        /** Zatrzymuje scenę i zwalnia zasoby. Trwające wczytywanie kończy się w tle, potem znika z pamięci. */
+        /** Stops the scene and releases the resources. Loading that is still going on finishes in the background, then leaves the memory. */
         dispose() {
             if (disposed) return booting;
             disposed = true;
@@ -315,7 +315,7 @@ export function createSolarScene(container: HTMLElement) {
             return booting.then(releaseGpu);
         },
 
-        /** Obiekty Three.js do testów e2e (`?test`). */
+        /** Three.js objects for the e2e tests (`?test`). */
         debug: { scene, camera, renderer },
     };
 }

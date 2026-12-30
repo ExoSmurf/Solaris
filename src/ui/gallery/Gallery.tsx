@@ -63,14 +63,14 @@ export function Gallery({ onCommission, onFlyTo }: Props) {
                                 )}
                             </div>
                             <div className={styles.renders}>
-                                {renders.map(({ src, number, total, ratio }, index) => (
+                                {renders.map(({ src, number, total, ratio, description }, index) => (
                                     <button
                                         key={src}
                                         aria-label={`Open ${name}, render ${number} of ${total}`}
                                         style={{ aspectRatio: ratio, flexGrow: ratio * 100, flexBasis: `${ratio * 20}rem`, maxWidth: `${ratio * 32}rem` }}
                                         onClick={() => openRender(renders, index)}
                                     >
-                                        <img src={src} alt="" loading="lazy" draggable={false} />
+                                        <img src={src} alt={description} loading="lazy" draggable={false} />
                                     </button>
                                 ))}
                             </div>

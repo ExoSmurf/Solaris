@@ -10,6 +10,7 @@ export interface Render {
     total: number;
     /** Width divided by height. */
     ratio: number;
+    description: string;
 }
 
 /**
@@ -17,5 +18,8 @@ export interface Render {
  */
 export function rendersOf(bodyId: string): Render[] {
     const { name, images = [] } = bodyInfo[bodyId];
-    return images.map((image, i) => ({ src: imageUrl(`${bodyId}/${image}`), planet: name, number: i + 1, total: images.length, ratio: renderPlaces[image].ratio }));
+    return images.map((image, i) => {
+        const { ratio, description } = renderPlaces[image];
+        return { src: imageUrl(`${bodyId}/${image}`), planet: name, number: i + 1, total: images.length, ratio, description };
+    });
 }

@@ -30,4 +30,18 @@ describe('preloadImages', () => {
         await settle();
         expect(images).toHaveLength(4);
     });
+
+    it('of a long list loads the high resolution only around the shown image', async () => {
+        const urls = [];
+        vi.stubGlobal('Image', class {
+            set src(url) {
+                urls.push(url);
+                this.onload();
+            }
+        });
+        await preloadImages(['/c.webp', '/d.webp', '/e.webp', '/f.webp', '/g.webp'], 4);
+        expect(urls.slice(5)).toEqual(['/g-hd.webp', '/c-hd.webp', '/f-hd.webp']);
+        await preloadImages([]);
+        expect(urls).toHaveLength(8);
+    });
 });

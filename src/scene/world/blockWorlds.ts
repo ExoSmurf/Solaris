@@ -102,11 +102,14 @@ function createIslands(): Block[] {
         return reachOf(point) > HALF || reachOf(point) < heart + 1 || isGap ? -1 : sorted[0].i;
     };
 
+    const islandOf = new Map<string, number>();
+    visitCube(HALF, (point) => islandOf.set(point.join(), islandAt(point)));
+
     const islands = middles.flatMap((middle, i) => {
         const away = middle.clone().normalize();
         const start = away.clone().multiplyScalar(1.2 + randomFrom(i) * 1.4).round();
         return carve(HALF, (point) => {
-            if (islandAt(point) !== i) return null;
+            if (islandOf.get(point.join()) !== i) return null;
             const [x, y, z] = point;
             return reachOf(point) > HALF - 1
                 ? { color: pick(['#aebccd', '#c9d5e2', '#94a4b8'], noise(x * 0.7, y * 0.7, z * 0.7)) }

@@ -6,26 +6,27 @@ const CLOSE_FALLBACK_MS = 400;
 const pendingCloses = new WeakMap<HTMLDialogElement, { cancel: () => void }>();
 
 /**
- * Czy użytkownik prosi system o ograniczenie animacji.
+ * Whether the user asks the system to reduce animations.
  */
 function prefersReducedMotion() {
     return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
 /**
- * Otwiera dialog jako modalny. Jeśli dialog właśnie znika, przerywa zanikanie zamiast otwierać go od nowa.
+ * Opens the dialog as modal. If the dialog is just fading out, stops the fading instead of opening it again.
+ * It has to be visible first, because the browser does not move the focus into a hidden dialog.
  */
 function openDialog(dialog: HTMLDialogElement) {
     const pending = pendingCloses.get(dialog);
+    dialog.style.display = 'flex';
     if (pending) pending.cancel();
     else if (!dialog.open) dialog.showModal();
-    dialog.style.display = 'flex';
 }
 
 /**
- * Zamyka dialog z animacją zanikania (klasa `closing` w CSS), a `close()` wywołuje dopiero po jej końcu,
- * więc zdarzenie `close` (i sprzątanie podpięte pod nie) przychodzi po animacji.
- * Przy `prefers-reduced-motion` zamyka od razu. Ponowne wywołanie w trakcie zanikania nic nie robi.
+ * Closes the dialog with a fade out animation (the `closing` class in CSS) and calls `close()` only after it ends,
+ * so the `close` event (and the cleanup attached to it) comes after the animation.
+ * With `prefers-reduced-motion` it closes at once. Calling it again during the fading does nothing.
  */
 function closeDialog(dialog: HTMLDialogElement) {
     if (pendingCloses.has(dialog)) return;
@@ -64,14 +65,14 @@ const openDialogs: HTMLDialogElement[] = [];
 let goingBack = false;
 
 /**
- * Ile dialogów jest otwartych według bieżącego wpisu w historii przeglądarki.
+ * How many dialogs are open according to the current entry of the browser history.
  */
 function historyDepth(): number {
     return history.state?.dialogDepth ?? 0;
 }
 
 /**
- * Otwiera dialog nad pozostałymi i zapisuje to w historii, żeby przycisk Wstecz go zamykał.
+ * Opens a dialog over the others and saves it in the history, so the Back button closes it.
  */
 export function openDialogWithHistory(dialogId: string) {
     const dialog = document.getElementById(dialogId) as HTMLDialogElement;
@@ -90,8 +91,8 @@ export function hasOpenDialog() {
 }
 
 /**
- * Zamyka wierzchni dialog, cofając historię. Samo zamknięcie następuje w obsłudze `popstate`,
- * więc przycisk X, Escape i Wstecz działają tak samo.
+ * Closes the top dialog by going back in the history. The closing itself happens in the `popstate` handler,
+ * so the X button, Escape and Back work the same way.
  */
 export function closeTopDialog() {
     if (openDialogs.length === 0 || goingBack) return;
@@ -100,14 +101,14 @@ export function closeTopDialog() {
 }
 
 /**
- * Porządkuje historię, gdy przeglądarka sama zamknęła wierzchni dialog.
+ * Tidies up the history when the browser closed the top dialog by itself.
  */
 export function syncClosedDialog(dialog: HTMLDialogElement) {
     if (openDialogs.at(-1) === dialog) closeTopDialog();
 }
 
 /**
- * Zamyka dialogi, których nie ma w bieżącym wpisie historii.
+ * Closes the dialogs that are not in the current history entry.
  */
 function syncWithHistory() {
     goingBack = false;
@@ -115,7 +116,7 @@ function syncWithHistory() {
 }
 
 /**
- * Podpina obsługę Escape i przycisku Wstecz do zamykania dialogów.
+ * Connects Escape and the Back button to closing dialogs.
  */
 export function initDialogHistory() {
     history.replaceState({ dialogDepth: 0 }, '');

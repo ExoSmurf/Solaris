@@ -61,6 +61,7 @@ export const light = {
 
 export const render = {
     exposure: 1,
+    /** Very dense screens are drawn a bit less sharp, because every pixel costs time on the GPU. */
     maxPixelRatio: 1.5,
     bloom: {
         strength: 0.55,
@@ -165,6 +166,7 @@ export const viewer = {
     wheelStep: 1.15,
     buttonStep: 1.4,
     clickStep: 2,
+    minSwipe: 50,
 };
 
 export const easterEggs = {

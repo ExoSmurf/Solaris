@@ -10,11 +10,11 @@ interface WarpCallbacks {
 }
 
 /**
- * Przesunięcie kamery (w prawo, wzdłuż jej osi X) w danej fazie przelotu.
- * Rozpędzanie: 0 → distance (ease-in), lot: distance, hamowanie: -distance → 0 (ease-out).
- * @param phase - faza przelotu
- * @param progress - postęp fazy 0..1 (ignorowany w 'cruise' i 'idle')
- * @param distance - jak daleko kamera odlatuje od układu
+ * Offset of the camera (to the right, along its X axis) in the given phase of the warp.
+ * Speeding up: 0 → distance (ease-in), flight: distance, braking: -distance → 0 (ease-out).
+ * @param phase - phase of the warp
+ * @param progress - progress of the phase 0..1 (ignored in 'cruise' and 'idle')
+ * @param distance - how far the camera flies away from the system
  */
 export function warpOffset(phase: WarpPhase, progress: number, distance: number) {
     const u = THREE.MathUtils.clamp(progress, 0, 1);
@@ -25,10 +25,10 @@ export function warpOffset(phase: WarpPhase, progress: number, distance: number)
 }
 
 /**
- * Prędkość kamery (jednostki/s) w danej fazie przelotu, zgodna z pochodną warpOffset.
- * @param phase - faza przelotu
- * @param progress - postęp fazy 0..1
- * @param config - ustawienia przelotu
+ * Speed of the camera (units/s) in the given phase of the warp, matching the derivative of warpOffset.
+ * @param phase - phase of the warp
+ * @param progress - progress of the phase 0..1
+ * @param config - settings of the warp
  */
 export function warpSpeed(phase: WarpPhase, progress: number, config: Omit<WarpConfig, 'minCruiseDuration'>) {
     const u = THREE.MathUtils.clamp(progress, 0, 1);
@@ -40,9 +40,9 @@ export function warpSpeed(phase: WarpPhase, progress: number, config: Omit<WarpC
 }
 
 /**
- * Zawija współrzędną w przedział [-bound, bound] (gwiazda, która wyleciała z lewej, wraca z prawej).
- * @param value - współrzędna
- * @param bound - połowa szerokości przedziału (> 0)
+ * Wraps a coordinate into the range [-bound, bound] (a star that left on the left comes back on the right).
+ * @param value - the coordinate
+ * @param bound - half of the width of the range (> 0)
  */
 export function wrapCoordinate(value: number, bound: number) {
     const span = 2 * bound;
@@ -50,12 +50,12 @@ export function wrapCoordinate(value: number, bound: number) {
 }
 
 /**
- * Tworzy przelot między układami: kamera rozpędza się w prawo, leci, aż nowy układ się załaduje,
- * pojawia się na lewo od niego i hamuje. Sam nie rusza kamery, tylko liczy przesunięcie i prędkość.
+ * Creates the warp between systems: the camera speeds up to the right, flies until the new system is loaded,
+ * shows up to the left of it and brakes. It does not move the camera itself, it only computes the offset and the speed.
  * @param config - settings.warp
  * @returns
- *   start({onCruise, onDone}): zaczyna przelot; onCruise wołane raz, gdy stary układ jest już poza kadrem;
- *   arrive(): nowy układ gotowy, można hamować; update(dt): zwraca {offset, speed, intensity}
+ *   start({onCruise, onDone}): starts the warp; onCruise is called once, when the old system is out of the frame;
+ *   arrive(): the new system is ready, braking can start; update(dt): returns {offset, speed, intensity}
  */
 export function createWarpTransition(config: WarpConfig) {
     let phase: WarpPhase = 'idle';
@@ -112,11 +112,11 @@ export function createWarpTransition(config: WarpConfig) {
 }
 
 /**
- * Tworzy warstwę gwiazd przelotu: smugi przyklejone do kamery, które przesuwają się w lewo
- * z prędkością kamery i wydłużają się wraz z nią (rozmycie ruchu). Kolory jak w zwykłym starfieldzie.
+ * Creates the layer of warp stars: streaks fixed to the camera, which move to the left
+ * with the speed of the camera and get longer with it (motion blur). The colors are as in the ordinary starfield.
  * @param config - settings.warp.stars
  * @returns
- *   update(dt, speed, intensity, camera): przesuwa smugi i ustawia je przed kamerą
+ *   update(dt, speed, intensity, camera): moves the streaks and puts them in front of the camera
  */
 export function createWarpStars(config: typeof warpSettings.stars) {
     const { count, nearDepth, farDepth, screenMargin, streakDuration, hue, saturation } = config;

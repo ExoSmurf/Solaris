@@ -1,16 +1,18 @@
 import { showErrorScreen } from './ui/ErrorScreen.tsx';
 
 /**
- * Czy przeglądarka udostępnia WebGL (bez akceleracji sprzętowej zwykle go nie ma).
+ * Whether the browser gives access to WebGL 2 (without hardware acceleration it usually does not).
+ * The test context is released at once. Otherwise the browser closes it while the planets load, and the page freezes.
  */
 function supportsWebGL() {
-    const canvas = document.createElement('canvas');
-    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+    const context = document.createElement('canvas').getContext('webgl2');
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return context !== null;
 }
 
 /**
- * Wymuszony błąd do podglądu na serwerze deweloperskim: `?forceError=webgl`.
- * Na produkcji zawsze zwraca null.
+ * An error forced for preview on the development server: `?forceError=webgl`.
+ * In production it always returns null.
  */
 function forcedError(): 'webgl' | null {
     if (!import.meta.env.DEV) return null;

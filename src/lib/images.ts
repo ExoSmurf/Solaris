@@ -39,9 +39,11 @@ function load(url: string) {
 }
 
 /**
- * Loads images in the background: first all normal versions, then the high resolution ones, one after another.
+ * Loads images in the background: first all normal versions, then the high resolution ones of the shown image,
+ * the next one and the previous one.
  */
-export async function preloadImages(urls: string[]) {
+export async function preloadImages(urls: string[], shown = 0) {
+    if (urls.length === 0) return;
     await Promise.all(urls.map(load));
-    for (const url of urls) await load(highResUrl(url));
+    for (const step of [0, 1, -1]) await load(highResUrl(urls.at((shown + step) % urls.length)!));
 }

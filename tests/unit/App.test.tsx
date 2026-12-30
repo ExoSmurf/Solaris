@@ -13,6 +13,7 @@ function renderApp() {
 }
 
 beforeEach(() => {
+        Element.prototype.animate = vi.fn<Element['animate']>();
     vi.stubGlobal('requestAnimationFrame', () => 1);
     vi.stubGlobal('cancelAnimationFrame', () => {});
 });

@@ -1,10 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { seo } from './tools/seo.ts';
 
 export default defineConfig(({ command }) => ({
     base: './',
-    plugins: [react()],
+    plugins: [react(), seo()],
     esbuild: command === 'build'
         ? { pure: ['console.log', 'console.info', 'console.debug'], legalComments: 'none' }
         : {},
@@ -17,6 +18,7 @@ export default defineConfig(({ command }) => ({
     build: {
         target: 'es2022',
         cssMinify: 'lightningcss',
+        chunkSizeWarningLimit: 650,
         rollupOptions: {
             input: {
                 main: fileURLToPath(new URL('./index.html', import.meta.url)),

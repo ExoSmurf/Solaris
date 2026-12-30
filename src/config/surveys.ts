@@ -5,8 +5,6 @@ export type SurveyStyle = 'crumble' | 'fog' | 'drift' | 'raise' | 'far';
 export interface SurveyConfig {
     /** What the unexplored places look like; each style is described in `scene/world/survey.ts`. */
     style: SurveyStyle;
-    /** Number of blocks along the longest side, for a planet cut out of its model. */
-    detail?: number;
     /** Distances and the width of the beam are counted in radii of the planet. */
     satellites: { count: number; near: number; far: number; reach: number; station: StationName };
     /** For about how many seconds a mapped place stays mapped. */
@@ -22,7 +20,6 @@ export interface SurveyConfig {
 export const surveys: Record<string, SurveyConfig> = {
     saturn: {
         style: 'crumble',
-        detail: 40,
         satellites: { count: 4, near: 1.35, far: 1.5, reach: 0.26, station: 'wheel' },
         memory: 13,
         title: 'Scan failed',

@@ -8,8 +8,6 @@ import { createSatellites } from './satellites.ts';
 import { addSurveyStyle } from './surveyMaterial.ts';
 import { modelBounds, voxelize } from './voxels.ts';
 
-export type Survey = ReturnType<typeof createSurvey>;
-
 /** Side of one place, in radii of the planet. A place is mapped as a whole. */
 const PLACE_SIZE = 0.25;
 /** Places of one patch, this many in a row, are lost at a similar time. */
@@ -24,6 +22,7 @@ const WARMUP_STEP = 0.5;
 const GLOW_SIZE = 0.4;
 const MIN_GLOW = 0.15;
 
+/** Blocks along the longest side of a planet that is cut out of its model. */
 const DETAIL = 24;
 const CLOUD_COUNT = 620;
 const CLOUD_COLOR = 0x8f9a8c;
@@ -79,10 +78,10 @@ function groundOf(blocks: Block[]) {
 /**
  * Blocks of the planet: its own block world, clouds, or the model from the file cut into blocks.
  */
-function createBlocks(id: string, root: THREE.Object3D, { style, detail = DETAIL }: SurveyConfig): Block[] {
+function createBlocks(id: string, root: THREE.Object3D, { style }: SurveyConfig): Block[] {
     if (blockWorlds[id]) return blockWorlds[id]();
     if (style === 'fog') return createClouds();
-    const { voxels, cell } = voxelize(root, detail);
+    const { voxels, cell } = voxelize(root, DETAIL);
     return voxels.map((voxel) => ({ ...voxel, size: new THREE.Vector3().setScalar(cell) }));
 }
 

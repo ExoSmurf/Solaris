@@ -5,6 +5,7 @@ import { bodyInfo } from '../../config/info.ts';
 import { motion } from '../../config/settings.ts';
 import { surveys as surveyConfigs } from '../../config/surveys.ts';
 import type { BodyConfig, SystemConfig } from '../../config/systems.ts';
+import { createBreaks } from '../breaks.ts';
 import { CelestialBody } from './body.ts';
 import { createDebris } from './debris.ts';
 import { applyWobbles } from './motion.ts';
@@ -15,10 +16,10 @@ import { buildTerrain } from './terrain.ts';
 const gltfLoader = new GLTFLoader();
 
 /**
- * Ładuje model GLTF.
- * @param url - ścieżka do pliku .gltf (np. z config/systems.ts)
- * @param loader - loader do użycia; domyślnie wspólny GLTFLoader (w testach można podać atrapę)
- * @returns korzeń załadowanej sceny modelu
+ * Loads a GLTF model.
+ * @param url - path to the .gltf file (e.g. from config/systems.ts)
+ * @param loader - loader to use; by default the shared GLTFLoader (tests can pass a fake)
+ * @returns root of the loaded scene of the model
  */
 export async function loadModel(url: string, loader: Pick<GLTFLoader, 'loadAsync'> = gltfLoader): Promise<Object3D> {
     const gltf = await loader.loadAsync(url);
@@ -67,15 +68,15 @@ interface Options {
 }
 
 /**
- * Ładuje cały układ (wszystkie modele równolegle), buduje ciała, podpina dzieci pod rodziców i dodaje układ do sceny.
- * Jeśli któryś model się nie załaduje, nic nie trafia do sceny, a Promise kończy się błędem.
- * @param config - układ z config/systems.ts (np. systems.sun)
- * @param options - scena docelowa i opcjonalny loader (do testów)
+ * Loads a whole system (all models in parallel), builds the bodies with breaks for the page to draw, attaches children to parents and adds the system to the scene.
+ * If any model fails to load, nothing gets into the scene and the Promise ends with an error.
+ * @param config - system from config/systems.ts (e.g. systems.sun)
+ * @param options - target scene and an optional loader (for tests)
  * @returns
- *   root: grupa z całym układem; bodies: ciała w kolejności z configu; byId: ciała po id;
- *   surveys: mapowanie planet bez zdjęć, przesuwane osobno, po obrocie oglądanej planety;
- *   update(frames = 1): przesuwa każde ciało o `frames` klatek 60 FPS i wykonuje kołysanie (wobble);
- *   unload(): usuwa układ ze sceny i zwalnia pamięć
+ *   root: group with the whole system; bodies: bodies in the order from the config; byId: bodies by id;
+ *   surveys: mapping of planets without renders, moved separately, after the watched planet has turned;
+ *   update(frames = 1): moves every body by `frames` 60 FPS frames and does the wobble;
+ *   unload(): removes the system from the scene and frees the memory
  */
 export async function loadSolarSystem(config: SystemConfig, { scene, load = loadModel, onBodyLoaded }: Options) {
     const root = new THREE.Group();
@@ -85,11 +86,15 @@ export async function loadSolarSystem(config: SystemConfig, { scene, load = load
         return mesh;
     }));
 
-    const terrains = config.bodies.map(({ id }, i) => buildTerrain(id, meshes[i]) ?? buildStar(id, meshes[i]));
-    const bodies = config.bodies.map((cfg, i) => {
+    const takeBreak = createBreaks();
+    const terrains: ReturnType<typeof buildTerrain | typeof buildStar>[] = [];
+    const bodies: CelestialBody[] = [];
+    for (const [i, cfg] of config.bodies.entries()) {
+        await takeBreak();
+        terrains.push(buildTerrain(cfg.id, meshes[i]) ?? buildStar(cfg.id, meshes[i]));
         separateSurfaces(meshes[i]);
-        return new CelestialBody(cfg, meshes[i]);
-    });
+        bodies.push(new CelestialBody(cfg, meshes[i]));
+    }
     const byId = new Map(bodies.map((body) => [body.id, body]));
 
     config.bodies.forEach((cfg, i) => {
@@ -107,9 +112,11 @@ export async function loadSolarSystem(config: SystemConfig, { scene, load = load
         return rocks;
     }));
 
-    const surveys = bodies
-        .filter(({ id }) => surveyConfigs[id] && !bodyInfo[id].images?.length)
-        .map((body) => createSurvey(body, surveyConfigs[body.id], config.satelliteSize));
+    const surveys: ReturnType<typeof createSurvey>[] = [];
+    for (const body of bodies.filter(({ id }) => surveyConfigs[id] && !bodyInfo[id].images?.length)) {
+        await takeBreak();
+        surveys.push(createSurvey(body, surveyConfigs[body.id], config.satelliteSize));
+    }
 
     scene.add(root);
 

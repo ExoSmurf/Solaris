@@ -1,0 +1,57 @@
+@import './tokens.css';
+@import './base.css';
+@import './controls.css';
+@import './dialogs.css';
+
+:root {
+    --u: 0.1rem;
+
+    --font-xs: 1.3rem;
+    --font-sm: 1.4rem;
+    --font-md: 1.6rem;
+    --font-lg: 2.2rem;
+    --font-xl: 3rem;
+}
+
+html {
+    font-size: 62.5%;
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-bottom: 10rem;
+}
+
+html,
+body {
+    overflow: visible;
+}
+
+html:has(dialog[open]) {
+    overflow: hidden;
+}
+
+body {
+    font-size: var(--font-md);
+    line-height: 1.4;
+    user-select: auto;
+}
+
+.link {
+    min-height: 44px;
+}
+
+.no-script {
+    padding: 1.6rem;
+}
+
+.no-script a {
+    color: var(--accent-text);
+}
+
+.no-script ul {
+    padding: 0;
+    list-style: none;
+}
+
+.no-script img {
+    width: 100%;
+}

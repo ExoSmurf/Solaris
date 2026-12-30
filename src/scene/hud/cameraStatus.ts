@@ -6,11 +6,11 @@ interface Status {
 }
 
 /**
- * Wybiera tekst i widoczność statusu kamery na podstawie jej trybu.
- * @param mode - tryb kamery z cameraRig
- * @param targetIndex - indeks śledzonego ciała (0 = ciało centralne, przy locie do niego nic nie pokazujemy)
+ * Chooses the text and visibility of the camera status based on its mode.
+ * @param mode - camera mode from cameraRig
+ * @param targetIndex - index of the tracked body (0 = central body, we show nothing during the flight to it)
  * @returns
- *   visible: widoczny; fading: zanika (po przybliżeniu); hidden: ukryty od razu
+ *   visible: shown; fading: fades away (after zooming in); hidden: hidden at once
  */
 export function cameraStatus(mode: CameraMode, targetIndex: number): Status {
     if (mode === 'travel' && targetIndex !== 0) return { text: 'searching...', visibility: 'visible' };
@@ -21,9 +21,9 @@ export function cameraStatus(mode: CameraMode, targetIndex: number): Status {
 }
 
 /**
- * Podpina status kamery do elementu DOM. Zmienia tekst i atrybut `data-state` tylko wtedy, gdy się zmieniły.
- * Przy `hidden` tekst nie jest czyszczony od razu, żeby nie mignął pusty napis.
- * @param element - element statusu (np. #cameraStatus)
+ * Connects the camera status to a DOM element. Changes the text and the `data-state` attribute only when they have changed.
+ * With `hidden` the text is not cleared at once, so an empty label does not flash.
+ * @param element - the status element (e.g. #cameraStatus)
  */
 export function createCameraStatus(element: HTMLElement) {
     let lastText: string | null = null;
@@ -31,8 +31,8 @@ export function createCameraStatus(element: HTMLElement) {
 
     return {
         /**
-         * Wyświetla status.
-         * @param status - wynik cameraStatus()
+         * Shows the status.
+         * @param status - result of cameraStatus()
          */
         show({ text, visibility }: Status) {
             if (visibility !== 'hidden' && text !== lastText) {

@@ -4,14 +4,17 @@
     font-display: swap;
 }
 
-html {
-    font-size: calc(10 * var(--u));
+@font-face {
+    font-family: 'Minecraft Fallback';
+    src: local('Arial'), local('Liberation Sans');
+    size-adjust: 140%;
+    ascent-override: 62%;
+    descent-override: 9%;
+    line-gap-override: 0%;
 }
 
-:root {
-    --panel-highlight: rgba(255, 255, 255, 0.06);
-    --panel-shadow: 0 calc(0.1667 * 12 * var(--u)) calc(0.6667 * 12 * var(--u)) #000;
-    --accent-soft: rgba(162, 89, 255, 0.28);
+html {
+    font-size: calc(10 * var(--u));
 }
 
 html,
@@ -21,7 +24,7 @@ body {
 
 body {
     margin: 0;
-    font-family: Minecraft;
+    font-family: Minecraft, 'Minecraft Fallback', sans-serif;
     font-size: 1.2rem;
     color: white;
     background-color: black;

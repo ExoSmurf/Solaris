@@ -30,13 +30,13 @@ const FOCUSED_MODES = new Set<CameraMode>(['focusLock', 'focusHold', 'focusZoom'
 const PROGRESS_EPSILON = 1e-9;
 
 /**
- * Przesunięcie punktu, na który patrzy kamera, podczas namierzania celu: szarpane drgania jak przy celowniku,
- * które przeskakują `frequency` razy na sekundę i słabną do zera na końcu fazy.
- * Na starcie i na końcu (elapsed <= 0 i elapsed >= total) przesunięcie wynosi dokładnie 0.
- * @param elapsed - czas od początku namierzania w sekundach
- * @param total - czas namierzania w sekundach
- * @param wobble - amplituda w jednostkach świata i liczba przeskoków na sekundę
- * @returns przesunięcie w prawo (x) i w górę (y) względem widoku kamery
+ * Offset of the point that the camera looks at while locking on a target: jerky shakes, as with a gun sight,
+ * which jump `frequency` times a second and fade to zero at the end of the phase.
+ * At the start and at the end (elapsed <= 0 and elapsed >= total) the offset is exactly 0.
+ * @param elapsed - time since the start of the locking, in seconds
+ * @param total - time of the locking in seconds
+ * @param wobble - amplitude in world units and number of jumps per second
+ * @returns offset to the right (x) and up (y) relative to the camera view
  */
 export function lockWobbleOffset(
     elapsed: number,
@@ -76,16 +76,16 @@ export function skyLook(index: number, { position, look }: Pick<typeof cameraSet
 }
 
 /**
- * Tworzy sterowanie kamerą z trybami:
- * intro (kamera czeka z dala od układu na start),
- * overview (orbita wokół centrum), travel (lot do ciała), follow (śledzenie planety z pozycji domyślnej),
- * focusLock -> focusHold -> focusZoom -> focused (dwufazowe przybliżenie z przystankiem), focusOut (oddalenie),
- * toStars -> stars (nad układem, widok na niebo z opiniami).
- * @param options.camera - kamera sceny
- * @param options.controls - OrbitControls używane w trybie overview
- * @param options.config - `camera` z config/settings.ts (position.start, fov, fly, focus)
- * @param options.onChange - wywoływane przy każdej zmianie trybu
- * @returns sterowanie kamerą; opis metod przy każdej z nich
+ * Creates the camera control with the modes:
+ * intro (the camera waits away from the system for the start),
+ * overview (orbit around the center), travel (flight to a body), follow (tracking a planet from the default position),
+ * focusLock -> focusHold -> focusZoom -> focused (zoom in two phases with a stop), focusOut (zoom out),
+ * toStars -> stars (above the system, a view of the sky with reviews).
+ * @param options.camera - camera of the scene
+ * @param options.controls - OrbitControls used in the overview mode
+ * @param options.config - `camera` from config/settings.ts (position.start, fov, fly, focus)
+ * @param options.onChange - called on every change of the mode
+ * @returns the camera control; the methods are described next to each of them
  */
 export function createCameraRig({ camera, controls, config, onChange = () => {} }: Options) {
     const home = new THREE.Vector3().copy(config.position.start);
@@ -237,22 +237,22 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
     }
 
     return {
-        /** Aktualny tryb kamery */
+        /** Current mode of the camera */
         get mode() {
             return mode;
         },
 
-        /** Czy trwa lot, po którym kamera sama się przybliży (przejście z focusu na focus) */
+        /** Whether a flight is going on, after which the camera zooms in by itself (going from focus to focus) */
         get refocusing() {
             return mode === 'travel' && refocusOnArrival;
         },
 
-        /** Postęp bieżącej fazy w zakresie 0..1 (np. jak daleko jest namierzanie) */
+        /** Progress of the current phase from 0..1 (e.g. how far the locking has got) */
         get phaseProgress() {
             return progress;
         },
 
-        /** Indeks śledzonego ciała w aktywnym układzie (0 = ciało centralne) */
+        /** Index of the tracked body in the active system (0 = central body) */
         get targetIndex() {
             return targetIndex;
         },
@@ -263,20 +263,20 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         },
 
         /**
-         * Czy kamera jest w trakcie ruchu (lot, fazy przybliżania albo oddalanie).
+         * Whether the camera is moving (flight, phases of zooming in, or zooming out).
          */
         isBusy,
 
         /**
-         * Czy kamera jest przybliżona albo właśnie się przybliża.
+         * Whether the camera is zoomed in or is zooming in right now.
          */
         isFocused() {
             return FOCUSED_MODES.has(mode);
         },
 
         /**
-         * Ustawia ciała nowego układu i natychmiast przełącza kamerę na orbitę wokół centrum z pozycji domyślnej.
-         * @param list - ciała układu, centrum pod indeksem 0
+         * Sets the bodies of a new system and switches the camera at once to the orbit around the center, at the default position.
+         * @param list - bodies of the system, the center at index 0
          */
         setBodies(list: RigBody[]) {
             bodies = list;
@@ -293,7 +293,7 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         },
 
         /**
-         * Odsuwa kamerę na pozycję początkową. Stoi tam, dopóki ktoś nie wywoła `enter`.
+         * Moves the camera back to the start position. It stays there until somebody calls `enter`.
          */
         waitForEntry() {
             camera.position.copy(config.intro.start);
@@ -302,8 +302,8 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         },
 
         /**
-         * Wlot do układu: z pozycji początkowej na orbitę wokół centrum.
-         * @returns false, gdy kamera nie czeka na start
+         * Flight into the system: from the start position to the orbit around the center.
+         * @returns false when the camera is not waiting for the start
          */
         enter() {
             if (mode !== 'intro') return false;
@@ -312,11 +312,11 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         },
 
         /**
-         * Rozpoczyna płynny lot do ciała. Indeks 0 oznacza powrót do orbity wokół centrum.
-         * Jeśli kamera jest przybliżona: oddala się, leci do nowej planety i przybliża się na niej ponownie.
-         * @param index - indeks ciała w aktywnym układzie
-         * @param options - fast: krótszy lot (wybór z paska planet)
-         * @returns false, gdy wybór jest ignorowany (ruch w toku, księżyc, brak ciała, to samo ciało)
+         * Starts a smooth flight to a body. Index 0 means going back to the orbit around the center.
+         * If the camera is zoomed in: it zooms out, flies to the new planet and zooms in on it again.
+         * @param index - index of the body in the active system
+         * @param options - fast: a shorter flight (choice from the planet bar)
+         * @returns false when the choice is ignored (a move is going on, a moon, no such body, the same body)
          */
         select(index: number, { fast = false }: { fast?: boolean } = {}) {
             if (isBusy() || !bodies[index]) return false;
@@ -330,8 +330,8 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         },
 
         /**
-         * Rozpoczyna powrót do orbity wokół ciała centralnego (bez ponownego przybliżania).
-         * @returns false, gdy kamera już orbituje albo jest w ruchu
+         * Starts going back to the orbit around the central body (without zooming in again).
+         * @returns false when the camera is already orbiting or is moving
          */
         showOverview,
 
@@ -347,10 +347,10 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         },
 
         /**
-         * Włącza lub wyłącza przybliżenie na śledzoną planetę.
-         * @param on - true: przybliż (dwie fazy z przystankiem); false: oddal
-         * @param options - then: wywoływane po zakończeniu oddalania (tylko przy on = false)
-         * @returns false, gdy zmiana nie jest możliwa (ruch w toku, orbita wokół centrum, już w tym stanie)
+         * Turns the zoom on the tracked planet on or off.
+         * @param on - true: zoom in (two phases with a stop); false: zoom out
+         * @param options - then: called after the zoom out ends (only with on = false)
+         * @returns false when the change is not possible (a move is going on, orbit around the center, already in this state)
          */
         setFocus(on: boolean, { then = null }: { then?: Action | null } = {}) {
             if (isBusy()) return false;
@@ -366,8 +366,8 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
         },
 
         /**
-         * Przesuwa kamerę o jeden krok animacji.
-         * @param dt - czas od poprzedniej klatki w sekundach
+         * Moves the camera by one step of the animation.
+         * @param dt - time since the previous frame in seconds
          */
         update(dt: number) {
             if (bodies.length === 0 || mode === 'intro' || mode === 'stars') return;

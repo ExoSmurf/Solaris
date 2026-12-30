@@ -6,11 +6,11 @@ import { advance } from './motion.ts';
 const MAP_KEYS = ['map', 'lightMap', 'bumpMap', 'normalMap', 'aoMap', 'emissiveMap', 'specularMap'] as const;
 
 /**
- * Mierzy kulę otaczającą model (ze skalą modelu): promień i środek w układzie lokalnym modelu.
- * Środek bywa przesunięty względem punktu zaczepienia modelu (tak jest zbudowana część modeli).
- * Wywoływane przed podpięciem innych ciał (księżyców), żeby ich nie liczyć.
- * @param mesh - model ciała
- * @returns promień w jednostkach świata (0 dla pustego modelu)
+ * Measures the sphere around a model (with the scale of the model): radius and center in the local space of the model.
+ * The center is sometimes moved from the origin of the model (this is how some of the models are built).
+ * Called before other bodies (moons) are attached, so they are not counted.
+ * @param mesh - model of the body
+ * @returns radius in world units (0 for an empty model)
  */
 function measureBounds(mesh: THREE.Object3D) {
     mesh.updateMatrixWorld(true);
@@ -21,7 +21,7 @@ function measureBounds(mesh: THREE.Object3D) {
 }
 
 /**
- * Jedno ciało niebieskie w scenie: model (mesh) i opcjonalny pivot, wokół którego krąży.
+ * One celestial body in the scene: a model (mesh) and an optional pivot that it circles around.
  */
 export class CelestialBody {
     readonly id: string;
@@ -41,8 +41,8 @@ export class CelestialBody {
     readonly companions: THREE.Object3D[] = [];
 
     /**
-     * @param config - wpis ciała z config/systems.ts (id, position, spin, orbit, scale, wobble, showInBar)
-     * @param mesh - załadowany model (gltf.scene)
+     * @param config - entry of the body from config/systems.ts (id, position, spin, orbit, scale, wobble, showInBar)
+     * @param mesh - the loaded model (gltf.scene)
      */
     constructor(config: BodyConfig, mesh: THREE.Object3D) {
         this.id = config.id;
@@ -69,8 +69,8 @@ export class CelestialBody {
     }
 
     /**
-     * Środek widocznego modelu w świecie (uwzględnia obrót, orbitę i przesunięcie modelu względem punktu zaczepienia).
-     * @param target - wektor, do którego zapisać wynik
+     * Middle of the visible model in the world (includes rotation, orbit and the offset of the model from its origin).
+     * @param target - vector to write the result to
      * @returns target
      */
     worldCenter(target: THREE.Vector3) {
@@ -78,23 +78,23 @@ export class CelestialBody {
     }
 
     /**
-     * Obiekt, który dodajemy do sceny lub do rodzica.
-     * @returns pivot, jeśli ciało krąży po orbicie; w przeciwnym razie sam mesh
+     * The object that we add to the scene or to the parent.
+     * @returns the pivot if the body circles on an orbit; otherwise the mesh itself
      */
     get object(): THREE.Object3D {
         return this.pivot ?? this.mesh;
     }
 
     /**
-     * Przesuwa ciało o jeden krok animacji (pozycja, obrót, orbita).
-     * @param frames - ile klatek 60 FPS minęło
+     * Moves the body by one step of the animation (position, rotation, orbit).
+     * @param frames - how many 60 FPS frames have passed
      */
     update(frames = 1) {
         advance(this, frames);
     }
 
     /**
-     * Zwalnia pamięć GPU: geometrie, materiały i tekstury modelu. Po tym ciała nie da się już użyć.
+     * Frees the GPU memory: geometries, materials and textures of the model. After this the body cannot be used.
      */
     dispose() {
         this.mesh.traverse((node) => {

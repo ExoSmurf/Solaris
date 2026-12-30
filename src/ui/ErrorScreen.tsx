@@ -9,7 +9,7 @@ interface Props {
 
 export function ErrorScreen({ reason }: Props) {
     return (
-        <div id="errorScreen">
+        <div id="errorScreen" data-nosnippet>
             <div className="error-panel">
                 <h1>Solaris</h1>
                 {reason === 'webgl' && (
@@ -35,7 +35,7 @@ export function ErrorScreen({ reason }: Props) {
 let root: Root | null = null;
 
 /**
- * Pokazuje ekran błędu nad całą stroną. Działa też wtedy, gdy sceny i reszty interfejsu nie da się uruchomić.
+ * Shows the error screen over the whole page. It works also when the scene and the rest of the interface cannot start.
  */
 export function showErrorScreen(reason: ErrorReason) {
     root ??= createRoot(document.getElementById('errorRoot')!);

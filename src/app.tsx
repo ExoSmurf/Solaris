@@ -7,7 +7,7 @@ import { Hud } from './ui/Hud.tsx';
 import { initDialogHistory } from './ui/dialog/dialogHistory.ts';
 
 /**
- * Przy `?test` w adresie wystawia stan sceny jako `window.__solar`. Korzystają z tego testy e2e.
+ * With `?test` in the address, exposes the scene state as `window.__solar`. The e2e tests use it.
  */
 function exposeForTests(scene: SolarScene) {
     if (!new URLSearchParams(location.search).has('test')) return;

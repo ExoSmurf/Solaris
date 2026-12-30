@@ -1,6 +1,6 @@
 type Axis = 'x' | 'y' | 'z';
 
-/** Wartości na wybranych osiach; brakujące osie zostają bez zmian. */
+/** Values on the chosen axes; missing axes stay unchanged. */
 export type Axes = Partial<Record<Axis, number>>;
 
 interface Turn {
@@ -23,7 +23,7 @@ export interface DebrisConfig {
 
 export interface BodyConfig {
     id: string;
-    /** Ścieżka do pliku .gltf. */
+    /** Path to the .gltf file. */
     /** File with the model. Bodies without it are built in code. */
     model?: string;
     /** Width, height and depth of a body built in code. */
@@ -37,9 +37,9 @@ export interface BodyConfig {
     wobble?: Wobble;
     /** Small rocks that circle around the body. */
     debris?: DebrisConfig;
-    /** Id ciała, wokół którego krąży księżyc. */
+    /** Id of the body that the moon circles around. */
     parent?: string;
-    /** False dla księżyców. */
+    /** False for moons. */
     showInBar?: boolean;
 }
 
@@ -50,10 +50,10 @@ export interface SystemConfig {
     bodies: BodyConfig[];
 }
 
-/** 1: Słońce, 2: czarna dziura. */
+/** 1: the Sun, 2: the black hole. */
 export type SolarNo = 1 | 2;
 
-const modelPath = (bodyId: string, file = 'model') => `/planets/${bodyId}/${file}.gltf`;
+const modelPath = (bodyId: string, file = 'model') => `planets/${bodyId}/${file}.gltf`;
 
 export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
     sun: {
@@ -228,13 +228,13 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
 export const solarSystems: Record<SolarNo, SystemConfig> = { 1: systems.sun, 2: systems.blackhole };
 
 /**
- * Księżyce nie mają przycisku na pasku ani własnego celu dla kamery.
+ * Moons have no button on the bar and no camera target of their own.
  */
 export function isMoon(body: BodyConfig) {
     return body.showInBar === false;
 }
 
-/** Planety potrzebne do „ALL SYSTEMS SCANNED": bez księżyców i ciał centralnych (pierwsze w każdym układzie). */
+/** Planets needed for "ALL SYSTEMS SCANNED": without moons and central bodies (the first one in every system). */
 export const planetIds = Object.values(systems)
     .flatMap((system) => system.bodies.slice(1))
     .filter((body) => !isMoon(body))

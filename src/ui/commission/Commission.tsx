@@ -65,7 +65,7 @@ export function Commission({ reference, onRemoveReference }: Props) {
             {step === 0 && (
                 <div className={styles.step}>
                     <h2 ref={heading} tabIndex={-1}>What do you need?</h2>
-                    <p className={styles.lead}>Fill in what you know, skip the rest.</p>
+                    <p className={styles.lead}>Commissions are open. We agree on the price on Discord.<br />Fill in what you know, skip the rest.</p>
                     {reference && (
                         <div className={styles.reference}>
                             <img src={reference.src} alt="" />

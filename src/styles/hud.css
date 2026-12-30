@@ -370,7 +370,7 @@
     opacity: 0.8;
 }
 
-/* Winieta przelotu: rośnie wraz z prędkością (ustawiane z pętli renderu). */
+/* Warp vignette: grows with the speed (set from the render loop). */
 #warpVignette {
     position: fixed;
     inset: 0;
@@ -380,7 +380,7 @@
     background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.85) 100%);
 }
 
-/* Obracająca się przerywana obwódka wokół najechanej planety. */
+/* A turning dashed ring around the hovered planet. */
 #targetReticle[data-state="hover"]::after {
     content: "";
     position: absolute;
@@ -403,7 +403,7 @@
     }
 }
 
-/* Easter egg: komunikat na dole ekranu. */
+/* Easter egg: a message at the bottom of the screen. */
 #eggToast {
     position: fixed;
     left: 50%;
@@ -425,7 +425,7 @@
     opacity: 0;
 }
 
-/* Pulsowanie celownika w rytm bicia serca (cień, osobno od obrotu). */
+/* Pulsing of the reticle like a heartbeat (shadow, separate from the turning). */
 @keyframes reticle-heartbeat {
     0%, 100% {
         box-shadow: 0 0 0 0 rgba(162, 89, 255, 0);

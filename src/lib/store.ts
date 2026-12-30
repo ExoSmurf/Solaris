@@ -5,8 +5,8 @@ export interface Store<T> {
 }
 
 /**
- * Mały magazyn stanu. Zwraca ten sam obiekt, dopóki żadna wartość się nie zmieni,
- * więc pasuje do `useSyncExternalStore` i nie powoduje zbędnych renderów.
+ * A small state store. It returns the same object until some value changes,
+ * so it works with `useSyncExternalStore` and causes no needless renders.
  */
 export function createStore<T extends object>(initial: T): Store<T> {
     let snapshot = initial;

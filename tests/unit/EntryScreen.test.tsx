@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { earthPieces } from '../../src/config/earthPieces.ts';
 import { systems } from '../../src/config/systems.ts';
 import { openDialogWithHistory } from '../../src/ui/dialog/dialogHistory.ts';
 import { EntryScreen } from '../../src/ui/EntryScreen.tsx';
@@ -8,6 +9,7 @@ import { fakeScene } from './fakeScene.ts';
 
 vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({ openDialogWithHistory: vi.fn() }));
 
+const animate = vi.fn<Element['animate']>();
 const ids = [...systems.sun.bodies, ...systems.blackhole.bodies].map(({ id }) => id);
 
 function setup(loadedIds: string[] = [], isLoaded = false) {
@@ -19,20 +21,14 @@ function setup(loadedIds: string[] = [], isLoaded = false) {
 }
 
 describe('EntryScreen', () => {
-    beforeEach(() => vi.clearAllMocks());
+    beforeEach(() => {
+        vi.clearAllMocks();
+        Element.prototype.animate = animate;
+    });
     afterEach(cleanup);
 
-    it('shows a preview of every planet from the bar, without moons', () => {
-        const { container } = setup();
-        const previews = [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'));
-        expect(previews).toHaveLength(11);
-        expect(previews.some((src) => src!.includes('undefined'))).toBe(false);
-    });
-
-    it('lights up loaded planets and names the first one still loading', () => {
-        const { container } = setup(['sun', 'earth']);
-        const classes = [...container.querySelectorAll('img')].map((img) => img.className);
-        expect(classes.slice(0, 4)).toEqual(['ready', 'loading', 'ready', '']);
+    it('names the first planet that is still loading', () => {
+        setup(['sun', 'earth']);
         expect(screen.getByText(`Loading Venus 2 / ${ids.length}`)).toBeTruthy();
     });
 
@@ -48,6 +44,21 @@ describe('EntryScreen', () => {
         expect(screen.getByText('Preparing the view')).toBeTruthy();
         act(() => update({ isLoaded: true }));
         expect(width()).toBe(100);
+    });
+
+    it('every piece of Earth lands once, and the whole planet comes last', () => {
+        const { update } = setup();
+        expect(animate).not.toHaveBeenCalled();
+        act(() => update({ loadedIds: ids.slice(0, 6) }));
+        const half = animate.mock.calls.length;
+        expect(half).toBeGreaterThan(0);
+        act(() => update({ loadedIds: ids, isLoaded: true }));
+        const played = animate.mock.contexts;
+        expect(played.length).toBeGreaterThan(half);
+        expect(new Set(played).size).toBe(played.length);
+        expect(played).toHaveLength(earthPieces.length - 1);
+        const ends = animate.mock.calls.map(([, options]) => (options as KeyframeAnimationOptions).delay!);
+        expect(Math.max(...ends)).toBe(ends.at(-1));
     });
 
     it('Start works only after loading', () => {

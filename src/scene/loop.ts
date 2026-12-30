@@ -26,14 +26,14 @@ interface Deps {
 }
 
 /**
- * Czy urządzenie jest mobilne (wtedy animacja jest wyłączona).
+ * Whether the device is mobile (then the animation is turned off).
  */
 function isMobile() {
     return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 }
 
 /**
- * Główna pętla animacji: kamera, HUD, ruch planet, celowanie i render z przelotem.
+ * The main animation loop: camera, HUD, planet movement, aiming and render with the warp.
  */
 export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, stationLine, constellations, warp, warpStars, starfield, getSystem, isLowQuality }: Deps) {
     const vignette = document.getElementById('warpVignette')!;
@@ -42,8 +42,8 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
     let request: number | null = null;
 
     /**
-     * Renderuje klatkę z przesunięciem kamery i smugami gwiazd przelotu.
-     * Przesunięcie działa tylko na czas renderu, żeby nie mieszać w stanie kamery.
+     * Renders a frame with the camera offset and the warp star streaks.
+     * The offset works only for the time of the render, so it does not interfere with the camera state.
      */
     function renderWithWarp(dt: number) {
         const { offset, speed, intensity } = warp.update(dt);
@@ -87,14 +87,14 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
     }
 
     return {
-        /** Uruchamia pętlę, jeśli jeszcze nie działa. */
+        /** Starts the loop if it is not running yet. */
         start() {
             if (request !== null || isMobile()) return;
             lastFrameTime = performance.now();
             request = requestAnimationFrame(animate);
         },
 
-        /** Zatrzymuje pętlę. */
+        /** Stops the loop. */
         stop() {
             if (request !== null) cancelAnimationFrame(request);
             request = null;

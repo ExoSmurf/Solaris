@@ -163,3 +163,32 @@
 .footer button:last-child {
     margin-left: auto;
 }
+
+:global(.phone) .dialog {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    padding: 1.2rem max(1.6rem, (100% - 64rem) / 2) 2rem;
+    border: 0;
+    border-radius: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+:global(.phone) .step {
+    flex: 1 0 auto;
+}
+
+:global(.phone) .reference {
+    gap: var(--space-2);
+}
+
+:global(.phone) .reference img {
+    width: 8rem;
+    height: 5rem;
+}
+
+:global(.phone) .step textarea {
+    min-height: 16rem;
+}

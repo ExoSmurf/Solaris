@@ -29,10 +29,10 @@ const SCRAMBLED_CLASS = 'scrambled';
 const FLOW_CLASS = 'scramble-flow';
 
 /**
- * Zamienia jeden znak na jego odpowiednik w piśmie ze stołu do zaklinania (Standard Galactic Alphabet).
- * Litery i cyfry są zamieniane, spacje, interpunkcja i inne znaki zostają bez zmian.
- * @param char - pojedynczy znak
- * @returns znak (lub krótki ciąg) w piśmie galaktycznym
+ * Changes one character into its counterpart in the script of the enchanting table (Standard Galactic Alphabet).
+ * Letters and digits are changed; spaces, punctuation and other characters stay unchanged.
+ * @param char - a single character
+ * @returns the character (or a short string) in the galactic script
  */
 export function toGalactic(char: string) {
     const lower = char.toLowerCase();
@@ -42,9 +42,9 @@ export function toGalactic(char: string) {
 }
 
 /**
- * Deterministyczna liczba z zakresu 0..1 dla danego numeru (ta sama wejściowa zawsze daje ten sam wynik).
- * @param n - dowolna liczba całkowita
- * @returns wartość 0..1
+ * Deterministic number from 0..1 for the given number (the same input always gives the same result).
+ * @param n - any integer
+ * @returns a value 0..1
  */
 function noise01(n: number) {
     const s = Math.sin(n * 78.233 + 1.7) * 43758.5453;
@@ -52,9 +52,9 @@ function noise01(n: number) {
 }
 
 /**
- * Kolejność odkrywania znaków: mniej więcej od lewej do prawej, z losowym rozrzutem.
- * @param length - liczba znaków
- * @returns permutacja indeksów 0..length-1
+ * Order in which the characters are revealed: more or less from left to right, with a random spread.
+ * @param length - number of characters
+ * @returns a permutation of the indexes 0..length-1
  */
 export function revealOrder(length: number) {
     const indices = Array.from({ length }, (_, i) => i);
@@ -63,10 +63,10 @@ export function revealOrder(length: number) {
 }
 
 /**
- * Ile znaków jest już odkrytych przy danym postępie.
- * @param progress - postęp odkrywania 0..1 (przycinany)
- * @param length - liczba znaków do odkrycia
- * @returns liczba odkrytych znaków 0..length
+ * How many characters are already revealed at the given progress.
+ * @param progress - progress of the reveal 0..1 (clamped)
+ * @param length - number of characters to reveal
+ * @returns number of revealed characters 0..length
  */
 export function revealCount(progress: number, length: number) {
     const clamped = Math.min(Math.max(progress, 0), 1);
@@ -74,11 +74,11 @@ export function revealCount(progress: number, length: number) {
 }
 
 /**
- * Zamienia węzeł tekstowy na ciąg spanów: każdy znak do zaszyfrowania dostaje własny span
- * z oryginalną literą (ona wyznacza układ) i znakiem galaktycznym w `data-glyph` (rysowanym nad nią przez CSS).
- * Spacje i interpunkcja zostają zwykłym tekstem, więc łamanie linii się nie zmienia.
- * @param node - węzeł tekstowy do podmiany
- * @returns kontener wstawiony w miejsce węzła i spany znaków
+ * Changes a text node into a row of spans: every character to be scrambled gets its own span
+ * with the original letter (it sets the layout) and the galactic character in `data-glyph` (drawn over it by CSS).
+ * Spaces and punctuation stay as plain text, so line breaks do not change.
+ * @param node - the text node to replace
+ * @returns the container put in place of the node, and the character spans
  */
 function wrapTextNode(node: Text) {
     const document = node.ownerDocument;
@@ -113,7 +113,7 @@ function wrapTextNode(node: Text) {
 }
 
 /**
- * Czy element układa dzieci jako osobne elementy flex/grid (wtedy każdy dodany span byłby osobnym elementem rzędu).
+ * Whether the element lays out its children as separate flex/grid items (then every added span would be a separate item of the row).
  */
 function isFlexOrGrid(element: HTMLElement) {
     const display = element.ownerDocument.defaultView!.getComputedStyle(element).display;
@@ -121,10 +121,10 @@ function isFlexOrGrid(element: HTMLElement) {
 }
 
 /**
- * Wkłada całą zawartość kontenera flex/grid do jednego blokowego spana. Odtwarza to anonimowy blok,
- * który przeglądarka sama tworzy wokół ciągu "tekst, <br>, tekst", więc <br> dalej łamie linie.
- * @param parent - kontener flex/grid z tekstem
- * @returns wstawiony span (do późniejszego rozpakowania)
+ * Puts the whole content of a flex/grid container into one block span. It recreates the anonymous block
+ * that the browser makes itself around the run "text, <br>, text", so <br> still breaks the line.
+ * @param parent - a flex/grid container with text
+ * @returns the inserted span (to unwrap later)
  */
 function wrapFlowContent(parent: HTMLElement) {
     const flow = parent.ownerDocument.createElement('span');
@@ -135,11 +135,11 @@ function wrapFlowContent(parent: HTMLElement) {
 }
 
 /**
- * Tworzy animację "odszyfrowania" tekstu w podanych elementach bez przesuwania układu strony:
- * oryginalne litery zostają na miejscu (niewidoczne), a znaki galaktyczne są rysowane nad nimi.
- * Nowe wywołanie przerywa poprzednie i od razu przywraca jego tekst.
+ * Creates an animation that "deciphers" the text of the given elements without moving the page layout:
+ * the original letters stay in place (invisible), and the galactic characters are drawn over them.
+ * A new call stops the previous one and restores its text at once.
  * @param clock
- *   zegar i planowanie klatek; domyślnie performance.now i requestAnimationFrame
+ *   clock and frame scheduling; by default performance.now and requestAnimationFrame
  */
 export function createScrambler({
     now = () => performance.now(),
@@ -173,10 +173,10 @@ export function createScrambler({
 
     return {
         /**
-         * Pokazuje tekst elementów zaszyfrowany i odszyfrowuje go w czasie `durationSeconds`.
-         * @param elements - elementy z tekstem (np. panel informacji o planecie)
-         * @param durationSeconds - czas odszyfrowania w sekundach
-         * @param delaySeconds - jak długo tekst zostaje w pełni zaszyfrowany, zanim zacznie się odszyfrowywać
+         * Shows the text of the elements scrambled and deciphers it over `durationSeconds`.
+         * @param elements - elements with text (e.g. the panel with planet information)
+         * @param durationSeconds - time of the deciphering in seconds
+         * @param delaySeconds - how long the text stays fully scrambled before the deciphering starts
          */
         reveal(elements: HTMLElement[], durationSeconds: number, delaySeconds = 0) {
             finish();
@@ -210,7 +210,7 @@ export function createScrambler({
         },
 
         /**
-         * Przerywa animację i od razu przywraca oryginalny tekst.
+         * Stops the animation and restores the original text at once.
          */
         cancel: finish,
     };

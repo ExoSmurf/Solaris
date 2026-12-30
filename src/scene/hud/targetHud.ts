@@ -30,7 +30,7 @@ const NO_BRACKETS: BracketsState = { visibility: 'hidden', closing: 0 };
 type Placement = NonNullable<ReturnType<typeof frameAround>>;
 
 /**
- * Nakładka HUD: status kamery, ramka celu wokół śledzonej planety i prędkość namierzania.
+ * HUD overlay: camera status, target frame around the tracked planet and speed of the locking.
  */
 export function createTargetHud({ camera, cameraRig, scene, getBodies, isWarping }: Deps) {
     const { orbitTrail } = hudConfig;
@@ -48,7 +48,7 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies, isWarping
     let orbitBody: CelestialBody | null = null;
 
     /**
-     * Ślad orbity zablokowanej planety: okrąg o jej promieniu wokół Słońca. Ciała-księżyce go nie mają.
+     * Orbit trail of the locked planet: a circle of its radius around the middle of the system. Moons do not have it.
      */
     function syncOrbit(body: CelestialBody, visible: boolean) {
         if (!visible || body.isMoon) {
@@ -81,7 +81,7 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies, isWarping
     let framedBody: CelestialBody | null = null;
 
     /**
-     * Współrzędne pokazywane w ramce; podczas szukania drgają wokół celu.
+     * Coordinates shown in the frame; during the search they shake around the target.
      */
     function bracketCoordinates(bracketsState: { visibility: string }, body: CelestialBody, placement: Placement | null) {
         if (bracketsState.visibility !== 'searching' || !placement) return targetPosition;
@@ -101,7 +101,7 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies, isWarping
     }
 
     /**
-     * Aktualizuje HUD dla śledzonej planety; wołane co klatkę, gdy układ jest gotowy.
+     * Updates the HUD for the tracked planet; called every frame when the system is ready.
      */
     function update(dt: number) {
         const body = getBodies()[cameraRig.targetIndex];

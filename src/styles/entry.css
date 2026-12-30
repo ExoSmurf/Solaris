@@ -1,4 +1,4 @@
-/* Ekran wejścia: postęp wczytywania układów i przycisk Start. */
+/* Entry screen: progress of loading the systems and the Start button. */
 #entryScreen {
     position: fixed;
     inset: 0;
@@ -31,7 +31,8 @@
 }
 
 #entryScreen .entry-panel {
-    height: calc(620 * var(--u));
+    width: 100%;
+    height: calc(700 * var(--u));
 }
 
 #entryScreen h1 {
@@ -58,30 +59,6 @@
     margin-top: calc(10 * var(--u));
     font-size: calc(21 * var(--u));
     color: #a9a9b4;
-}
-
-#entryScreen .entry-planets {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: calc(39 * var(--u));
-    height: calc(120 * var(--u));
-    margin: calc(48 * var(--u)) 0 calc(24 * var(--u));
-}
-
-#entryScreen .entry-planets img {
-    height: calc(73 * var(--u));
-    image-rendering: pixelated;
-    filter: brightness(0) invert(0.22);
-    transition: filter 0.4s ease-out;
-}
-
-#entryScreen .entry-planets img.loading {
-    filter: grayscale(1) brightness(0.8) drop-shadow(0 0 calc(13 * var(--u)) var(--accent));
-}
-
-#entryScreen .entry-planets img.ready {
-    filter: none;
 }
 
 #entryScreen .entry-bar {

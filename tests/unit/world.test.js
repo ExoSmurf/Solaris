@@ -5,6 +5,8 @@ import { separateSurfaces } from '../../src/scene/world/solarSystem.ts';
 import { loadSolarSystem } from '../../src/scene/world/solarSystem.ts';
 import { systems } from '../../src/config/systems.ts';
 
+vi.stubGlobal('requestAnimationFrame', (callback) => setTimeout(callback));
+
 const makeMesh = () => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ map: new THREE.Texture() }));
 const makeGroup = () => {
     const group = new THREE.Group();
@@ -183,7 +185,7 @@ describe('loadSolarSystem', () => {
     it('loads each model path from config', async () => {
         const load = vi.fn(async () => makeGroup());
         await loadSolarSystem(systems.blackhole, { scene: new THREE.Scene(), load });
-        expect(load.mock.calls.map((c) => c[0])).toEqual([...systems.blackhole.bodies.flatMap((b) => b.model ?? []), '/planets/pyrox/rock.gltf']);
+        expect(load.mock.calls.map((c) => c[0])).toEqual([...systems.blackhole.bodies.flatMap((b) => b.model ?? []), 'planets/pyrox/rock.gltf']);
     });
 
     it('bodies without a parent are attached to the system root', async () => {

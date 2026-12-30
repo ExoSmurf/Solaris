@@ -72,6 +72,10 @@ function RendersPanel({ scene, planet, renders, onCommission }: RendersProps) {
         core.current!.children[index].scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
     }, [scene, index]);
 
+    useEffect(() => {
+        preloadImages(renders.map(({ src }) => src), index);
+    }, [renders, index]);
+
     function choose(next: number) {
         setIndex(next);
         scene.showRender(next);

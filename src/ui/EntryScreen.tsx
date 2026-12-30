@@ -1,12 +1,11 @@
 import { bodyInfo } from '../config/info.ts';
-import { isMoon, solarSystems } from '../config/systems.ts';
+import { solarSystems } from '../config/systems.ts';
 import { useSolar } from '../hooks/useSolar.ts';
-import { previewUrl } from '../lib/images.ts';
 import type { SolarScene } from '../scene/createSolarScene.ts';
 import { openDialogWithHistory } from './dialog/dialogHistory.ts';
+import { EarthBuild } from './EarthBuild.tsx';
 
 const bodies = [...solarSystems[1].bodies, ...solarSystems[2].bodies];
-const planets = bodies.filter((body) => !isMoon(body));
 
 interface Props {
     scene: SolarScene;
@@ -20,11 +19,6 @@ export function EntryScreen({ scene, isStarted, onStart }: Props) {
     const steps = loadedIds.length + (isLoaded ? 1 : 0);
     const percent = (steps / (bodies.length + 1)) * 100;
 
-    function planetClass(id: string) {
-        if (loadedIds.includes(id)) return 'ready';
-        return id === current?.id ? 'loading' : '';
-    }
-
     return (
         <div id="entryScreen" className={isStarted ? 'leaving' : ''}>
             <div className="entry-panel">
@@ -32,11 +26,7 @@ export function EntryScreen({ scene, isStarted, onStart }: Props) {
                 <p className="entry-tagline">Exo - Minecraft terrain &amp; renders</p>
                 <p className="entry-lead">Every planet is a world. Fly there and look around.</p>
 
-                <div className="entry-planets">
-                    {planets.map(({ id }) => (
-                        <img key={id} className={planetClass(id)} src={previewUrl(id)} alt="" draggable={false} />
-                    ))}
-                </div>
+                <EarthBuild progress={percent / 100} />
 
                 <div className="entry-bar">
                     <div style={{ width: `${percent}%` }} />

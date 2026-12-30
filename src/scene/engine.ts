@@ -9,12 +9,12 @@ import { camera as cameraConfig, render as renderConfig } from '../config/settin
 export type Engine = ReturnType<typeof createEngine>;
 
 /**
- * Tworzy renderer, scenę, kamerę, sterowanie orbitalne i łańcuch efektów (bloom).
+ * Creates the renderer, scene, camera, orbit controls and the chain of effects (bloom).
  */
 export function createEngine(container: HTMLElement) {
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.debug.checkShaderErrors = import.meta.env.DEV;
-    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, renderConfig.maxPixelRatio));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.LinearToneMapping;
     renderer.toneMappingExposure = renderConfig.exposure;
@@ -64,7 +64,7 @@ export function createEngine(container: HTMLElement) {
         camera,
         orbit,
 
-        /** Renderuje klatkę: z efektami albo, w trybie niskiej jakości, bezpośrednio. */
+        /** Renders a frame: with effects or, in the low quality mode, directly. */
         render(lowQuality: boolean) {
             if (!lowQuality) {
                 composer.render();
@@ -74,7 +74,7 @@ export function createEngine(container: HTMLElement) {
             renderer.render(scene, camera);
         },
 
-        /** Zwalnia renderer, kontekst WebGL i nasłuch okna. */
+        /** Releases the renderer, the WebGL context and the window listener. */
         dispose() {
             window.removeEventListener('resize', resize);
             orbit.dispose();

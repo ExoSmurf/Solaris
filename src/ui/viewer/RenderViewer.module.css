@@ -159,3 +159,129 @@
     border: 2px solid #fff;
     box-shadow: 0 0 0 100rem rgba(0, 0, 0, 0.55);
 }
+
+.phoneOnly,
+:global(.phone) .arrow {
+    display: none;
+}
+
+:global(.phone) .phoneOnly {
+    display: block;
+}
+
+:global(.phone) .viewer {
+    width: 100%;
+    height: 100dvh;
+}
+
+:global(.phone) .image {
+    inset: 7.2rem 0 18rem;
+    width: min(100%, (100dvh - 25.2rem) * var(--ratio));
+    border-radius: 0;
+}
+
+:global(.phone) .title {
+    left: 1.6rem;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.4rem;
+    height: 7.2rem;
+}
+
+:global(.phone) .zoom {
+    right: 1.6rem;
+    height: 7.2rem;
+    gap: 0.8rem;
+}
+
+:global(.phone) .zoom button {
+    min-width: 4.8rem;
+    padding: 0 1.6rem;
+}
+
+:global(.phone) :is(.previous, .next) {
+    top: auto;
+    bottom: 7.8rem;
+    width: calc(50% - 2rem);
+    height: 5rem;
+    padding: 0;
+    translate: none;
+}
+
+:global(.phone) .previous {
+    left: 1.6rem;
+}
+
+:global(.phone) .next {
+    right: 1.6rem;
+}
+
+:global(.phone) .hint {
+    position: absolute;
+    inset: auto 0 14rem;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-sm);
+    text-align: center;
+    pointer-events: none;
+}
+
+.content:has([data-zoomed='true']) .hint {
+    visibility: hidden;
+}
+
+:global(.phone) .bottom {
+    height: auto;
+    padding: 0 1.6rem 2rem;
+}
+
+:global(.phone) .bottom button {
+    flex: 1;
+}
+
+:global(.phone) .film {
+    display: none;
+}
+
+:global(.phone) .map {
+    right: 1.6rem;
+    bottom: 18rem;
+    width: 12rem;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    :global(.phone) .viewer {
+        --side: 25.6rem;
+    }
+
+    :global(.phone) .image {
+        inset: 0 var(--side) 0 0;
+        width: min(100% - var(--side), 100dvh * var(--ratio));
+    }
+
+    :global(.phone) .previous {
+        left: calc(100% - var(--side) + 1.6rem);
+    }
+
+    :global(.phone) :is(.previous, .next) {
+        width: calc(var(--side) / 2 - 2rem);
+    }
+
+    :global(.phone) .hint {
+        left: calc(100% - var(--side));
+    }
+
+    :global(.phone) .bottom {
+        left: calc(100% - var(--side));
+    }
+
+    :global(.phone) .bottom button {
+        padding: 0;
+    }
+
+    :global(.phone) .map {
+        right: calc(var(--side) + 1.6rem);
+        bottom: 1.6rem;
+    }
+}

@@ -22,7 +22,7 @@ const CURSOR_HINTS: Partial<Record<CursorAction, string>> = { 'zoom-in': 'Right-
 const MOUSE_BUTTON = { primary: 0, secondary: 2 };
 
 /**
- * Celowanie myszką w planety: podgląd celownikiem pod kursorem, klik LPM wybiera, PPM przybliża.
+ * Aiming at planets with the mouse: a preview reticle under the cursor, left click selects, right click zooms in.
  */
 export function createPlanetPicker({ engine, cameraRig, getBodies, canInteract }: Deps) {
     const { renderer, camera } = engine;
@@ -42,7 +42,7 @@ export function createPlanetPicker({ engine, cameraRig, getBodies, canInteract }
     let shownCursorAction: CursorAction | null = null;
 
     /**
-     * Rzut ciała na ekran; null, gdy poza kadrem.
+     * Projection of a body onto the screen; null when out of the frame.
      */
     function screenPlacement(body: CelestialBody) {
         body.worldCenter(hoverPosition);
@@ -50,8 +50,8 @@ export function createPlanetPicker({ engine, cameraRig, getBodies, canInteract }
     }
 
     /**
-     * Planety, w które można wycelować: bez księżyców, obecnego celu i ciał poza kadrem.
-     * Z bliska żadna, żeby przypadkowy klik w tło nie odlatywał od oglądanej planety.
+     * Planets that can be aimed at: without moons, the current target and bodies out of the frame.
+     * None from close, so an accidental click on the background does not fly away from the watched planet.
      */
     function hoverCandidates() {
         if (cameraRig.isFocused()) return [];
@@ -65,7 +65,7 @@ export function createPlanetPicker({ engine, cameraRig, getBodies, canInteract }
     }
 
     /**
-     * Ramka celownika wokół ciała na ekranie.
+     * Reticle frame around a body on the screen.
      */
     function hoverFrame(body: CelestialBody) {
         body.worldCenter(hoverPosition);
@@ -73,7 +73,7 @@ export function createPlanetPicker({ engine, cameraRig, getBodies, canInteract }
     }
 
     /**
-     * Ustawia kursor nad sceną i podpowiedź przy nim.
+     * Sets the cursor over the scene and the hint next to it.
      */
     function showCursorAction(action: CursorAction) {
         if (action !== shownCursorAction) {
@@ -89,7 +89,7 @@ export function createPlanetPicker({ engine, cameraRig, getBodies, canInteract }
     }
 
     /**
-     * Szuka planety pod kursorem i ustawia na niej celownik podglądu (albo go chowa).
+     * Looks for a planet under the cursor and puts the preview reticle on it (or hides it).
      */
     function update() {
         camera.updateMatrixWorld();
@@ -112,7 +112,7 @@ export function createPlanetPicker({ engine, cameraRig, getBodies, canInteract }
     }
 
     /**
-     * LPM: kamera leci do planety pod kursorem, celownik znika.
+     * Left click: the camera flies to the planet under the cursor, the reticle disappears.
      */
     function selectHovered() {
         if (hoveredIndex < 0 || !canInteract()) return;
@@ -122,7 +122,7 @@ export function createPlanetPicker({ engine, cameraRig, getBodies, canInteract }
     }
 
     /**
-     * PPM: przybliża zalockowaną planetę albo oddala (to samo co przełącznik Planet Focus).
+     * Right click: zooms in on the locked planet or zooms out (the same as the Planet Focus switch).
      */
     function toggleZoom() {
         if (canInteract()) cameraRig.setFocus(!cameraRig.isFocused());

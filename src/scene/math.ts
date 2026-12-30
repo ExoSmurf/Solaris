@@ -16,9 +16,9 @@ interface FrameConfig {
 }
 
 /**
- * Krzywa wygładzająca ruch: wolny start, szybki środek, wolny koniec.
- * @param t - postęp ruchu (przycinany do zakresu 0..1)
- * @returns wygładzony postęp w zakresie 0..1
+ * Curve that smooths movement: slow start, fast middle, slow end.
+ * @param t - progress of the movement (clamped to the range 0..1)
+ * @returns smoothed progress from 0..1
  */
 export function easeInOutCubic(t: number) {
     const x = THREE.MathUtils.clamp(t, 0, 1);
@@ -26,9 +26,9 @@ export function easeInOutCubic(t: number) {
 }
 
 /**
- * Ease-out: szybki start, miękkie zatrzymanie (klamry "dojeżdżają" do celu).
- * @param t - postęp 0..1 (przycinany)
- * @returns wygładzony postęp 0..1
+ * Ease-out: fast start, soft stop (the brackets "ride up" to the target).
+ * @param t - progress 0..1 (clamped)
+ * @returns smoothed progress 0..1
  */
 export function easeOutCubic(t: number) {
     const x = Math.min(Math.max(t, 0), 1);
@@ -36,9 +36,9 @@ export function easeOutCubic(t: number) {
 }
 
 /**
- * Deterministyczna liczba "losowa" dla danego numeru (ten sam numer zawsze daje tę samą wartość).
- * @param n - dowolna liczba całkowita
- * @returns wartość w zakresie -1..1
+ * Deterministic "random" number for the given number (the same number always gives the same value).
+ * @param n - any integer
+ * @returns a value from -1..1
  */
 export function jitterNoise(n: number) {
     const s = Math.sin(n * 12.9898) * 43758.5453;
@@ -53,12 +53,12 @@ export function randomFrom(seed: number) {
 }
 
 /**
- * Przybliżony promień planety na ekranie w pikselach.
- * @param worldRadius - promień planety w jednostkach świata
- * @param distance - odległość kamery od środka planety
- * @param fovDegrees - pionowy kąt widzenia kamery w stopniach
- * @param viewportHeight - wysokość obszaru renderowania w pikselach
- * @returns promień w pikselach (0, gdy odległość nie jest dodatnia)
+ * Approximate radius of the planet on the screen in pixels.
+ * @param worldRadius - radius of the planet in world units
+ * @param distance - distance of the camera from the middle of the planet
+ * @param fovDegrees - vertical field of view of the camera in degrees
+ * @param viewportHeight - height of the render area in pixels
+ * @returns radius in pixels (0 when the distance is not positive)
  */
 export function screenRadius(worldRadius: number, distance: number, fovDegrees: number, viewportHeight: number) {
     if (!(distance > 0)) return 0;
@@ -67,13 +67,13 @@ export function screenRadius(worldRadius: number, distance: number, fovDegrees: 
 }
 
 /**
- * Liczy kwadrat, w którego rogach są klamry: od rozmiaru ekranu (closing = 0) do szerokości planety (closing = 1).
- * @param center - środek planety na ekranie w pikselach
- * @param radius - promień planety na ekranie w pikselach
- * @param viewport - rozmiar obszaru renderowania
- * @param closing - postęp zamykania 0..1
- * @param config - `hud.brackets` z config/settings.ts
- * @returns lewy górny róg i bok kwadratu w pikselach
+ * Computes the square with the brackets in its corners: from the size of the screen (closing = 0) to the width of the planet (closing = 1).
+ * @param center - middle of the planet on the screen in pixels
+ * @param radius - radius of the planet on the screen in pixels
+ * @param viewport - size of the render area
+ * @param closing - progress of the closing 0..1
+ * @param config - `hud.brackets` from config/settings.ts
+ * @returns top left corner and side of the square in pixels
  */
 export function bracketFrame(
     center: Point,
@@ -91,10 +91,10 @@ export function bracketFrame(
 const scratch = new THREE.Vector3();
 
 /**
- * Rzutuje środek ciała na ekran w pikselach.
- * @param position - pozycja w świecie
- * @param worldRadius - promień ciała w jednostkach świata
- * @returns null, gdy poza kadrem
+ * Projects the middle of a body onto the screen, in pixels.
+ * @param position - position in the world
+ * @param worldRadius - radius of the body in world units
+ * @returns null when out of the frame
  */
 export function projectToScreen(position: THREE.Vector3, worldRadius: number, camera: THREE.PerspectiveCamera) {
     scratch.copy(position).project(camera);
@@ -109,9 +109,9 @@ export function projectToScreen(position: THREE.Vector3, worldRadius: number, ca
 }
 
 /**
- * Ramka wokół ciała na ekranie: rzut środka, promień w pikselach i kwadrat z bracketFrame.
- * @param closing - postęp zamykania ramki 0..1
- * @returns null, gdy ciało jest poza kadrem
+ * Frame around a body on the screen: projection of the middle, radius in pixels and the square from bracketFrame.
+ * @param closing - progress of the frame closing 0..1
+ * @returns null when the body is out of the frame
  */
 export function frameAround(position: THREE.Vector3, worldRadius: number, camera: THREE.PerspectiveCamera, closing: number, config: FrameConfig) {
     const placement = projectToScreen(position, worldRadius, camera);

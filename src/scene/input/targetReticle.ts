@@ -6,14 +6,14 @@ import type { Scrambler } from '../../lib/scrambleText.ts';
 const PLUTO_LABEL = 'STILL A PLANET TO US';
 
 /**
- * Nazwa planety pod kursorem. Easter egg: Pluton po dłuższym najechaniu dostaje własne hasło.
+ * Name of the planet under the cursor. Easter egg: Pluto gets its own line after a longer hover.
  */
 export function createHoverLabel() {
     let hoveredId: string | null = null;
     let hoverSince = 0;
 
     return {
-        /** Etykieta dla planety, na którą teraz wskazuje kursor. */
+        /** Label for the planet that the cursor points at now. */
         labelFor(bodyId: string, name: string, now = performance.now()) {
             if (hoveredId !== bodyId) {
                 hoveredId = bodyId;
@@ -22,7 +22,7 @@ export function createHoverLabel() {
             return bodyId === 'pluto' && now - hoverSince >= easterEggs.plutoDwell * 1000 ? PLUTO_LABEL : name;
         },
 
-        /** Kursor opuścił planetę. */
+        /** The cursor left the planet. */
         clear() {
             hoveredId = null;
         },
@@ -37,12 +37,12 @@ export interface Candidate extends Point {
 }
 
 /**
- * Wybiera ciało pod kursorem na ekranie: trafienie liczy się w promieniu większym niż sama planeta
- * (promień ciała × hitScale, ale nie mniej niż minHitRadius), a z kilku trafionych wygrywa najbliższe kursorowi.
- * @param pointer - pozycja kursora w pikselach
- * @param candidates - środki i promienie ciał na ekranie w pikselach
- * @param config - `hud.hover` z config/settings.ts
- * @returns indeks ciała albo -1, gdy kursor nie jest przy żadnym
+ * Chooses the body under the cursor on the screen: a hit counts within a radius bigger than the planet itself
+ * (body radius × hitScale, but not less than minHitRadius), and of several hits the one closest to the cursor wins.
+ * @param pointer - cursor position in pixels
+ * @param candidates - centers and radii of the bodies on the screen in pixels
+ * @param config - `hud.hover` from config/settings.ts
+ * @returns index of the body, or -1 when the cursor is near none
  */
 export function pickOnScreen(
     pointer: Point,
@@ -63,10 +63,10 @@ export function pickOnScreen(
 }
 
 /**
- * Co kursor może teraz zrobić: wycelować w planetę, przybliżyć albo oddalić zalockowaną planetę, albo nic.
- * @param cameraMode - tryb kamery (cameraRig.mode)
- * @param hovering - czy kursor jest nad planetą, którą można wybrać
- * @param interactive - czy można teraz używać kursora (nic się nie rusza, nie trwa przelot)
+ * What the cursor can do now: aim at a planet, zoom in on or out of the locked planet, or nothing.
+ * @param cameraMode - camera mode (cameraRig.mode)
+ * @param hovering - whether the cursor is over a planet that can be chosen
+ * @param interactive - whether the cursor can be used now (nothing is moving, no warp is going on)
  */
 export function cursorAction(cameraMode: CameraMode, hovering: boolean, interactive: boolean): CursorAction {
     if (!interactive) return 'none';
@@ -77,10 +77,10 @@ export function cursorAction(cameraMode: CameraMode, hovering: boolean, interact
 }
 
 /**
- * Czy naciśnięcie i puszczenie przycisku to kliknięcie, a nie przeciągnięcie (obrót kamery).
- * @param down - pozycja kursora przy naciśnięciu
- * @param up - pozycja kursora przy puszczeniu
- * @param tolerance - największe przesunięcie w pikselach, które dalej jest kliknięciem
+ * Whether pressing and releasing the button is a click and not a drag (turning the camera).
+ * @param down - cursor position at the press
+ * @param up - cursor position at the release
+ * @param tolerance - the biggest movement in pixels that is still a click
  */
 export function isClickGesture(down: Point | null, up: Point, tolerance: number) {
     if (!down) return false;
@@ -88,14 +88,14 @@ export function isClickGesture(down: Point | null, up: Point, tolerance: number)
 }
 
 /**
- * Tworzy celownik podglądu: ramka wokół planety pod kursorem z nazwą.
- * Stan trafia do `data-state` (hidden / hover); wygląd i animacje są w CSS.
- * @param element - kontener celownika (#targetReticle)
- * @param parts - element na nazwę planety
- * @param scrambler - "odszyfrowanie" nazwy
- * @param config - czas odszyfrowania nazwy i opóźnienie startu w sekundach
+ * Creates the preview reticle: a frame around the planet under the cursor, with its name.
+ * The state goes to `data-state` (hidden / hover); the look and animations are in CSS.
+ * @param element - container of the reticle (#targetReticle)
+ * @param parts - element for the planet name
+ * @param scrambler - "deciphering" of the name
+ * @param config - time of deciphering the name and the start delay in seconds
  * @returns
- *   hover(frame, name): pokazuje celownik w ramce z bracketFrame(); hide(): chowa
+ *   hover(frame, name): shows the reticle in the frame from bracketFrame(); hide(): hides it
  */
 export function createTargetReticle(
     element: HTMLElement,
