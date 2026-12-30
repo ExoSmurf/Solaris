@@ -21,6 +21,24 @@ export function edgeProgress(index: number, elapsed: number) {
     return easeInOutCubic((elapsed - index * config.drawDelay) / config.drawDuration);
 }
 
+/** How many times wider than the line its strip is. The rest is room for the soft edge. */
+const STRIP = 3;
+
+/**
+ * Material of the lines. The effects draw without smoothing, so each line fades out at its own edge, over one pixel.
+ */
+function createLineMaterial() {
+    const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+    material.onBeforeCompile = (shader) => {
+        shader.vertexShader = `varying float vAcross;\n${shader.vertexShader}`
+            .replace('#include <begin_vertex>', `#include <begin_vertex>\nvAcross = position.y * ${STRIP.toFixed(1)};`);
+        shader.fragmentShader = `varying float vAcross;\n${shader.fragmentShader}`
+            .replace('#include <color_fragment>', `#include <color_fragment>
+                diffuseColor.a *= clamp(0.5 - (abs(vAcross) - 0.5) / fwidth(vAcross), 0.0, 1.0);`);
+    };
+    return material;
+}
+
 function createStars(places: THREE.Vector3[], material: THREE.Material) {
     const { hue, saturation, twinkle } = starsConfig;
     const color = new THREE.Color().setHSL(hue, saturation, config.starLight);
@@ -54,8 +72,8 @@ function createConstellation(index: number, { camera, cameraRig, starMaterial }:
 
     const stars = createStars(places, starMaterial);
     const shine = stars.geometry.getAttribute('shine');
-    const geometry = new THREE.BoxGeometry(1, 1, 1);
-    const material = new THREE.MeshBasicMaterial({ transparent: true });
+    const geometry = new THREE.PlaneGeometry(1, 1);
+    const material = createLineMaterial();
     const lines = new THREE.InstancedMesh(geometry, material, edges.length);
     lines.frustumCulled = false;
     lines.visible = false;
@@ -67,11 +85,11 @@ function createConstellation(index: number, { camera, cameraRig, starMaterial }:
     const matrix = new THREE.Matrix4();
     const along = new THREE.Vector3();
     const middle = new THREE.Vector3();
-    const size = new THREE.Vector3();
-    const turn = new THREE.Quaternion();
+    const across = new THREE.Vector3();
+    const facing = new THREE.Vector3();
     const color = new THREE.Color();
     const point = new THREE.Vector3();
-    const axis = new THREE.Vector3(1, 0, 0);
+    const eye = new THREE.Vector3(0, 0, config.distance);
     const drawTime = config.drawDelay * (edges.length - 1) + config.drawDuration;
     let chosen = 0;
     let elapsed = 0;
@@ -85,7 +103,10 @@ function createConstellation(index: number, { camera, cameraRig, starMaterial }:
         along.normalize();
         middle.copy(places[a]).addScaledVector(along, config.gap + length / 2);
         const width = length > 0 ? THREE.MathUtils.lerp(config.edgeWidth, config.litEdgeWidth, edgeLight[order]) : 0;
-        lines.setMatrixAt(order, matrix.compose(middle, turn.setFromUnitVectors(axis, along), size.set(length, width, width)));
+        across.subVectors(eye, middle).cross(along).normalize();
+        facing.crossVectors(along, across);
+        matrix.makeBasis(along.multiplyScalar(length), across.multiplyScalar(width * STRIP), facing).setPosition(middle);
+        lines.setMatrixAt(order, matrix);
         lines.setColorAt(order, color.lerpColors(dim, lit, edgeLight[order]));
     }
 

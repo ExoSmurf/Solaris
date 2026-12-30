@@ -300,3 +300,14 @@ test.describe('touch', () => {
         await expect.poll(planet).toBeGreaterThan(0);
     });
 });
+
+test('keyboard hints show only without a touch screen', async ({ page, browser }) => {
+    await openApp(page);
+    await expect(page.locator('footer kbd').first()).toBeVisible();
+
+    const tablet = await browser.newPage({ viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true });
+    await openApp(tablet);
+    await expect(tablet.getByRole('button', { name: /^Graphics/ })).toBeVisible();
+    await expect(tablet.locator('footer kbd').first()).toBeHidden();
+    await tablet.close();
+});

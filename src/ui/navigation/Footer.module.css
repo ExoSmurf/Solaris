@@ -34,3 +34,13 @@
     color: var(--text-soft);
     font: inherit;
 }
+
+@media (hover: none) and (pointer: coarse) {
+    .keys {
+        display: none;
+    }
+
+    .footer button {
+        grid-column: 3;
+    }
+}
