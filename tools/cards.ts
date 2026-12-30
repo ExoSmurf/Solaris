@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { bodyInfo } from '../src/config/info.ts';
 
 /** How a link to one place of the site looks when somebody shares it. Pictures are in `public/embeds/`. */
@@ -109,11 +111,21 @@ export const placeCards: Card[] = [
 ];
 
 /**
+ * Address of a picture. It ends with a mark of the content, because Discord and others keep old pictures:
+ * a changed one has to have a new address.
+ */
+function pictureUrl(file: string, url: string) {
+    const content = readFileSync(new URL(`../public/embeds/${file}`, import.meta.url));
+    const mark = createHash('sha256').update(content).digest('hex').slice(0, 8);
+    return new URL(`embeds/${file}?v=${mark}`, url).href;
+}
+
+/**
  * The card for Discord: a picture that moves, a description and buttons. Discord reads at most 3000 bytes of it.
  * It stretches a big picture to the whole card, so most places have a small one, with the title as text.
  */
 export function discordCard({ path, title, description, discord, color, action, hasCommission }: Card, url: string) {
-    const media = { url: new URL(`embeds/${discord.file}`, url).href };
+    const media = { url: pictureUrl(discord.file, url) };
     const content = discord.isSmall
         ? [{ type: 9, components: [{ type: 10, content: `## ${title}\n${description}` }], accessory: { type: 11, media } }]
         : [{ type: 12, items: [{ media }] }, { type: 10, content: description }];
@@ -137,7 +149,7 @@ export function cardTags(card: Card, url: string) {
     const { path, title, description, image, hasRenders } = card;
     const isHome = path === '';
     const address = new URL(path, url).href;
-    const picture = new URL(`embeds/${image}.jpg`, url).href;
+    const picture = pictureUrl(`${image}.jpg`, url);
     return [
         `<title>${isHome ? title : `${title} - Minecraft terrain by Exo`} | Solaris</title>`,
         `<meta name="description" content="${description}">`,
