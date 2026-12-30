@@ -19,7 +19,7 @@
     user-select: none;
 }
 
-.image {
+.stage {
     --margin: 6rem;
     position: absolute;
     inset: 0;
@@ -33,6 +33,10 @@
     touch-action: none;
 }
 
+.image {
+    height: 100%;
+}
+
 .image img {
     display: block;
     width: 100%;
@@ -41,11 +45,11 @@
     -webkit-user-drag: none;
 }
 
-.image[data-zoomed='true'] {
+.stage[data-zoomed='true'] {
     cursor: grab;
 }
 
-.image[data-zoomed='true']:active {
+.stage[data-zoomed='true']:active {
     cursor: grabbing;
 }
 
@@ -174,10 +178,20 @@
     height: 100dvh;
 }
 
+:global(.phone) .stage {
+    width: 100%;
+    aspect-ratio: auto;
+    border-radius: 0;
+    outline: none;
+}
+
 :global(.phone) .image {
+    position: absolute;
     inset: 7.2rem 0 18rem;
     width: min(100%, (100dvh - 25.2rem) * var(--ratio));
-    border-radius: 0;
+    height: auto;
+    aspect-ratio: var(--ratio);
+    margin: auto;
 }
 
 :global(.phone) .title {
@@ -227,7 +241,7 @@
     pointer-events: none;
 }
 
-.content:has([data-zoomed='true']) .hint {
+:global(.phone) .content:has([data-zoomed='true']) :is(.title, .previous, .next, .hint, .bottom) {
     visibility: hidden;
 }
 
@@ -246,7 +260,7 @@
 
 :global(.phone) .map {
     right: 1.6rem;
-    bottom: 18rem;
+    bottom: 2rem;
     width: 12rem;
 }
 
@@ -281,7 +295,6 @@
     }
 
     :global(.phone) .map {
-        right: calc(var(--side) + 1.6rem);
         bottom: 1.6rem;
     }
 }

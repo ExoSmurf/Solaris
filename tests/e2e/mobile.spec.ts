@@ -125,6 +125,23 @@ test('a swipe changes the render and two fingers zoom it', async ({ page, contex
     await expect(viewer).toContainText('4 / 8');
 });
 
+test('a zoomed render grows out of its frame and covers the whole screen', async ({ page }) => {
+    await openPage(page);
+    await page.getByRole('button', { name: 'Open Earth, render 3 of 8' }).click();
+    await animationsEnd(page);
+    const viewer = page.locator('#phoneViewer');
+    const image = page.getByAltText('Earth, render 3 of 8');
+    const { height } = page.viewportSize()!;
+    expect((await boxOf(image)).height).toBeLessThan(height / 2);
+    for (let press = 0; press < 5; press++) await viewer.getByRole('button', { name: 'Zoom in' }).click();
+    const zoomed = await boxOf(image);
+    expect(zoomed.y).toBeLessThanOrEqual(0);
+    expect(zoomed.y + zoomed.height).toBeGreaterThanOrEqual(height - 1);
+    await expect(viewer.getByRole('button', { name: 'Next render' })).toBeHidden();
+    for (let press = 0; press < 5; press++) await viewer.getByRole('button', { name: 'Zoom out' }).click();
+    await expect(viewer.getByRole('button', { name: 'Next render' })).toBeVisible();
+});
+
 test('everything fits in landscape', async ({ page }) => {
     await page.setViewportSize({ width: 740, height: 360 });
     await openPage(page);

@@ -4,8 +4,8 @@ import { viewer } from '../../config/settings.ts';
 import { useHighResImage } from '../../hooks/useHighResImage.ts';
 import { preloadImages } from '../../lib/images.ts';
 import type { Render } from '../../lib/renders.ts';
-import { clampView, visiblePart, WHOLE_IMAGE, zoomView } from '../../lib/zoomPan.ts';
-import type { View } from '../../lib/zoomPan.ts';
+import { clampView, frameOf, maxZoomOf, visiblePart, WHOLE_IMAGE, zoomView } from '../../lib/zoomPan.ts';
+import type { Frame, View } from '../../lib/zoomPan.ts';
 import { Dialog } from '../dialog/Dialog.tsx';
 import { closeTopDialog } from '../dialog/dialogHistory.ts';
 import { isShortcut } from '../navigation/keyboard.ts';
@@ -17,27 +17,38 @@ const MIDDLE = { x: 0, y: 0 };
 
 function ZoomableImage({ render, onSwipe }: { render: Render; onSwipe: (step: number) => void }) {
     const src = useHighResImage(render.src);
-    const box = useRef<HTMLDivElement>(null);
+    const stage = useRef<HTMLDivElement>(null);
+    const image = useRef<HTMLDivElement>(null);
     const [view, setView] = useState<View>(WHOLE_IMAGE);
-    const [size, setSize] = useState({ width: 1, height: 1 });
-    const part = visiblePart(view, size);
-    const { onTouchStart, onTouchMove, onTouchEnd } = useTouchGestures(view, setView, onSwipe);
+    const [frame, setFrame] = useState<Frame>({ width: 1, height: 1, left: -0.5, right: 0.5, top: -0.5, bottom: 0.5 });
+    const part = visiblePart(view, frame);
+    const { onTouchStart, onTouchMove, onTouchEnd } = useTouchGestures(view, measure, setView, onSwipe);
+
+    function measure() {
+        const measured = frameOf(stage.current!.getBoundingClientRect(), image.current!.getBoundingClientRect());
+        setFrame(measured);
+        return measured;
+    }
+
+    /** Position of the cursor from the middle of the whole image. */
+    function cursorOf({ clientX, clientY }: { clientX: number; clientY: number }) {
+        const { left, top, width, height } = image.current!.getBoundingClientRect();
+        return { x: clientX - left - width / 2, y: clientY - top - height / 2 };
+    }
 
     useEffect(() => {
-        const element = box.current!;
-        const measure = () => ({ width: element.clientWidth, height: element.clientHeight });
+        const element = stage.current!;
 
         function handleWheel(event: WheelEvent) {
             event.preventDefault();
-            const rect = element.getBoundingClientRect();
-            const cursor = { x: event.clientX - rect.left - rect.width / 2, y: event.clientY - rect.top - rect.height / 2 };
-            setSize(measure());
-            setView((current) => zoomView(current, event.deltaY < 0 ? viewer.wheelStep : 1 / viewer.wheelStep, cursor, measure()));
+            const measured = measure();
+            const cursor = cursorOf(event);
+            setView((current) => zoomView(current, event.deltaY < 0 ? viewer.wheelStep : 1 / viewer.wheelStep, cursor, measured));
         }
 
         function handleResize() {
-            setSize(measure());
-            setView((current) => clampView(current, measure()));
+            const measured = measure();
+            setView((current) => clampView(current, measured));
         }
 
         element.addEventListener('wheel', handleWheel, { passive: false });
@@ -49,61 +60,58 @@ function ZoomableImage({ render, onSwipe }: { render: Render; onSwipe: (step: nu
     }, []);
 
     function zoomBy(factor: number) {
-        const measured = { width: box.current!.clientWidth, height: box.current!.clientHeight };
-        setSize(measured);
-        setView(zoomView(view, factor, MIDDLE, measured));
+        setView(zoomView(view, factor, MIDDLE, measure()));
     }
 
     function handleClick(event: MouseEvent) {
-        if (view.zoom > 1) return;
-        const rect = event.currentTarget.getBoundingClientRect();
-        const cursor = { x: event.clientX - rect.left - rect.width / 2, y: event.clientY - rect.top - rect.height / 2 };
-        setSize(rect);
-        setView(zoomView(view, viewer.clickStep, cursor, rect));
+        const cursor = cursorOf(event);
+        const measured = measure();
+        const isOutside = Math.abs(cursor.x) > measured.width / 2 || Math.abs(cursor.y) > measured.height / 2;
+        if (view.zoom > 1 || isOutside) return;
+        setView(zoomView(view, viewer.clickStep, cursor, measured));
     }
 
     function drag(event: PointerEvent) {
         if (event.buttons === 0) return;
-        setView((current) => clampView({ ...current, x: current.x + event.movementX, y: current.y + event.movementY }, size));
+        setView((current) => clampView({ ...current, x: current.x + event.movementX, y: current.y + event.movementY }, frame));
     }
 
     function jump(event: PointerEvent) {
         if (event.buttons === 0) return;
         const map = event.currentTarget.getBoundingClientRect();
-        const x = (0.5 - (event.clientX - map.left) / map.width) * size.width * view.zoom;
-        const y = (0.5 - (event.clientY - map.top) / map.height) * size.height * view.zoom;
-        setView(clampView({ ...view, x, y }, size));
+        const x = (0.5 - (event.clientX - map.left) / map.width) * frame.width * view.zoom;
+        const y = (0.5 - (event.clientY - map.top) / map.height) * frame.height * view.zoom;
+        setView(clampView({ ...view, x, y }, frame));
     }
 
     return (
         <>
             <div
-                ref={box}
-                className={styles.image}
+                ref={stage}
+                className={styles.stage}
                 data-zoomed={view.zoom > 1}
                 style={{ '--ratio': render.ratio } as CSSProperties}
                 onPointerDown={(event) => {
                     event.currentTarget.setPointerCapture(event.pointerId);
-                    if (event.pointerType === 'touch') {
-                        setSize(event.currentTarget.getBoundingClientRect());
-                        onTouchStart(event);
-                    }
+                    if (event.pointerType === 'touch') onTouchStart(event);
                 }}
                 onPointerMove={(event) => (event.pointerType === 'touch' ? onTouchMove(event) : drag(event))}
                 onPointerUp={onTouchEnd}
                 onPointerCancel={onTouchEnd}
                 onClick={handleClick}
             >
-                <img
-                    src={src}
-                    alt={`${render.planet}, render ${render.number} of ${render.total}: ${render.description}`}
-                    draggable={false}
-                    style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}
-                />
+                <div ref={image} className={styles.image}>
+                    <img
+                        src={src}
+                        alt={`${render.planet}, render ${render.number} of ${render.total}: ${render.description}`}
+                        draggable={false}
+                        style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}
+                    />
+                </div>
             </div>
             <div className={styles.zoom}>
                 <button className="btn" aria-label="Zoom out" aria-disabled={view.zoom === 1} onClick={() => zoomBy(1 / viewer.buttonStep)}>-</button>
-                <button className="btn" aria-label="Zoom in" aria-disabled={view.zoom === viewer.maxZoom} onClick={() => zoomBy(viewer.buttonStep)}>+</button>
+                <button className="btn" aria-label="Zoom in" aria-disabled={view.zoom === maxZoomOf(frame)} onClick={() => zoomBy(viewer.buttonStep)}>+</button>
                 <button className="btn" onClick={closeTopDialog}>Close</button>
             </div>
             {view.zoom > 1 && (
@@ -114,7 +122,7 @@ function ZoomableImage({ render, onSwipe }: { render: Render; onSwipe: (step: nu
                     onPointerDown={jump}
                     onPointerMove={jump}
                 >
-                    <span style={{ left: `${part.left}%`, top: `${part.top}%`, width: `${part.size}%`, height: `${part.size}%` }} />
+                    <span style={{ left: `${part.left}%`, top: `${part.top}%`, width: `${part.width}%`, height: `${part.height}%` }} />
                 </div>
             )}
         </>

@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import type { PointerEvent } from 'react';
 import { viewer } from '../../config/settings.ts';
 import { clampView, zoomView } from '../../lib/zoomPan.ts';
-import type { View } from '../../lib/zoomPan.ts';
+import type { Frame, View } from '../../lib/zoomPan.ts';
 
 interface Point {
     x: number;
@@ -23,9 +23,10 @@ function gripOf([first, second = first]: Point[]) {
 /**
  * Touch control of a zoomed image: one finger moves it, two fingers zoom it, and a swipe over the whole image changes it.
  * Every move is counted from the start of the gesture, so slow moves add up.
+ * @param measure - gives the current frame of the image
  * @param onSwipe - gets 1 after a swipe to the left (next) and -1 after a swipe to the right (previous)
  */
-export function useTouchGestures(view: View, onView: (view: View) => void, onSwipe: (step: number) => void) {
+export function useTouchGestures(view: View, measure: () => Frame, onView: (view: View) => void, onSwipe: (step: number) => void) {
     const fingers = useRef(new Map<number, Point>());
     const start = useRef({ grip: { x: 0, y: 0, spread: 0 }, view });
     const usedTwoFingers = useRef(false);
@@ -45,10 +46,11 @@ export function useTouchGestures(view: View, onView: (view: View) => void, onSwi
         fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
         const { grip: from, view: startView } = start.current;
         const to = gripOf([...fingers.current.values()]);
-        const box = event.currentTarget.getBoundingClientRect();
-        const middle = { x: from.x - box.left - box.width / 2, y: from.y - box.top - box.height / 2 };
-        const zoomed = zoomView(startView, from.spread > 0 ? to.spread / from.spread : 1, middle, box);
-        onView(clampView({ ...zoomed, x: zoomed.x + to.x - from.x, y: zoomed.y + to.y - from.y }, box));
+        const frame = measure();
+        const stage = event.currentTarget.getBoundingClientRect();
+        const middle = { x: from.x - stage.left + frame.left, y: from.y - stage.top + frame.top };
+        const zoomed = zoomView(startView, from.spread > 0 ? to.spread / from.spread : 1, middle, frame);
+        onView(clampView({ ...zoomed, x: zoomed.x + to.x - from.x, y: zoomed.y + to.y - from.y }, frame));
     }
 
     function onTouchEnd(event: PointerEvent) {
