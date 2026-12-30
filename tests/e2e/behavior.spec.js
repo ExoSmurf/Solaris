@@ -195,7 +195,7 @@ for (const [count, columns, part] of [[1, 1, 5], [9, 2, 5], [20, 2, 8]]) {
     test(`core sample with ${count} renders keeps the size of its layers`, async ({ page }) => {
         await page.route('**/src/config/info.ts*', async (route) => {
             const response = await route.fetch();
-            const names = ['cares', 'caresOther', 'mesa', 'mesas', 'mesass', 'def', 'orax', 'explo', 'cany', 'volcano'];
+            const names = ['salt-flat-canyon-ridge', 'salt-flat-buttes', 'mesa-island', 'mesa-cliffs-grove', 'mesa-lakeshore-baobabs', 'river-cliffs-sandbanks', 'mountain-range-beach', 'tropical-archipelago', 'snowy-canyon', 'lava-lake-crater'];
             const images = Array.from({ length: count }, (_, i) => names[i % names.length]);
             const body = (await response.text()).replace(/(pluto: \{[\s\S]*?images: )\[[^\]]*\]/, `$1${JSON.stringify(images)}`);
             await route.fulfill({ response, body });
@@ -363,4 +363,19 @@ test('Stars shows the reviews in the sky, Escape goes back to the system', async
     await expect(sky).toHaveCount(0);
     await flyTo(page, 'Earth');
     expect(await page.evaluate(() => window.__solar.cameraMode)).toBe('follow');
+});
+
+test('a link leads to a planet of the other system, and dialogs keep their own address', async ({ page }) => {
+    await page.goto('about:blank');
+    await page.goto('/?test#pyrox');
+    await page.waitForFunction(() => window.__solar?.loaded);
+    await page.locator('#entryStart').click();
+    await page.waitForFunction(() => window.__solar.system === 2 && window.__solar.planet === 1 && window.__solar.transitionComplete, null, { timeout: 60_000 });
+    await expect(page).toHaveURL(/#pyrox$/);
+
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Gallery' }).click();
+    await expect(page).toHaveURL(/#gallery$/);
+    await page.goBack();
+    await expect(page.locator('#galleryDialog')).toBeHidden();
+    await expect(page).toHaveURL(/#pyrox$/);
 });

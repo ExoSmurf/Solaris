@@ -5,7 +5,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { systems } from '../../src/config/systems.ts';
 import { bodyInfo } from '../../src/config/info.ts';
-import { camera, light, render, paths } from '../../src/config/settings.ts';
+import { camera, light, render } from '../../src/config/settings.ts';
+import { highResUrl, imageUrl, previewUrl } from '../../src/lib/images.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PUBLIC = join(ROOT, 'public');
@@ -62,7 +63,8 @@ describe('systems: structure', () => {
 describe('systems: values', () => {
     it('model paths exist in public/', () => {
         for (const body of allBodies) {
-            expect(existsSync(publicFile(body.model)), body.model).toBe(true);
+            if (body.model) expect(existsSync(publicFile(body.model)), body.model).toBe(true);
+            else expect(body.size, body.id).toHaveLength(3);
             if (body.debris) expect(existsSync(publicFile(body.debris.model))).toBe(true);
         }
     });
@@ -107,18 +109,16 @@ describe('bodyInfo: consistency with systems', () => {
 
     it('bodies shown in the bar have a preview image file', () => {
         for (const body of allBodies.filter((b) => b.showInBar !== false)) {
-            const key = bodyInfo[body.id].preview ?? paths.defaultPreview;
-            expect(existsSync(publicFile(`${paths.previews}${key}.webp`)), `${body.id} preview ${key}`).toBe(true);
+            expect(existsSync(publicFile(previewUrl(body.id))), `${body.id} preview`).toBe(true);
         }
     });
 
-    it('every gallery image has a .webp and a 2.webp high-res version', () => {
+    it('every gallery image has a .webp and a -hd.webp high-res version', () => {
         for (const [id, info] of Object.entries(bodyInfo)) {
             for (const name of info.images ?? []) {
-                const low = publicFile(`${paths.images}${name}.webp`);
-                const high = publicFile(`${paths.images}${name}2.webp`);
-                expect(existsSync(low), `${id} image ${name}`).toBe(true);
-                expect(existsSync(high), `${id} high-res ${name}`).toBe(true);
+                const low = imageUrl(`${id}/${name}`);
+                expect(existsSync(publicFile(low)), `${id} image ${name}`).toBe(true);
+                expect(existsSync(publicFile(highResUrl(low))), `${id} high-res ${name}`).toBe(true);
             }
         }
     });

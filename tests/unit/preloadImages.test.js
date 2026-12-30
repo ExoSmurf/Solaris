@@ -22,10 +22,10 @@ describe('preloadImages', () => {
         expect(images).toHaveLength(2);
         images[1].onerror();
         await settle();
-        expect(urls().slice(2)).toEqual(['/a2.webp']);
+        expect(urls().slice(2)).toEqual(['/a-hd.webp']);
         images[2].onload();
         await settle();
-        expect(urls().slice(3)).toEqual(['/b2.webp']);
+        expect(urls().slice(3)).toEqual(['/b-hd.webp']);
         preloadImages(['/a.webp']);
         await settle();
         expect(images).toHaveLength(4);

@@ -1,17 +1,24 @@
 import { paths } from '../config/settings.ts';
 
 /**
- * Adres zdjęcia o nazwie z config/info.ts.
+ * Address of a render; the name is `planet-id/file-name`.
  */
-export function imageUrl(name: string, basePath = paths.images) {
-    return `${basePath}${name}.webp`;
+export function imageUrl(name: string) {
+    return `${paths.renders}${name}.webp`;
 }
 
 /**
- * Adres wersji w wysokiej rozdzielczości: ta sama nazwa z dopisanym `2`.
+ * Address of the small picture of a planet.
+ */
+export function previewUrl(bodyId: string) {
+    return `${paths.planets}${bodyId}/preview.webp`;
+}
+
+/**
+ * Address of the high resolution version: the same name with `-hd` added.
  */
 export function highResUrl(url: string) {
-    return url.replace('.webp', '2.webp');
+    return url.replace('.webp', '-hd.webp');
 }
 
 const requested = new Map<string, Promise<void>>();

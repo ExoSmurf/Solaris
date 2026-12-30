@@ -1,7 +1,6 @@
 import { bodyInfo } from '../../config/info.ts';
-import { paths } from '../../config/settings.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
-import { imageUrl } from '../../lib/images.ts';
+import { previewUrl } from '../../lib/images.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
 import { levelOf, renderCount, visibleBodies } from './levels.ts';
 import styles from './Dock.module.css';
@@ -14,7 +13,7 @@ export function Dock({ scene }: { scene: SolarScene }) {
     return (
         <nav className={styles.dock} aria-label="Worlds" data-stowed={isStowed} inert={isStowed}>
             {visibleBodies(solarNo).map(({ id, index }) => {
-                const { name, images = [], preview = paths.defaultPreview } = bodyInfo[id];
+                const { name, images = [] } = bodyInfo[id];
                 const isCenter = index === 0;
                 const kind = isCenter ? styles.center : images.length === 0 && styles.unmapped;
 
@@ -27,7 +26,7 @@ export function Dock({ scene }: { scene: SolarScene }) {
                         aria-disabled={isBusy}
                         onClick={() => scene.select(index, { fast: true })}
                     >
-                        <img src={imageUrl(preview, paths.previews)} alt="" draggable={false} />
+                        <img src={previewUrl(id)} alt="" draggable={false} />
                         <span>{name}</span>
                         {!isCenter && <span className={styles.count}>{images.length || ''}</span>}
                     </button>

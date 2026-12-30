@@ -1,3 +1,5 @@
+import { dialogAddresses } from '../navigation/address.ts';
+
 const CLOSING_CLASS = 'closing';
 const CLOSE_FALLBACK_MS = 400;
 
@@ -76,7 +78,15 @@ export function openDialogWithHistory(dialogId: string) {
     openDialog(dialog);
     if (openDialogs.includes(dialog)) return;
     openDialogs.push(dialog);
-    history.pushState({ dialogDepth: openDialogs.length }, '');
+    const address = dialogAddresses[dialogId];
+    history.pushState({ dialogDepth: openDialogs.length }, '', address ? `#${address}` : location.href);
+}
+
+/**
+ * Whether any dialog is open.
+ */
+export function hasOpenDialog() {
+    return openDialogs.length > 0;
 }
 
 /**
@@ -108,7 +118,7 @@ function syncWithHistory() {
  * Podpina obsługę Escape i przycisku Wstecz do zamykania dialogów.
  */
 export function initDialogHistory() {
-    if (historyDepth() > 0) history.replaceState(null, '');
+    history.replaceState({ dialogDepth: 0 }, '');
     window.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') closeTopDialog();
     });

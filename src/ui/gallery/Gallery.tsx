@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { bodyInfo } from '../../config/info.ts';
-import { paths } from '../../config/settings.ts';
-import { imageUrl } from '../../lib/images.ts';
+import { previewUrl } from '../../lib/images.ts';
 import { rendersOf } from '../../lib/renders.ts';
 import type { Render } from '../../lib/renders.ts';
 import { Dialog } from '../dialog/Dialog.tsx';
@@ -12,7 +11,7 @@ import styles from './Gallery.module.css';
 
 const VIEWER_ID = 'galleryViewer';
 const worlds = Object.keys(bodyInfo)
-    .map((id) => ({ id, name: bodyInfo[id].name, preview: bodyInfo[id].preview!, renders: rendersOf(id) }))
+    .map((id) => ({ id, name: bodyInfo[id].name, renders: rendersOf(id) }))
     .filter(({ renders }) => renders.length > 0);
 
 interface Props {
@@ -45,10 +44,10 @@ export function Gallery({ onCommission, onFlyTo }: Props) {
                     <button className="btn" onClick={closeTopDialog}>Close</button>
                 </header>
                 <div className={styles.worlds} ref={list}>
-                    {worlds.map(({ id, name, preview, renders }) => (
+                    {worlds.map(({ id, name, renders }) => (
                         <section key={id} aria-label={name}>
                             <div className={styles.world}>
-                                <img src={imageUrl(preview, paths.previews)} alt="" draggable={false} />
+                                <img src={previewUrl(id)} alt="" draggable={false} />
                                 <h3>{name}</h3>
                                 <p>{renderCount(id)}</p>
                                 {onFlyTo && (

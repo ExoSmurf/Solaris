@@ -11,7 +11,7 @@ async function openGalleryImage(page) {
 
 test.describe('loading failures', () => {
     test('a model that fails to load shows an error instead of loading forever', async ({ page }) => {
-        await page.route('**/saturn.gltf', (route) => route.abort());
+        await page.route('**/earth/model.gltf', (route) => route.abort());
         await page.goto('/?test');
         await expect(page.locator('#errorScreen')).toBeVisible();
         await expect(page.locator('#errorScreen')).toContainText('did not load');
@@ -21,12 +21,12 @@ test.describe('loading failures', () => {
     test('gallery works while planets are still loading, Start waits for them', async ({ page }) => {
         let release;
         const held = new Promise((resolve) => { release = resolve; });
-        await page.route('**/saturn.gltf', async (route) => {
+        await page.route('**/earth/model.gltf', async (route) => {
             await held;
             await route.continue();
         });
         await page.goto('/?test');
-        await expect(page.locator('.entry-status')).toContainText('Loading Saturn');
+        await expect(page.locator('.entry-status')).toContainText('Loading Earth');
         await expect(page.locator('#entryStart')).toBeDisabled();
         await expect(page.locator('#entryScreen')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
         await expect(page.getByRole('navigation', { name: 'Worlds' })).toBeHidden();
@@ -71,7 +71,7 @@ test.describe('dialogs', () => {
         await expect(page.locator('#galleryDialog')).toBeVisible();
         await page.keyboard.press('Escape');
         await expect(page.locator('#galleryDialog')).toBeHidden();
-        expect(await historyState(page)).toBeNull();
+        expect(await historyState(page)).toEqual({ dialogDepth: 0 });
     });
 
     test('Back closes only the image and Forward does not close the gallery', async ({ page }) => {
@@ -91,23 +91,23 @@ test.describe('dialogs', () => {
         await expect(page.locator('#galleryViewer')).toBeHidden();
         await page.locator('#galleryDialog').getByRole('button', { name: 'Close' }).click();
         await expect(page.locator('#galleryDialog')).toBeHidden();
-        expect(await historyState(page)).toBeNull();
+        expect(await historyState(page)).toEqual({ dialogDepth: 0 });
     });
 
     test('a slow high-res image does not replace the next one', async ({ page }) => {
         let release;
         const held = new Promise((resolve) => { release = resolve; });
-        await page.route('**/cares2.webp', async (route) => {
+        await page.route('**/salt-flat-canyon-ridge-hd.webp', async (route) => {
             await held;
             await route.continue();
         });
         await openGalleryImage(page);
         await page.locator('#galleryViewer').getByRole('button', { name: 'Next render' }).click();
         const image = page.getByAltText('Venus, render 2 of 5');
-        await expect(image).toHaveAttribute('src', /caresOther2\.webp$/);
+        await expect(image).toHaveAttribute('src', /salt-flat-buttes-hd\.webp$/);
         release();
         await page.waitForTimeout(500);
-        await expect(image).toHaveAttribute('src', /caresOther2\.webp$/);
+        await expect(image).toHaveAttribute('src', /salt-flat-buttes-hd\.webp$/);
     });
 
     test('a render never fills the whole window and zoom stays in its frame', async ({ page }) => {

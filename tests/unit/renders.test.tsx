@@ -115,7 +115,7 @@ describe('PlanetPanel', () => {
         const photo = button('Open render 1 of 8 in full size');
         expect(photo.style.backgroundImage).toContain(earth[0].src);
         act(() => loading.at(-1)!.onload?.());
-        expect(photo.style.backgroundImage).toContain(earth[0].src.replace('.webp', '2.webp'));
+        expect(photo.style.backgroundImage).toContain(earth[0].src.replace('.webp', '-hd.webp'));
     });
 
     it('opens the full size of the only render of a planet, without a film strip', () => {
@@ -176,7 +176,7 @@ describe('Gallery', () => {
         const image = screen.getByAltText<HTMLImageElement>('Earth, render 2 of 8');
         expect(image.getAttribute('src')).toBe(earth[1].src);
         act(() => loading[1].onload?.());
-        expect(image.getAttribute('src')).toBe(earth[1].src.replace('.webp', '2.webp'));
+        expect(image.getAttribute('src')).toBe(earth[1].src.replace('.webp', '-hd.webp'));
     });
 
     it('flies to a world only after the start', () => {

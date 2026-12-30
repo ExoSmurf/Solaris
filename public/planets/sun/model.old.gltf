@@ -107,7 +107,7 @@
 		{
 			"mimeType":"image/webp",
 			"name":"Image_0",
-			"uri":"Image_0.webp"
+			"uri": "texture.old.webp"
 		}
 	],
 	"accessors":[
@@ -229,7 +229,7 @@
 	"buffers":[
 		{
 			"byteLength":1608,
-			"uri":"sun.bin"
+			"uri": "model.old.bin"
 		}
 	]
 }

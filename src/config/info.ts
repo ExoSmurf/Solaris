@@ -9,14 +9,12 @@ export interface BodyInfo {
     temperature?: string;
     axialTilt?: string;
     images?: string[];
-    preview?: string;
 }
 
 export const bodyInfo: Record<string, BodyInfo> = {
     sun: {
         name: 'Sun',
         images: [],
-        preview: 'sun',
     },
     venus: {
         name: 'Venus',
@@ -28,8 +26,7 @@ export const bodyInfo: Record<string, BodyInfo> = {
         orbitalPeriod: 'Orbital Period:<br>462 Days',
         temperature: 'Temperature:<br>352°C / 665.6°F',
         axialTilt: 'Axial Tilt:<br>3°',
-        images: ['cares', 'caresOther', 'mesa', 'mesas', 'mesass'],
-        preview: 'venus',
+        images: ['salt-flat-canyon-ridge', 'salt-flat-buttes', 'mesa-island', 'mesa-cliffs-grove', 'mesa-lakeshore-baobabs'],
     },
     earth: {
         name: 'Earth',
@@ -41,8 +38,7 @@ export const bodyInfo: Record<string, BodyInfo> = {
         orbitalPeriod: 'Orbital Period:<br>365.25 days',
         temperature: 'Temperature:<br>15°C / 59°F',
         axialTilt: 'Axial Tilt: <br>23.5°',
-        images: ['preview', '1kx1khonor2', '323', 'Tython', 'def', 'orax', 'explo', 'key'],
-        preview: 'earth',
+        images: ['crystal-world-glass-block', 'forest-coast-inlets', 'forest-cliffs-fallen-trunks', 'mountain-river-valley', 'river-cliffs-sandbanks', 'mountain-range-beach', 'tropical-archipelago', 'mountain-island-blue-grove'],
     },
     moon: {
         name: 'Moon',
@@ -58,7 +54,6 @@ export const bodyInfo: Record<string, BodyInfo> = {
         temperature: 'Temperature:<br>-178°C / -288.4',
         axialTilt: 'Axial Tilt: <br>26.7°',
         images: [],
-        preview: 'saturn',
     },
     pluto: {
         name: 'Pluto',
@@ -70,13 +65,11 @@ export const bodyInfo: Record<string, BodyInfo> = {
         orbitalPeriod: 'Orbital Period:<br>732 days',
         temperature: 'Temperature:<br>-223°C / -369.4',
         axialTilt: 'Axial Tilt: <br>12.5°',
-        images: ['cany'],
-        preview: 'pluto',
+        images: ['snowy-canyon'],
     },
     blackhole: {
         name: 'Black hole',
         images: [],
-        preview: 'blackhole',
     },
     pyrox: {
         name: 'Pyrox',
@@ -88,8 +81,7 @@ export const bodyInfo: Record<string, BodyInfo> = {
         orbitalPeriod: 'Orbital Period:<br>102 days',
         temperature: 'Temperature:<br>300°C / 572°F',
         axialTilt: 'Axial Tilt: <br>23.5°',
-        images: ['Nether', 'volcano'],
-        preview: 'pyrox',
+        images: ['volcanic-island', 'lava-lake-crater'],
     },
     mirethul: {
         name: 'Mirethul',
@@ -102,7 +94,6 @@ export const bodyInfo: Record<string, BodyInfo> = {
         temperature: 'Temperature:<br>25°C / 77°F',
         axialTilt: 'Axial Tilt: <br>15°',
         images: [],
-        preview: 'mirethul',
     },
     aerolith: {
         name: 'Aerolith',
@@ -115,7 +106,6 @@ export const bodyInfo: Record<string, BodyInfo> = {
         temperature: 'Temperature:<br>-10°C / 14°F',
         axialTilt: 'Axial Tilt: <br>10°',
         images: [],
-        preview: 'aerolith',
     },
     skarnis: {
         name: 'Skarnis',
@@ -128,7 +118,6 @@ export const bodyInfo: Record<string, BodyInfo> = {
         temperature: 'Temperature:<br>5°C / 41°F',
         axialTilt: 'Axial Tilt: <br>20°',
         images: [],
-        preview: 'skarnis',
     },
     neptune: {
         name: 'Neptune',
@@ -141,6 +130,5 @@ export const bodyInfo: Record<string, BodyInfo> = {
         temperature: 'Temperature:<br>-214°C / -353°F',
         axialTilt: 'Axial Tilt: <br>28°',
         images: [],
-        preview: 'neptune',
     },
 };

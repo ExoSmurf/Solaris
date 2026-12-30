@@ -24,7 +24,10 @@ export interface DebrisConfig {
 export interface BodyConfig {
     id: string;
     /** Ścieżka do pliku .gltf. */
-    model: string;
+    /** File with the model. Bodies without it are built in code. */
+    model?: string;
+    /** Width, height and depth of a body built in code. */
+    size?: [number, number, number];
     position?: Axes;
     spin: number;
     scale?: number;
@@ -50,6 +53,8 @@ export interface SystemConfig {
 /** 1: Słońce, 2: czarna dziura. */
 export type SolarNo = 1 | 2;
 
+const modelPath = (bodyId: string, file = 'model') => `/planets/${bodyId}/${file}.gltf`;
+
 export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
     sun: {
         name: 'Solar System',
@@ -57,13 +62,13 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
         bodies: [
             {
                 id: 'sun',
-                model: '/models/sun/sun.gltf',
+                size: [1.4375, 1.4375, 1.4375],
                 position: { x: 0, y: 0, z: 0 },
                 spin: 0.01,
             },
             {
                 id: 'venus',
-                model: '/models/Venus/Venus.gltf',
+                model: modelPath('venus'),
                 position: { x: 3 },
                 spin: 0.01,
                 orbit: {
@@ -73,7 +78,7 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
             },
             {
                 id: 'earth',
-                model: '/models/earth/earth.gltf',
+                model: modelPath('earth'),
                 position: { x: -9 },
                 spin: 0.01,
                 orbit: {
@@ -95,7 +100,7 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
             },
             {
                 id: 'moon',
-                model: '/models/moon/moon.gltf',
+                model: modelPath('moon'),
                 parent: 'earth',
                 position: { x: 1 },
                 spin: 0.02,
@@ -107,7 +112,7 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
             },
             {
                 id: 'saturn',
-                model: '/models/saturn/saturn.gltf',
+                size: [6.8875, 1.525, 6.8875],
                 position: { x: 17.2 },
                 spin: 0.01,
                 orbit: {
@@ -122,7 +127,7 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
             },
             {
                 id: 'pluto',
-                model: '/models/pluto/pluto.gltf',
+                model: modelPath('pluto'),
                 position: { x: -24.6 },
                 spin: 0.01,
                 orbit: {
@@ -139,14 +144,14 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
         bodies: [
             {
                 id: 'blackhole',
-                model: '/models/blackhole/blackhole.gltf',
+                size: [1.25, 0.625, 1.25],
                 position: { x: 0, y: 0, z: 0 },
                 spin: 0.001,
                 scale: 4,
             },
             {
                 id: 'pyrox',
-                model: '/models/pyrox/pyrox.gltf',
+                model: modelPath('pyrox'),
                 position: { z: -5 },
                 spin: 0.005,
                 orbit: {
@@ -159,7 +164,7 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
                     step: 0.0036,
                 },
                 debris: {
-                    model: '/models/pyrox/pyroxBlob.gltf',
+                    model: modelPath('pyrox', 'rock'),
                     gap: 0.008,
                     rings: [
                         { count: 4, size: 0.05, speed: 0.006, tilt: { x: 0.35, z: 0.2 } },
@@ -173,7 +178,7 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
             },
             {
                 id: 'mirethul',
-                model: '/models/Mirethul/Mirethul.gltf',
+                model: modelPath('mirethul'),
                 position: { x: -8 },
                 spin: 0.003,
                 room: 2.2,
@@ -184,7 +189,7 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
             },
             {
                 id: 'aerolith',
-                model: '/models/Aerolith/aerolith.gltf',
+                size: [1.5, 0.5625, 1.5],
                 position: { x: 12.2 },
                 spin: 0.005,
                 room: 1.1,
@@ -196,7 +201,7 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
             },
             {
                 id: 'skarnis',
-                model: '/models/skarnis/skarnis.gltf',
+                size: [0.5625, 0.5625, 0.5625],
                 position: { z: 18.3 },
                 spin: 0,
                 room: 1.25,
@@ -208,7 +213,7 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
             },
             {
                 id: 'neptune',
-                model: '/models/neptune/neptune.gltf',
+                model: modelPath('neptune'),
                 position: { y: 0, z: 23.3 },
                 spin: 0.007,
                 room: 1.15,

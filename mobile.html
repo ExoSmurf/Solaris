@@ -5,13 +5,13 @@
 	<meta charset="UTF-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<meta name="description" content="Solaris – interactive 3D solar system portfolio. Best experienced on a laptop or PC." />
-	<link rel="preload" href="/textures/font/F77MinecraftRegular-0VYv.woff2" as="font" type="font/woff2" crossorigin>
-	<link rel="icon" href="textures/EarthNull.ico" type="image/x-icon">
+	<link rel="preload" href="/fonts/f77-minecraft.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="icon" href="icons/favicon.ico" type="image/x-icon">
 	<title>Solaris - Mobile</title>
 	<style>
 		@font-face {
 			font-family: Minecraft;
-			src: url('/textures/font/F77MinecraftRegular-0VYv.woff2') format('woff2');
+			src: url('/fonts/f77-minecraft.woff2') format('woff2');
 			font-display: swap;
 		}
 
@@ -257,22 +257,22 @@
 			<button class="button" id="closeGallery" type="button">Close</button>
 		</header>
 		<div id="grid">
-			<img src="textures/images/cares.webp" alt="Gallery image 1" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/caresOther.webp" alt="Gallery image 2" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/mesa.webp" alt="Gallery image 3" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/mesas.webp" alt="Gallery image 4" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/mesass.webp" alt="Gallery image 5" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/preview.webp" alt="Gallery image 6" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/1kx1khonor2.webp" alt="Gallery image 7" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/323.webp" alt="Gallery image 8" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/Tython.webp" alt="Gallery image 9" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/def.webp" alt="Gallery image 10" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/orax.webp" alt="Gallery image 11" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/explo.webp" alt="Gallery image 12" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/key.webp" alt="Gallery image 13" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/cany.webp" alt="Gallery image 14" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/Nether.webp" alt="Gallery image 15" loading="lazy" decoding="async" draggable="false">
-			<img src="textures/images/volcano.webp" alt="Gallery image 16" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/venus/salt-flat-canyon-ridge.webp" alt="Gallery image 1" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/venus/salt-flat-buttes.webp" alt="Gallery image 2" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/venus/mesa-island.webp" alt="Gallery image 3" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/venus/mesa-cliffs-grove.webp" alt="Gallery image 4" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/venus/mesa-lakeshore-baobabs.webp" alt="Gallery image 5" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/earth/crystal-world-glass-block.webp" alt="Gallery image 6" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/earth/forest-coast-inlets.webp" alt="Gallery image 7" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/earth/forest-cliffs-fallen-trunks.webp" alt="Gallery image 8" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/earth/mountain-river-valley.webp" alt="Gallery image 9" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/earth/river-cliffs-sandbanks.webp" alt="Gallery image 10" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/earth/mountain-range-beach.webp" alt="Gallery image 11" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/earth/tropical-archipelago.webp" alt="Gallery image 12" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/earth/mountain-island-blue-grove.webp" alt="Gallery image 13" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/pluto/snowy-canyon.webp" alt="Gallery image 14" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/pyrox/volcanic-island.webp" alt="Gallery image 15" loading="lazy" decoding="async" draggable="false">
+			<img src="renders/pyrox/lava-lake-crater.webp" alt="Gallery image 16" loading="lazy" decoding="async" draggable="false">
 		</div>
 	</section>
 
@@ -282,7 +282,7 @@
 	</div>
 
 	<script>
-		const highRes = (src) => src.replace('.webp', '2.webp');
+		const highRes = (src) => src.replace('.webp', '-hd.webp');
 		// Wysoka jakość ładowana w tle, po jednym zdjęciu, gdy przeglądarka jest bezczynna.
 		const preloadQueue = [...document.querySelectorAll('#grid img')].map((img) => highRes(img.src));
 		const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 300));

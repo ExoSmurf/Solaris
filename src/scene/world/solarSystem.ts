@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { bodyInfo } from '../../config/info.ts';
 import { motion } from '../../config/settings.ts';
 import { surveys as surveyConfigs } from '../../config/surveys.ts';
-import type { SystemConfig } from '../../config/systems.ts';
+import type { BodyConfig, SystemConfig } from '../../config/systems.ts';
 import { CelestialBody } from './body.ts';
 import { createDebris } from './debris.ts';
 import { applyWobbles } from './motion.ts';
@@ -23,6 +23,13 @@ const gltfLoader = new GLTFLoader();
 export async function loadModel(url: string, loader: Pick<GLTFLoader, 'loadAsync'> = gltfLoader): Promise<Object3D> {
     const gltf = await loader.loadAsync(url);
     return gltf.scene;
+}
+
+/**
+ * A box in the size of a body that is built in code. It gives the body its size and place.
+ */
+function createPlaceholder(size: BodyConfig['size'] = [1, 1, 1]) {
+    return new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial()));
 }
 
 /** A mesh this thin, compared with its width, is a flat ring. */
@@ -73,7 +80,7 @@ interface Options {
 export async function loadSolarSystem(config: SystemConfig, { scene, load = loadModel, onBodyLoaded }: Options) {
     const root = new THREE.Group();
     const meshes = await Promise.all(config.bodies.map(async (body) => {
-        const mesh = await load(body.model);
+        const mesh = body.model ? await load(body.model) : createPlaceholder(body.size);
         onBodyLoaded?.(body.id);
         return mesh;
     }));

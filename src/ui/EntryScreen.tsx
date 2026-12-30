@@ -1,8 +1,7 @@
 import { bodyInfo } from '../config/info.ts';
-import { paths } from '../config/settings.ts';
 import { isMoon, solarSystems } from '../config/systems.ts';
 import { useSolar } from '../hooks/useSolar.ts';
-import { imageUrl } from '../lib/images.ts';
+import { previewUrl } from '../lib/images.ts';
 import type { SolarScene } from '../scene/createSolarScene.ts';
 import { openDialogWithHistory } from './dialog/dialogHistory.ts';
 
@@ -35,7 +34,7 @@ export function EntryScreen({ scene, isStarted, onStart }: Props) {
 
                 <div className="entry-planets">
                     {planets.map(({ id }) => (
-                        <img key={id} className={planetClass(id)} src={imageUrl(bodyInfo[id].preview!, paths.previews)} alt="" draggable={false} />
+                        <img key={id} className={planetClass(id)} src={previewUrl(id)} alt="" draggable={false} />
                     ))}
                 </div>
 

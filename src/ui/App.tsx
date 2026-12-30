@@ -12,6 +12,7 @@ import { Dock } from './navigation/Dock.tsx';
 import { Footer } from './navigation/Footer.tsx';
 import { PlanetTag } from './navigation/PlanetTag.tsx';
 import { TopBar } from './navigation/TopBar.tsx';
+import { useAddress } from './navigation/useAddress.ts';
 import { useNavigationKeys } from './navigation/useNavigationKeys.ts';
 import { PlanetPanel } from './planet/PlanetPanel.tsx';
 import { ReviewSky } from './reviews/ReviewSky.tsx';
@@ -23,6 +24,7 @@ export function App({ scene }: { scene: SolarScene }) {
     const [isStarted, setIsStarted] = useState(false);
     const [reference, setReference] = useState<Render | null>(null);
     useNavigationKeys(scene, isStarted);
+    useAddress(scene, isStarted);
 
     function start() {
         setIsStarted(true);
