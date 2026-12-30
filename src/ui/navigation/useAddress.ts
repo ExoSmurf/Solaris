@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useSolar } from '../../hooks/useSolar.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
-import { hasOpenDialog, openDialogWithHistory } from '../dialog/dialogHistory.ts';
-import { placeOf, readAddress } from './address.ts';
+import { hasOpenDialog, openDialogWithHistory, subscribeToDialogs } from '../dialog/dialogHistory.ts';
+import { addressOf, currentAddress, placeOf, readAddress } from './address.ts';
 import { isShortcut } from './keyboard.ts';
 
 const CHOICE_KEYS = ['ArrowLeft', 'ArrowRight', 'Enter', 'Escape'];
@@ -11,8 +11,8 @@ const CHOICE_KEYS = ['ArrowLeft', 'ArrowRight', 'Enter', 'Escape'];
  * Writes the place to the address without a new entry in the history. An open dialog keeps its own address.
  */
 function writePlace(place: string) {
-    if (hasOpenDialog() || location.hash === (place && `#${place}`)) return;
-    history.replaceState(history.state, '', place ? `#${place}` : location.pathname + location.search);
+    if (hasOpenDialog() || location.pathname + location.search + location.hash === addressOf(place)) return;
+    history.replaceState(history.state, '', addressOf(place));
 }
 
 function goTo(scene: SolarScene, place: string) {
@@ -22,14 +22,14 @@ function goTo(scene: SolarScene, place: string) {
 }
 
 /**
- * Keeps the address in step with the page: `#earth`, `#reviews`, `#gallery`, `#commission`.
+ * Keeps the address in step with the page: `/earth`, `/reviews`, `/gallery`, `/commission`. Older links with `#` work too.
  * A link opens its dialog at once, and its planet after the start. Works without reloading the page.
  * @returns function that takes the camera to a place, also when the camera is busy now: then the place waits for its turn,
  * until the user chooses something else
  */
 export function useAddress(scene: SolarScene, isStarted: boolean) {
     const snapshot = useSolar(scene);
-    const wanted = useRef(readAddress(location.hash).place || null);
+    const wanted = useRef(readAddress(currentAddress()).place || null);
 
     const visit = useCallback((place: string) => {
         if (scene.getSnapshot().isBusy) wanted.current = place;
@@ -68,29 +68,54 @@ export function useAddress(scene: SolarScene, isStarted: boolean) {
     }, [isStarted]);
 
     useEffect(() => {
+        let isDialogOpen = hasOpenDialog();
+
         function openLinkedDialog(dialogId: string) {
-            history.replaceState({ dialogDepth: 0 }, '', location.pathname + location.search);
+            history.replaceState({ dialogDepth: 0 }, '', addressOf(''));
             writePlace(placeOf(scene.getSnapshot()));
             openDialogWithHistory(dialogId);
         }
 
-        function followAddress({ oldURL }: HashChangeEvent) {
-            const { dialogId, place } = readAddress(location.hash);
-            const isBackFromDialog = history.state !== null && readAddress(new URL(oldURL).hash).dialogId !== undefined;
-            if (dialogId) {
-                wanted.current = null;
-                if (!hasOpenDialog()) openLinkedDialog(dialogId);
-                return;
-            }
+        function goToPlace(place?: string) {
+            const shown = placeOf(scene.getSnapshot());
             if (!isStarted) wanted.current = place || null;
-            else if (isBackFromDialog || place === undefined) writePlace(placeOf(scene.getSnapshot()));
+            else if (place === undefined || place === shown) writePlace(shown);
             else visit(place);
         }
 
-        const { dialogId } = readAddress(location.hash);
-        if (dialogId && !hasOpenDialog()) openLinkedDialog(dialogId);
-        window.addEventListener('hashchange', followAddress);
-        return () => window.removeEventListener('hashchange', followAddress);
+        function followTypedAddress() {
+            if (!location.hash) return;
+            const { dialogId, place } = readAddress(currentAddress());
+            if (!dialogId) {
+                goToPlace(place);
+                return;
+            }
+            wanted.current = null;
+            if (!hasOpenDialog()) openLinkedDialog(dialogId);
+        }
+
+        function followHistory() {
+            const wasDialogOpen = isDialogOpen;
+            isDialogOpen = hasOpenDialog();
+            if (isDialogOpen) return;
+            if (wasDialogOpen) {
+                if (isStarted) writePlace(placeOf(scene.getSnapshot()));
+                return;
+            }
+            if (location.hash) return;
+            const { dialogId, place } = readAddress(currentAddress());
+            if (dialogId) openDialogWithHistory(dialogId);
+            else goToPlace(place);
+        }
+
+        const stopFollowing = subscribeToDialogs(followHistory);
+        const { dialogId } = readAddress(currentAddress());
+        if (dialogId && !isDialogOpen) openLinkedDialog(dialogId);
+        window.addEventListener('hashchange', followTypedAddress);
+        return () => {
+            stopFollowing();
+            window.removeEventListener('hashchange', followTypedAddress);
+        };
     }, [scene, isStarted, visit]);
 
     return visit;

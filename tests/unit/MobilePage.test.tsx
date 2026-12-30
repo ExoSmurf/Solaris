@@ -57,7 +57,7 @@ describe('open render', () => {
         expect(requested).toHaveLength(0);
         fireEvent.click(button('Open Earth, render 3 of 8'));
         expect(openDialogWithHistory).toHaveBeenCalledWith('phoneViewer');
-        expect(new Set(requested.map(({ src }) => src))).toEqual(new Set(['renders/earth/forest-cliffs-fallen-trunks-hd.webp']));
+        expect(new Set(requested.map(({ src }) => src))).toEqual(new Set(['/renders/earth/forest-cliffs-fallen-trunks-hd.webp']));
     });
 
     it('changes after a swipe, but not after a short or a vertical move', () => {

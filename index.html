@@ -4,22 +4,16 @@
 <head>
 	<meta charset="UTF-8" />
 	<script>
-		if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) location.replace("mobile.html" + location.search + location.hash);
+		if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) location.replace("/mobile.html" + location.search + (location.hash || location.pathname.replace(/^\/(index\.html)?$/, "").replace("/", "#")));
 	</script>
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<!-- card -->
 	<title>Exo - Minecraft terrain and render artist | Solaris</title>
 	<meta name="description"
 		content="Portfolio of Exo, a Minecraft terrain artist. Fly between the planets of a 3D solar system, look through the renders and commission your own world." />
+	<!-- /card -->
 	<meta name="theme-color" content="#000000" />
 	<meta name="robots" content="max-image-preview:large" />
-	<meta property="og:type" content="website" />
-	<meta property="og:site_name" content="Solaris" />
-	<meta property="og:title" content="Exo - Minecraft terrain and render artist" />
-	<meta property="og:description" content="Every planet is a world. Fly there, look through the renders and commission your own." />
-	<meta property="og:image:width" content="1200" />
-	<meta property="og:image:height" content="630" />
-	<meta property="og:image:alt" content="Minecraft render of tropical islands with villages, seen through the clouds" />
-	<meta name="twitter:card" content="summary_large_image" />
 	<link rel="preload" href="/fonts/f77-minecraft.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="stylesheet" href="/src/styles/main.css" />
 	<link rel="icon" href="/icons/icon-96.png" type="image/png" sizes="96x96">

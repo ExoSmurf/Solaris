@@ -368,15 +368,17 @@ test('Stars shows the reviews in the sky, Escape goes back to the system', async
 
 test('a link leads to a planet of the other system, and dialogs keep their own address', async ({ page }) => {
     await page.goto('about:blank');
-    await page.goto('/?test#pyrox');
+    await page.goto('/pyrox?test');
     await page.waitForFunction(() => window.__solar?.loaded);
     await page.locator('#entryStart').click();
     await page.waitForFunction(() => window.__solar.system === 2 && window.__solar.planet === 1 && window.__solar.transitionComplete, null, { timeout: 60_000 });
-    await expect(page).toHaveURL(/#pyrox$/);
+    await expect(page).toHaveURL(/\/pyrox\?test$/);
 
     await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Gallery' }).click();
-    await expect(page).toHaveURL(/#gallery$/);
+    await expect(page).toHaveURL(/\/gallery\?test$/);
     await page.goBack();
     await expect(page.locator('#galleryDialog')).toBeHidden();
-    await expect(page).toHaveURL(/#pyrox$/);
+    await expect(page).toHaveURL(/\/pyrox\?test$/);
+    await page.goForward();
+    await expect(page.locator('#galleryDialog')).toBeVisible();
 });

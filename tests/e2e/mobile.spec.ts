@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { devices, test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { boxOf } from './helpers.ts';
 
@@ -164,4 +164,16 @@ test('links lead to a world and to the brief', async ({ page }) => {
     await page.goBack();
     await expect(page.locator('#commissionDialog')).toBeHidden();
     await expect(page.getByRole('heading', { name: 'SOLARIS' })).toBeInViewport();
+});
+
+test('a phone that opens the address of a planet lands on that planet', async ({ browser }) => {
+    const { userAgent, viewport } = devices['iPhone 13'];
+    const context = await browser.newContext({ userAgent, viewport, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    await page.goto('/pyrox');
+    await expect(page).toHaveURL(/\/mobile\.html#pyrox$/);
+    await expect(page.getByRole('heading', { name: 'Pyrox' })).toBeInViewport();
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/mobile\.html$/);
+    await context.close();
 });

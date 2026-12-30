@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 import { seo } from './tools/seo.ts';
 
 export default defineConfig(({ command }) => ({
-    base: './',
+    base: '/',
     plugins: [react(), seo()],
     esbuild: command === 'build'
         ? { pure: ['console.log', 'console.info', 'console.debug'], legalComments: 'none' }

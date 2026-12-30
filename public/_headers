@@ -15,3 +15,6 @@
 
 /sprites/*
   Cache-Control: public, max-age=604800
+
+/embeds/*
+  Cache-Control: public, max-age=604800

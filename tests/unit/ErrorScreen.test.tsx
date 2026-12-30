@@ -14,6 +14,6 @@ describe('ErrorScreen', () => {
         const shown = ['needs WebGL', 'did not load'].filter((part) => container.textContent!.includes(part));
         expect(shown).toEqual([text]);
         expect(screen.getByRole('button', { name: 'Reload' }).id).toBe('errorRetry');
-        expect(screen.getByRole('link').getAttribute('href')).toBe('mobile.html');
+        expect(screen.getByRole('link').getAttribute('href')).toBe('/mobile.html');
     });
 });

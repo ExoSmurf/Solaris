@@ -33,18 +33,18 @@ describe('migration: body counts and order', () => {
 
 /** Model files were moved to one folder per planet; old path to new. */
 const MOVED_MODELS: Record<string, string> = {
-    '/models/sun/sun.gltf': 'planets/sun/model.gltf',
-    '/models/Venus/Venus.gltf': 'planets/venus/model.gltf',
-    '/models/earth/earth.gltf': 'planets/earth/model.gltf',
-    '/models/moon/moon.gltf': 'planets/moon/model.gltf',
-    '/models/saturn/saturn.gltf': 'planets/saturn/model.gltf',
-    '/models/pluto/pluto.gltf': 'planets/pluto/model.gltf',
-    '/models/blackhole/blackhole.gltf': 'planets/blackhole/model.gltf',
-    '/models/pyrox/pyrox.gltf': 'planets/pyrox/model.gltf',
-    '/models/Mirethul/Mirethul.gltf': 'planets/mirethul/model.gltf',
-    '/models/Aerolith/aerolith.gltf': 'planets/aerolith/model.gltf',
-    '/models/skarnis/skarnis.gltf': 'planets/skarnis/model.gltf',
-    '/models/neptune/neptune.gltf': 'planets/neptune/model.gltf',
+    '/models/sun/sun.gltf': '/planets/sun/model.gltf',
+    '/models/Venus/Venus.gltf': '/planets/venus/model.gltf',
+    '/models/earth/earth.gltf': '/planets/earth/model.gltf',
+    '/models/moon/moon.gltf': '/planets/moon/model.gltf',
+    '/models/saturn/saturn.gltf': '/planets/saturn/model.gltf',
+    '/models/pluto/pluto.gltf': '/planets/pluto/model.gltf',
+    '/models/blackhole/blackhole.gltf': '/planets/blackhole/model.gltf',
+    '/models/pyrox/pyrox.gltf': '/planets/pyrox/model.gltf',
+    '/models/Mirethul/Mirethul.gltf': '/planets/mirethul/model.gltf',
+    '/models/Aerolith/aerolith.gltf': '/planets/aerolith/model.gltf',
+    '/models/skarnis/skarnis.gltf': '/planets/skarnis/model.gltf',
+    '/models/neptune/neptune.gltf': '/planets/neptune/model.gltf',
 };
 
 describe('migration: system bodies match legacy blok / blokObj', () => {

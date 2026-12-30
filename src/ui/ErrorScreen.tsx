@@ -26,7 +26,7 @@ export function ErrorScreen({ reason }: Props) {
                     <p>Some planets did not load. Check your connection and reload the page.</p>
                 )}
                 <button type="button" className="error-button" id="errorRetry" onClick={() => window.location.reload()}>Reload</button><br />
-                <a className="error-link" href="mobile.html">Browse only the gallery and contact</a>
+                <a className="error-link" href="/mobile.html">Browse only the gallery and contact</a>
             </div>
         </div>
     );

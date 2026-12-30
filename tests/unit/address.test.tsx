@@ -2,20 +2,30 @@
 import { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hasOpenDialog, openDialogWithHistory } from '../../src/ui/dialog/dialogHistory.ts';
-import { placeOf, readAddress } from '../../src/ui/navigation/address.ts';
+import { hasOpenDialog, openDialogWithHistory, subscribeToDialogs } from '../../src/ui/dialog/dialogHistory.ts';
+import { currentAddress, placeOf, readAddress } from '../../src/ui/navigation/address.ts';
 import { useAddress } from '../../src/ui/navigation/useAddress.ts';
 import { fakeScene } from './fakeScene.ts';
 
-vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({ openDialogWithHistory: vi.fn(), hasOpenDialog: vi.fn(() => false) }));
+vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({
+    openDialogWithHistory: vi.fn(),
+    hasOpenDialog: vi.fn(() => false),
+    subscribeToDialogs: vi.fn(() => () => {}),
+}));
 
 function Page({ scene, isStarted }: { scene: ReturnType<typeof fakeScene>['scene']; isStarted: boolean }) {
     const visit = useAddress(scene, isStarted);
     return <><button onClick={() => visit('earth')}>Fly there</button><button>Other</button></>;
 }
 
-function open(hash: string, isStarted = true) {
-    history.replaceState({ dialogDepth: 0 }, '', `/${hash}`);
+/** Tells the page that a dialog was opened or closed, or that the user went through the history. */
+function moveInHistory(isDialogOpen = false) {
+    vi.mocked(hasOpenDialog).mockReturnValue(isDialogOpen);
+    act(() => vi.mocked(subscribeToDialogs).mock.lastCall![0]());
+}
+
+function open(address: string, isStarted = true) {
+    history.replaceState({ dialogDepth: 0 }, '', `/${address}`);
     const fake = fakeScene();
     const page = (started: boolean) => <StrictMode><Page scene={fake.scene} isStarted={started} /></StrictMode>;
     const { rerender } = render(page(isStarted));
@@ -23,9 +33,9 @@ function open(hash: string, isStarted = true) {
         ...fake,
         start: () => rerender(page(true)),
         change: (patch: Parameters<typeof fake.update>[0]) => act(() => fake.update(patch)),
-        type: (next: string, from = location.href) => {
+        type: (next: string) => {
             history.replaceState(null, '', `/${next}`);
-            window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: from }));
+            window.dispatchEvent(new HashChangeEvent('hashchange'));
         },
     };
 }
@@ -38,11 +48,18 @@ afterEach(cleanup);
 
 describe('readAddress', () => {
     it.each([
-        ['#earth', { place: 'earth' }], ['#Neptune', { place: 'neptune' }], ['', { place: '' }], ['#reviews', { place: 'reviews' }],
-        ['#gallery', { dialogId: 'galleryDialog' }], ['#commission', { dialogId: 'commissionDialog' }],
-        ['#moon', {}], ['#nowhere', {}],
-    ])('%s', (hash, expected) => {
-        expect(readAddress(hash)).toEqual(expected);
+        ['earth', { place: 'earth' }], ['Neptune', { place: 'neptune' }], ['', { place: '' }], ['reviews', { place: 'reviews' }],
+        ['gallery', { dialogId: 'galleryDialog' }], ['commission', { dialogId: 'commissionDialog' }],
+        ['moon', {}], ['nowhere', {}],
+    ])('%s', (address, expected) => {
+        expect(readAddress(address)).toEqual(expected);
+    });
+});
+
+describe('currentAddress', () => {
+    it.each([['/', ''], ['/earth', 'earth'], ['/earth/', 'earth'], ['/#earth', 'earth'], ['/earth?test#venus', 'venus']])('%s', (address, name) => {
+        history.replaceState(null, '', address);
+        expect(currentAddress()).toBe(name);
     });
 });
 
@@ -52,6 +69,7 @@ describe('placeOf', () => {
         expect(placeOf(getSnapshot())).toBe('');
         expect(placeOf({ ...getSnapshot(), solarNo: 2, bodyId: 'blackhole' })).toBe('blackhole');
         expect(placeOf({ ...getSnapshot(), targetIndex: 2, bodyId: 'earth' })).toBe('earth');
+        expect(placeOf({ ...getSnapshot(), targetIndex: 3, bodyId: 'moon' })).toBe('earth');
         expect(placeOf({ ...getSnapshot(), mode: 'stars' })).toBe('reviews');
     });
 });
@@ -61,26 +79,26 @@ describe('useAddress', () => {
         const { change } = open('');
         const entries = history.length;
         change({ targetIndex: 2, bodyId: 'earth', mode: 'travel', isBusy: true });
-        expect(location.hash).toBe('#earth');
+        expect(location.pathname).toBe('/earth');
         change({ targetIndex: 0, bodyId: 'sun', mode: 'overview', isBusy: false });
-        expect(location.hash).toBe('');
+        expect(location.pathname + location.hash).toBe('/');
         expect(history.length).toBe(entries);
     });
 
     it('a linked planet waits for the start and for the end of the intro', () => {
-        const { flyTo, start, change } = open('#pyrox', false);
+        const { flyTo, start, change } = open('pyrox', false);
         change({ mode: 'intro', isBusy: true });
         start();
         expect(flyTo).not.toHaveBeenCalled();
-        expect(location.hash).toBe('#pyrox');
+        expect(location.pathname).toBe('/pyrox');
         change({ mode: 'overview', isBusy: false });
         expect(flyTo.mock.calls).toEqual([['pyrox']]);
     });
 
-    it('a linked dialog opens at once, over the address of the place', () => {
-        open('#gallery', false);
+    it.each(['gallery', '#gallery'])('a linked dialog opens at once, over the address of the place: %s', (address) => {
+        open(address, false);
         expect(openDialogWithHistory).toHaveBeenCalledWith('galleryDialog');
-        expect(location.hash).toBe('');
+        expect(location.pathname + location.hash).toBe('/');
     });
 
     it('an address typed later moves the camera, and an unknown one is put right', () => {
@@ -90,7 +108,7 @@ describe('useAddress', () => {
         type('#reviews');
         expect(showStars).toHaveBeenCalled();
         type('#nowhere');
-        expect(location.hash).toBe('');
+        expect(location.pathname + location.hash).toBe('/');
     });
 
     it('an address typed during a flight waits for its end', () => {
@@ -117,7 +135,7 @@ describe('useAddress', () => {
         ['Escape', () => fireEvent.keyDown(document.body, { key: 'Escape' })],
         ['a link to a dialog', () => {
             history.replaceState(null, '', '/#commission');
-            window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: 'http://localhost/' }));
+            window.dispatchEvent(new HashChangeEvent('hashchange'));
         }],
     ])('the waiting planet is forgotten after %s', (_, choose) => {
         const { flyTo, change } = open('');
@@ -128,13 +146,31 @@ describe('useAddress', () => {
         expect(flyTo).not.toHaveBeenCalled();
     });
 
+    it('an older link with # gets the new address', () => {
+        const { flyTo, change } = open('?test#earth');
+        expect(flyTo).toHaveBeenCalledWith('earth');
+        change({ targetIndex: 2, bodyId: 'earth', mode: 'travel', isBusy: true });
+        expect(location.pathname + location.search + location.hash).toBe('/earth?test');
+    });
+
     it('coming back from a dialog keeps the camera where it is', () => {
         const { flyTo, showOverview, change } = open('');
         change({ targetIndex: 2, bodyId: 'earth', mode: 'follow' });
-        history.replaceState({ dialogDepth: 0 }, '', '/#venus');
-        window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: 'http://localhost/#gallery' }));
+        moveInHistory(true);
+        history.replaceState({ dialogDepth: 0 }, '', '/venus');
+        moveInHistory();
         expect(flyTo).not.toHaveBeenCalled();
         expect(showOverview).not.toHaveBeenCalled();
-        expect(location.hash).toBe('#earth');
+        expect(location.pathname).toBe('/earth');
+    });
+
+    it('Back and Forward lead to places and dialogs', () => {
+        const { flyTo } = open('');
+        history.replaceState({ dialogDepth: 0 }, '', '/venus');
+        moveInHistory();
+        expect(flyTo).toHaveBeenCalledWith('venus');
+        history.replaceState({ dialogDepth: 1 }, '', '/gallery');
+        moveInHistory();
+        expect(openDialogWithHistory).toHaveBeenCalledWith('galleryDialog');
     });
 });

@@ -129,7 +129,7 @@ export const stars = {
     lens: { size: 0.72, stretch: 14, extra: 14000 },
     hue: 0.6,
     saturation: 0.2,
-    texture: 'sprites/star.webp',
+    texture: '/sprites/star.webp',
 };
 
 /** How the constellations of reviews look; their shapes are in `config/constellations.ts`. Sizes are in world units, `distance` is counted from the camera at the stars. */
@@ -195,10 +195,10 @@ export const warp = {
 };
 
 /**
- * Relative paths (no leading `/`), so the site also works under a subpath (vite `base: './'`).
+ * Paths from the root of the site, because pages have addresses like `/earth`.
  * The high resolution version of a render has `-hd` added to its name (`name-hd.webp`).
  */
 export const paths = {
-    renders: 'renders/',
-    planets: 'planets/',
+    renders: '/renders/',
+    planets: '/planets/',
 };

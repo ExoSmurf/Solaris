@@ -52,7 +52,7 @@ npm run dev
 - **Scene:** Three.js, with no React. Most planets are built from blocks in code, and shaders move the blocks, the stars and the black hole.
 - **Interface:** React and TypeScript. One object connects it with the scene: the interface reads the state from it and sends it commands.
 - **Phones:** a separate, light page without 3D.
-- **Links:** `/#earth` takes you straight to Earth, `/#reviews` to the reviews, and `/#commission` to a commission.
+- **Links:** `/earth` takes you straight to Earth, `/reviews` to the reviews, and `/commission` to a commission. Each of them has its own card when you share it.
 
 ---
 

@@ -185,7 +185,7 @@ describe('loadSolarSystem', () => {
     it('loads each model path from config', async () => {
         const load = vi.fn<(url: string) => Promise<THREE.Group>>(async () => makeGroup());
         await loadSolarSystem(systems.blackhole, { scene: new THREE.Scene(), load });
-        expect(load.mock.calls.map((c) => c[0])).toEqual([...systems.blackhole.bodies.flatMap((b) => b.model ?? []), 'planets/pyrox/rock.gltf']);
+        expect(load.mock.calls.map((c) => c[0])).toEqual([...systems.blackhole.bodies.flatMap((b) => b.model ?? []), '/planets/pyrox/rock.gltf']);
     });
 
     it('bodies without a parent are attached to the system root', async () => {

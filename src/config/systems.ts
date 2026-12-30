@@ -53,7 +53,7 @@ export interface SystemConfig {
 /** 1: the Sun, 2: the black hole. */
 export type SolarNo = 1 | 2;
 
-const modelPath = (bodyId: string, file = 'model') => `planets/${bodyId}/${file}.gltf`;
+const modelPath = (bodyId: string, file = 'model') => `/planets/${bodyId}/${file}.gltf`;
 
 export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
     sun: {

@@ -1,4 +1,4 @@
-import { dialogAddresses } from '../navigation/address.ts';
+import { addressOf, dialogAddresses } from '../navigation/address.ts';
 
 const CLOSING_CLASS = 'closing';
 const CLOSE_FALLBACK_MS = 400;
@@ -101,7 +101,7 @@ export function openDialogWithHistory(dialogId: string) {
     openDialogs.push(dialog);
     const address = dialogAddresses[dialogId];
     const save = historyDepth() < openDialogs.length ? 'pushState' : 'replaceState';
-    history[save]({ dialogDepth: openDialogs.length }, '', address ? `#${address}` : location.href);
+    history[save]({ dialogDepth: openDialogs.length }, '', address ? addressOf(address) : location.href);
     for (const listener of listeners) listener();
 }
 

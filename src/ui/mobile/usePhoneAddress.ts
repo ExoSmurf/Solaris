@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { hasOpenDialog, openDialogWithHistory } from '../dialog/dialogHistory.ts';
-import { readAddress } from '../navigation/address.ts';
+import { currentAddress, readAddress } from '../navigation/address.ts';
 
 const COMMISSION = 'commissionDialog';
 
@@ -10,7 +10,7 @@ const COMMISSION = 'commissionDialog';
 export function usePhoneAddress() {
     useEffect(() => {
         function follow() {
-            const { dialogId, place } = readAddress(location.hash);
+            const { dialogId, place } = readAddress(currentAddress());
             if (place) document.getElementById(place)?.scrollIntoView();
             if (dialogId !== COMMISSION || hasOpenDialog()) return;
             history.replaceState({ dialogDepth: 0 }, '', location.pathname + location.search);
