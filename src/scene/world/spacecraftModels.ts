@@ -13,8 +13,16 @@ const VIOLET = 0x5a3fb8;
 const TEAL = 0x2f8f9c;
 const RED = 0xc4483f;
 const LENS = 0xc79bff;
+const GAS = 0x6fd9a0;
 
 const bothSides = (make: (side: number) => Part[]) => [...make(-1), ...make(1)];
+
+/** A tank of gas between two metal caps. */
+const tank = ([x, y, z]: Triple): Part[] => [
+    [GAS, [x, y, z], [0.15, 0.15, 0.17]],
+    [WHITE, [x, y, z + 0.1], [0.165, 0.165, 0.03]],
+    [WHITE, [x, y, z - 0.1], [0.165, 0.165, 0.03]],
+];
 
 const SATELLITES: Part[][] = [
     [
@@ -79,7 +87,7 @@ const SATELLITES: Part[][] = [
     ],
 ];
 
-export type StationName = 'wheel' | 'lighthouse' | 'wings' | 'mothership' | 'observatory';
+export type StationName = 'wheel' | 'hauler' | 'wings' | 'mothership' | 'observatory';
 
 /** Stations where satellites wait for their shift, one for each planet. Every part has its own color. */
 const STATIONS: Record<StationName, Part[]> = {
@@ -99,19 +107,22 @@ const STATIONS: Record<StationName, Part[]> = {
             [LENS, [0, side * 0.43, 0.065], [0.44, 0.03, 0.01]],
         ]),
     ],
-    /** A tower with a big lamp, so it can be found in the fog of Mirethul. */
-    lighthouse: [
-        [GRAY, [0, -0.38, 0], [0.34, 0.08, 0.34]],
-        [WHITE, [0, -0.25, 0], [0.22, 0.18, 0.22]],
-        [RED, [0, -0.1, 0], [0.19, 0.12, 0.19]],
-        [WHITE, [0, 0.02, 0], [0.17, 0.12, 0.17]],
-        [RED, [0, 0.14, 0], [0.15, 0.12, 0.15]],
-        [GRAY, [0, 0.22, 0], [0.26, 0.03, 0.26]],
-        [LENS, [0, 0.31, 0], [0.15, 0.15, 0.15]],
-        [GRAY, [0, 0.4, 0], [0.22, 0.04, 0.22]],
-        [GRAY, [0, 0.47, 0], [0.015, 0.12, 0.015]],
-        [LENS, [0, -0.25, 0.115], [0.08, 0.08, 0.01]],
-        ...bothSides((side) => [[GRAY, [side * 0.22, -0.38, 0], [0.12, 0.02, 0.02]], [BLUE, [side * 0.38, -0.38, 0], [0.22, 0.015, 0.28]]]),
+    /** A long ship that carries Mirethium gas: the crew in front, four tanks on the spine, big engines behind. */
+    hauler: [
+        [GRAY, [0, 0, -0.04], [0.05, 0.05, 0.8]],
+        [WHITE, [0, 0, 0.38], [0.18, 0.14, 0.2]],
+        [WHITE, [0, 0, 0.5], [0.12, 0.09, 0.06]],
+        [LENS, [0, 0.03, 0.535], [0.09, 0.03, 0.01]],
+        [RED, [0, 0.075, 0.36], [0.07, 0.012, 0.16]],
+        [GRAY, [0, 0, -0.4], [0.24, 0.12, 0.14]],
+        ...bothSides((side) => [
+            ...tank([side * 0.12, 0, 0.12]),
+            ...tank([side * 0.12, 0, -0.15]),
+            [GOLD, [side * 0.12, 0, -0.5], [0.13, 0.13, 0.08]],
+            [LENS, [side * 0.12, 0, -0.545], [0.09, 0.09, 0.01]],
+            [BLUE, [side * 0.3, 0, -0.38], [0.3, 0.015, 0.14]],
+            [BLUE, [0, side * 0.2, -0.38], [0.015, 0.28, 0.12]],
+        ]),
     ],
     /** Long solar wings, with a laboratory above and a storage below. */
     wings: [

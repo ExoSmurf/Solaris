@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { CelestialBody } from '../../src/scene/world/body.ts';
-import { prepareShadows, separateSurfaces } from '../../src/scene/world/solarSystem.ts';
+import { separateSurfaces } from '../../src/scene/world/solarSystem.ts';
 import { loadSolarSystem } from '../../src/scene/world/solarSystem.ts';
 import { systems } from '../../src/config/systems.ts';
 
@@ -165,44 +165,6 @@ describe('separateSurfaces', () => {
     });
 });
 
-describe('prepareShadows', () => {
-    it('cast mode casts but does not receive', () => {
-        const group = makeGroup();
-        prepareShadows(group, 'cast');
-        const mesh = group.children[0];
-        expect(mesh.castShadow).toBe(true);
-        expect(mesh.receiveShadow).toBe(false);
-    });
-
-    it('none mode neither casts nor receives', () => {
-        const group = makeGroup();
-        prepareShadows(group, 'none');
-        const mesh = group.children[0];
-        expect(mesh.castShadow).toBe(false);
-        expect(mesh.receiveShadow).toBe(false);
-    });
-
-    it('default mode casts and receives', () => {
-        const group = makeGroup();
-        prepareShadows(group, 'both');
-        const mesh = group.children[0];
-        expect(mesh.castShadow).toBe(true);
-        expect(mesh.receiveShadow).toBe(true);
-    });
-
-    it('sets anisotropy of the map to 0', () => {
-        const group = makeGroup();
-        prepareShadows(group, 'both');
-        expect(group.children[0].material.map.anisotropy).toBe(0);
-    });
-
-    it('ignores nodes that are not meshes', () => {
-        const group = new THREE.Group();
-        group.add(new THREE.Object3D());
-        expect(() => prepareShadows(group, 'both')).not.toThrow();
-    });
-});
-
 describe('loadSolarSystem', () => {
     const fakeLoad = vi.fn(async () => makeGroup());
 
@@ -238,7 +200,7 @@ describe('loadSolarSystem', () => {
     it('rocks around pyrox circle with it, but do not spin with it', async () => {
         const system = await loadSolarSystem(systems.blackhole, { scene: new THREE.Scene(), load: fakeLoad });
         const pyrox = system.byId.get('pyrox');
-        const rocks = system.root.getObjectByProperty('isInstancedMesh', true);
+        const rocks = pyrox.companions[0];
         system.update(100);
         system.root.updateMatrixWorld(true);
         expect(rocks.parent).toBe(pyrox.pivot);
@@ -311,5 +273,17 @@ describe('loadSolarSystem', () => {
         system.update();
         expect(system.byId.get('venus').mesh.position.x).toBe(3);
         expect(system.byId.get('venus').pivot.rotation.y).toBeCloseTo(0.00035);
+    });
+});
+
+describe('separateSurfaces: shaders', () => {
+    it('keeps the changes that a material makes in its shader', () => {
+        const mesh = makeMesh();
+        const change = () => {};
+        mesh.material.onBeforeCompile = change;
+        mesh.material.customProgramCacheKey = () => 'mine';
+        separateSurfaces(mesh);
+        expect(mesh.material.onBeforeCompile).toBe(change);
+        expect(mesh.material.customProgramCacheKey()).toBe('mine');
     });
 });

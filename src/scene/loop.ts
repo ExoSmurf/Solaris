@@ -79,6 +79,7 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
             constellations.update(dt);
             hud.update(dt);
             starfield.setFov(engine.camera.fov);
+            starfield.setLens(system.solarNo === 2 ? system.bodies[0] : null);
         }
         starfield.update(dt);
         picker.update();

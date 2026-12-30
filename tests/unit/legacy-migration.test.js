@@ -15,7 +15,6 @@ const LEGACY_PLANETA = {
 const LEGACY_SCALE = { blackhole: 4, aerolith: 2, skarnis: 4 };
 /** Moved further away on purpose, so satellites of neighbouring planets never meet. */
 const MOVED = { saturn: { x: 17.2 }, pluto: { x: -24.6 }, aerolith: { x: 12.2 }, skarnis: { z: 18.3 }, neptune: { z: 23.3 } };
-const CAST_ONLY_SHADOW = new Set(['sun', 'blackhole']);
 
 const axes = ['x', 'y', 'z'];
 const orNull = (v) => (v === undefined ? null : v);
@@ -68,10 +67,9 @@ describe('migration: system bodies match legacy blok / blokObj', () => {
                     }
                 });
 
-                it(`${id}: moon flag, scale and shadow`, () => {
+                it(`${id}: moon flag and scale`, () => {
                     expect(leg.isMoon).toBe(body.showInBar === false);
                     expect(body.scale).toBe(LEGACY_SCALE[id]);
-                    expect(body.shadow).toBe(CAST_ONLY_SHADOW.has(id) ? 'cast' : undefined);
                 });
             });
         });

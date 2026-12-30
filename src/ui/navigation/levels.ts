@@ -17,6 +17,27 @@ export function levelOf({ mode, targetIndex }: Pick<SolarSnapshot, 'mode' | 'tar
     return CLOSE_MODES.includes(mode) ? 'renders' : 'planet';
 }
 
+interface KeyHint {
+    keys: string[];
+    action: string;
+}
+
+/**
+ * What the keyboard does now; only the keys that work at this level.
+ */
+export function keyHints(snapshot: Pick<SolarSnapshot, 'mode' | 'targetIndex' | 'bodyId'>): KeyHint[] {
+    const level = levelOf(snapshot);
+    const hasRenders = Boolean(snapshot.bodyId && bodyInfo[snapshot.bodyId].images?.length);
+    const sideways = { keys: ['<', '>'], action: level === 'stars' ? 'next review' : 'next world' };
+    const back = { keys: ['Esc'], action: 'back' };
+
+    if (level === 'system') return [sideways];
+    if (level === 'stars') return [sideways, back];
+    if (level === 'planet') return [sideways, { keys: ['Enter'], action: hasRenders ? 'view renders' : 'closer look' }, back];
+    if (!hasRenders) return [sideways, back];
+    return [{ keys: ['Up', 'Down'], action: 'next render' }, { keys: ['Enter'], action: 'full size' }, sideways, back];
+}
+
 /**
  * Number of renders as text, e.g. "1 render".
  */

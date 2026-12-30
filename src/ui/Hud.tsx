@@ -27,7 +27,7 @@ export function Hud() {
                 <span className="reticle-tick left" />
                 <span className="reticle-tick right" />
                 <span className="reticle-name" />
-                <span className="reticle-hint">LMB // LOCK TARGET</span>
+                <span className="reticle-hint">Click to fly here</span>
             </div>
 
             <p id="cursorHint" data-state="hidden" />

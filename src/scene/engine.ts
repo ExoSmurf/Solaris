@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { camera as cameraConfig, render as renderConfig } from '../config/settings.ts';
 
@@ -15,11 +16,9 @@ export function createEngine(container: HTMLElement) {
     renderer.debug.checkShaderErrors = import.meta.env.DEV;
     renderer.setPixelRatio(window.devicePixelRatio);
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.toneMapping = THREE.ReinhardToneMapping;
+    renderer.toneMapping = THREE.LinearToneMapping;
     renderer.toneMappingExposure = renderConfig.exposure;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -49,6 +48,7 @@ export function createEngine(container: HTMLElement) {
         renderConfig.bloom.threshold,
     );
     composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
 
     const resize = () => {
         camera.aspect = window.innerWidth / window.innerHeight;

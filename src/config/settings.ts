@@ -53,28 +53,19 @@ export const camera = {
 
 export const light = {
     color: 0xfffed1,
-    ambientIntensity: 0.1,
-    offsetFromCenter: 2,
-    point: {
-        power: 120,
-        distance: 100,
-        shadow: {
-            mapSize: 1024,
-            bias: -0.002,
-            normalBias: 0.02,
-            radius: 3,
-            near: 0.5,
-        },
-    },
+    intensity: 34,
+    /** Real light gets weaker with the square of the distance (2). Here far planets have to stay visible. */
+    decay: 1,
+    sky: { above: 0xd4d8ea, below: 0x77707f, intensity: 0.9 },
 };
 
 export const render = {
-    exposure: 1.5,
+    exposure: 1,
     maxPixelRatio: 1.5,
     bloom: {
-        strength: 1,
-        radius: 1,
-        threshold: 0.4,
+        strength: 0.55,
+        radius: 0.6,
+        threshold: 0.85,
     },
 };
 
@@ -128,6 +119,11 @@ export const stars = {
     twinkle: { depth: 0.45, minSpeed: 0.6, maxSpeed: 2.4 },
     /** From time to time a star flares up to `growth` times its size and brightness. Times are in seconds. */
     flare: { share: 0.25, growth: 2, duration: 1.8, minPause: 60, maxPause: 180 },
+    /**
+     * The black hole bends the light of the stars behind it. `size`: the bent ring in radii of the hole with its disk,
+     * `stretch`: how long the arcs get, `extra`: faint stars all over the sky that are seen only in the bent light.
+     */
+    lens: { size: 0.72, stretch: 14, extra: 14000 },
     hue: 0.6,
     saturation: 0.2,
     texture: 'textures/circle.webp',
@@ -161,7 +157,7 @@ export const surface = {
     turnDuration: 0.95,
     turnSpeed: 6,
     facing: { x: 0.28, z: 1 },
-    light: 2.5,
+    light: 1.9,
 };
 
 export const viewer = {

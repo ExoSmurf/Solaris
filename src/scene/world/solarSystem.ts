@@ -1,15 +1,16 @@
-import type { Mesh, MeshStandardMaterial, Object3D } from 'three';
+import type { Mesh, Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as THREE from 'three';
 import { bodyInfo } from '../../config/info.ts';
+import { motion } from '../../config/settings.ts';
 import { surveys as surveyConfigs } from '../../config/surveys.ts';
 import type { SystemConfig } from '../../config/systems.ts';
 import { CelestialBody } from './body.ts';
 import { createDebris } from './debris.ts';
 import { applyWobbles } from './motion.ts';
+import { buildStar } from './stars.ts';
 import { createSurvey } from './survey.ts';
-
-export type ShadowMode = 'cast' | 'both' | 'none';
+import { buildTerrain } from './terrain.ts';
 
 const gltfLoader = new GLTFLoader();
 
@@ -22,22 +23,6 @@ const gltfLoader = new GLTFLoader();
 export async function loadModel(url: string, loader: Pick<GLTFLoader, 'loadAsync'> = gltfLoader): Promise<Object3D> {
     const gltf = await loader.loadAsync(url);
     return gltf.scene;
-}
-
-/**
- * Ustawia cienie na wszystkich meshach modelu i wyłącza anizotropię tekstur.
- * @param root - model, po którym przechodzimy (traverse)
- * @param mode - 'cast': tylko rzuca cień; 'both': rzuca i przyjmuje;
- *   'none': ani nie rzuca, ani nie przyjmuje (np. ciało ze światłem w środku, które inaczej by je zasłoniło)
- */
-export function prepareShadows(root: Object3D, mode: ShadowMode) {
-    root.traverse((node) => {
-        if (!(node as Mesh).isMesh) return;
-        node.castShadow = mode !== 'none';
-        node.receiveShadow = mode === 'both';
-        const material = (node as Mesh).material as MeshStandardMaterial | undefined;
-        if (material?.map) material.map.anisotropy = 0;
-    });
 }
 
 /** A mesh this thin, compared with its width, is a flat ring. */
@@ -58,7 +43,8 @@ export function separateSurfaces(root: Object3D) {
         mesh.geometry.boundingBox!.getSize(size);
         const isFlat = Math.min(size.x, size.y, size.z) < FLAT * Math.max(size.x, size.y, size.z);
 
-        const material = mesh.material.clone();
+        const { onBeforeCompile, customProgramCacheKey } = mesh.material;
+        const material = Object.assign(mesh.material.clone(), { onBeforeCompile, customProgramCacheKey });
         material.polygonOffset = true;
         material.polygonOffsetUnits = -DEPTH_STEP * order;
         if (isFlat) material.side = THREE.FrontSide;
@@ -92,9 +78,9 @@ export async function loadSolarSystem(config: SystemConfig, { scene, load = load
         return mesh;
     }));
 
+    const terrains = config.bodies.map(({ id }, i) => buildTerrain(id, meshes[i]) ?? buildStar(id, meshes[i]));
     const bodies = config.bodies.map((cfg, i) => {
         separateSurfaces(meshes[i]);
-        prepareShadows(meshes[i], cfg.shadow ?? 'both');
         return new CelestialBody(cfg, meshes[i]);
     });
     const byId = new Map(bodies.map((body) => [body.id, body]));
@@ -129,6 +115,7 @@ export async function loadSolarSystem(config: SystemConfig, { scene, load = load
             for (const body of bodies) body.update(frames);
             applyWobbles(bodies, frames);
             for (const rocks of debris) rocks.update(frames);
+            for (const terrain of terrains) terrain?.update(frames / motion.fps);
         },
         unload() {
             scene.remove(root);

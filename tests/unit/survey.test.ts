@@ -18,7 +18,7 @@ const CAMERA = new THREE.PerspectiveCamera();
 CAMERA.position.z = 10;
 
 function setup(style: SurveyStyle) {
-    const config = { ...Object.values(surveys).find((survey) => survey.style === style)!, detail: [6] };
+    const config = { ...Object.values(surveys).find((survey) => survey.style === style)!, detail: 6 };
     const body = new CelestialBody({ id: 'x', model: '', spin: 0, orbit: { speed: 0 } }, makeModel());
     return { body, survey: createSurvey(body, config, 0.3) };
 }
@@ -110,7 +110,7 @@ describe('createCrew', () => {
 });
 
 describe('createSurvey', () => {
-    it.each<SurveyStyle>(['crumble', 'fog', 'shift', 'raise', 'far'])('%s is never fully mapped nor fully lost', (style) => {
+    it.each<SurveyStyle>(['crumble', 'fog', 'drift', 'raise', 'far'])('%s is never fully mapped nor fully lost', (style) => {
         const { survey } = setup(style);
         for (let i = 0; i < 200; i++) {
             survey.update(0.2, CAMERA);

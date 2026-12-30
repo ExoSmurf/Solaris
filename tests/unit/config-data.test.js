@@ -91,12 +91,6 @@ describe('systems: values', () => {
             if (body.scale !== undefined) expect(body.scale, body.id).toBeGreaterThan(0);
         }
     });
-
-    it('shadow is either undefined (cast and receive), cast or none', () => {
-        for (const body of allBodies) {
-            if (body.shadow !== undefined) expect(['cast', 'none'], body.id).toContain(body.shadow);
-        }
-    });
 });
 
 describe('bodyInfo: consistency with systems', () => {
@@ -162,8 +156,8 @@ describe('settings: sanity', () => {
     });
 
     it('light and render values are positive where they must be', () => {
-        expect(light.point.distance).toBeGreaterThan(0);
-        expect(light.point.shadow.mapSize).toBeGreaterThan(0);
+        expect(light.intensity).toBeGreaterThan(0);
+        expect(light.sky.intensity).toBeGreaterThan(0);
         expect(render.exposure).toBeGreaterThan(0);
         expect(render.maxPixelRatio).toBeGreaterThanOrEqual(1);
         expect(camera.fov.min).toBeGreaterThan(0);

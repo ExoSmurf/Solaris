@@ -9,11 +9,15 @@ uniform vec4 lights[LIGHTS];
 attribute float place;
 attribute float seed;
 attribute vec3 outward;
+attribute float phase;
+attribute float glow;
+varying float vGlow;
 varying float vKeep;
 varying float vBright;
 varying float vLit;
 varying vec4 vGlitch;
 varying float vPale;
+varying float vAura;
 
 float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 
@@ -25,7 +29,7 @@ mat3 turnXY(float x, float y) {
 
 /**
  * State of a block. A style changes: `size`, `offset` (in radii of the planet), `turn`, `unknown` (0 to 1),
- * and the colors: `vKeep` (saturation), `vBright`, `vPale` (how white it is).
+ * and the colors: `vKeep` (saturation), `vBright`, `vPale` (how white it is), `vAura` (blue light from the middle).
  */
 const BLOCK = `
 vec3 home = instanceMatrix[3].xyz;
@@ -40,8 +44,11 @@ mat3 turn = mat3(1.0);
 vKeep = 0.9;
 vBright = 1.0;
 vPale = 0.0;
+vAura = 0.0;
 vLit = 0.0;
 float level = 0.0;
+float fights = 1.0;
+vGlow = glow * smoothstep(0.2, 0.9, seen);
 `;
 
 /** At most two jumps in a second. A block that jumped is a bit bigger, so its sides never share a plane with the others. */
@@ -71,12 +78,19 @@ const STYLES: Record<SurveyStyle, string> = {
         offset = home * open * 0.12 + vec3(sin(time * 0.3 + seed * 90.0), sin(time * 0.4 + seed * 170.0), 0.0) * 0.03;
         size *= unknown;
         ${GLITCH}`,
-    shift: `
-        unknown = seen;
-        offset = outward * cell * state.b * step(0.0, dot(position, outward));
-        vKeep = mix(0.95, 0.05, unknown);
-        vBright = mix(1.1, 0.62, unknown);
-        vGlitch = vec4(0.2, 0.1, 0.48, unknown * 0.3);`,
+    drift: `
+        unknown = 1.0 - smoothstep(0.1, 0.9, seen);
+        offset = outward * (0.5 + 0.5 * sin(time * 0.45 + phase * 6.283));
+        fights = 0.0;
+        vKeep = mix(1.0, 0.15, unknown);
+        vBright = mix(1.1, 0.7, unknown);
+        float pulse = 0.5 + 0.5 * sin(time * 1.3);
+        pulse *= pulse;
+        vGlow = glow;
+        vBright = mix(vBright, 0.75 + 0.5 * pulse, glow);
+        vKeep = mix(vKeep, 1.0, glow);
+        vAura = (1.0 - glow) * (0.15 + 0.85 * pulse) * (1.0 - smoothstep(0.35, 0.85, length(home)));
+        vGlitch = vec4(0.0);`,
     raise: `
         float land = smoothstep(0.1, 0.9, seen);
         unknown = 1.0 - land;
@@ -90,7 +104,7 @@ const STYLES: Record<SurveyStyle, string> = {
         float middle = smoothstep(0.15, 0.4, seen);
         float close = smoothstep(0.65, 0.9, seen);
         size *= level < 0.5 ? 1.0 - middle : level < 1.5 ? middle * (1.0 - close) : close;
-        vKeep = level < 0.5 ? 0.2 : level < 1.5 ? 0.5 : 0.95;
+        vKeep = level < 0.5 ? 0.45 : level < 1.5 ? 0.7 : 0.95;
         vBright = level < 0.5 ? 0.7 : level < 1.5 ? 0.85 : 1.05;
         ${GLITCH}`,
 };
@@ -105,7 +119,7 @@ for (int i = 0; i < LIGHTS; i++) {
     float aside = length(home - along * lights[i].xyz) / max(lights[i].w, 0.001);
     vLit = max(vLit, step(0.05, along) * (1.0 - smoothstep(0.8, 1.0, aside)));
 }
-float closer = step(0.0001, dot(offset, offset)) * (0.05 + seed * 0.1) + level * level * 0.12;
+float closer = fights * step(0.0001, dot(offset, offset)) * (0.05 + seed * 0.1) + level * level * 0.12;
 `;
 
 const PROJECT = `
@@ -130,6 +144,8 @@ varying float vBright;
 varying float vLit;
 varying vec4 vGlitch;
 varying float vPale;
+varying float vGlow;
+varying float vAura;
 `;
 
 export interface SurveyUniforms {
@@ -152,7 +168,8 @@ export function addSurveyStyle(material: THREE.MeshLambertMaterial, style: Surve
             .replace('#include <beginnormal_vertex>', () => `${block}\nvec3 objectNormal = turn * normal;`)
             .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = turn * transformed * size + offset / cell;')
             .replace('#include <project_vertex>', PROJECT);
-        shader.fragmentShader = FRAGMENT_HEADER + shader.fragmentShader.replace('#include <color_fragment>', COLORS);
+        shader.fragmentShader = FRAGMENT_HEADER + shader.fragmentShader.replace('#include <color_fragment>', COLORS)
+            .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, diffuseColor.rgb, vGlow) + vec3(0.12, 0.4, 1.0) * vAura * 0.6;\n#include <opaque_fragment>');
     };
     return material;
 }

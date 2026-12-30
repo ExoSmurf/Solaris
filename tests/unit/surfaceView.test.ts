@@ -88,7 +88,7 @@ describe('createSurfaceView', () => {
         expect(seen(0).distanceTo(before)).toBeLessThan(0.01);
     });
 
-    it('turns the things around the planet together with it, and gives them back', () => {
+    it('turns the things around the planet together with it, and leaves them upright', () => {
         const { view, run, mesh, companion } = setup();
         const start = mesh.quaternion.clone();
         const none = new THREE.Quaternion();
@@ -106,7 +106,37 @@ describe('createSurfaceView', () => {
         run('focused', 2);
         expect(companion.quaternion.angleTo(planetTurn())).toBeLessThan(0.02);
         run('focusOut', 2);
-        expect(companion.quaternion.angleTo(none)).toBeCloseTo(0);
+        const { x, z } = companion.quaternion;
+        expect(Math.hypot(x, z)).toBeCloseTo(0);
+    });
+
+    it('does not turn back after zooming out, it only straightens up', () => {
+        const { view, run, mesh, companion } = setup();
+        run('focused', 2);
+        view.rotate(2.5, 0);
+        run('focused', 0.1);
+        const planet = mesh.quaternion.clone();
+        const around = companion.quaternion.clone();
+        let longest = 0;
+        for (let i = 0; i < 120; i++) {
+            const last = mesh.quaternion.clone();
+            run('focusOut', 1 / 60);
+            longest = Math.max(longest, last.angleTo(mesh.quaternion));
+        }
+        expect(longest).toBeLessThan(0.05);
+        expect(companion.quaternion.angleTo(around)).toBeLessThan(1);
+        expect(mesh.quaternion.angleTo(planet)).toBeLessThan(1 + 120 * 0.02);
+    });
+
+    it('can come close again before it has straightened up, without a jump', () => {
+        const { run, mesh, companion } = setup();
+        run('focused', 2);
+        run('focusOut', 0.3);
+        const planet = mesh.quaternion.clone();
+        const around = companion.quaternion.clone();
+        run('focused', 1 / 60);
+        expect(mesh.quaternion.angleTo(planet)).toBeLessThan(0.1);
+        expect(companion.quaternion.angleTo(around)).toBeLessThan(0.1);
     });
 
     it('turning by hand does nothing before the planet is close', () => {
@@ -118,12 +148,14 @@ describe('createSurfaceView', () => {
         expect(mesh.rotation.y).toBe(y);
     });
 
-    it('keeps its own rotation running underneath and gives it back smoothly', () => {
+    it('keeps its own rotation running underneath and spins on after zooming out', () => {
         const { run, mesh } = setup();
         mesh.rotation.set(0.3, 12.5, 0);
         run('focused', 1);
         run('focusOut', 1);
         expect(mesh.rotation.x).toBeCloseTo(0.3);
-        expect(mesh.rotation.y).toBeCloseTo(12.5 + 120 * 0.01);
+        const { y } = mesh.rotation;
+        run('follow', 1);
+        expect(mesh.rotation.y).toBeCloseTo(y + 60 * 0.01);
     });
 });

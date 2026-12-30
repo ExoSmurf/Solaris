@@ -4,11 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DepthScale } from '../../src/ui/navigation/DepthScale.tsx';
 import { Dock } from '../../src/ui/navigation/Dock.tsx';
 import { Footer } from '../../src/ui/navigation/Footer.tsx';
+import { keyHints } from '../../src/ui/navigation/levels.ts';
 import { PlanetTag } from '../../src/ui/navigation/PlanetTag.tsx';
 import { useNavigationKeys } from '../../src/ui/navigation/useNavigationKeys.ts';
 import { SkyDock } from '../../src/ui/reviews/SkyDock.tsx';
 import { ReviewSky } from '../../src/ui/reviews/ReviewSky.tsx';
 import { reviewGroups } from '../../src/config/reviews.ts';
+import type { SolarSnapshot } from '../../src/scene/createSolarScene.ts';
 import { fakeScene } from './fakeScene.ts';
 
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
@@ -224,5 +226,19 @@ describe('useNavigationKeys', () => {
         expect(next).not.toHaveBeenCalled();
         expect(setFocus).not.toHaveBeenCalled();
         vi.restoreAllMocks();
+    });
+});
+
+describe('keyHints', () => {
+    const hintsFor = (mode: SolarSnapshot['mode'], targetIndex: number, bodyId: string) =>
+        keyHints({ mode, targetIndex, bodyId }).map(({ keys, action }) => `${keys.join(' ')} ${action}`);
+
+    it('names only the keys that work at each level', () => {
+        expect(hintsFor('overview', 0, 'sun')).toEqual(['< > next world']);
+        expect(hintsFor('stars', 0, 'sun')).toEqual(['< > next review', 'Esc back']);
+        expect(hintsFor('follow', 2, 'earth')).toEqual(['< > next world', 'Enter view renders', 'Esc back']);
+        expect(hintsFor('follow', 4, 'saturn')).toEqual(['< > next world', 'Enter closer look', 'Esc back']);
+        expect(hintsFor('focused', 2, 'earth')).toEqual(['Up Down next render', 'Enter full size', '< > next world', 'Esc back']);
+        expect(hintsFor('focused', 4, 'saturn')).toEqual(['< > next world', 'Esc back']);
     });
 });

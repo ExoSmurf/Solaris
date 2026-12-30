@@ -18,7 +18,7 @@ interface Deps {
 }
 
 const CURSOR_STYLES: Record<CursorAction, string> = { target: 'crosshair', 'zoom-in': 'zoom-in', 'zoom-out': 'grab', none: '' };
-const CURSOR_HINTS: Partial<Record<CursorAction, string>> = { 'zoom-in': 'RMB // ZOOM IN', 'zoom-out': 'LMB // ROTATE  RMB // ZOOM OUT' };
+const CURSOR_HINTS: Partial<Record<CursorAction, string>> = { 'zoom-in': 'Right-click to look closer', 'zoom-out': 'Drag to turn, right-click to go back' };
 const MOUSE_BUTTON = { primary: 0, secondary: 2 };
 
 /**

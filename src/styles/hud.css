@@ -300,8 +300,8 @@
 #targetReticle .reticle-hint {
     top: 100%;
     margin-top: calc(0.1667 * 12 * var(--u));
-    font-size: 0.65em;
-    opacity: 0.6;
+    font-size: var(--font-xs);
+    opacity: 0.8;
     letter-spacing: 0.08em;
 }
 
@@ -358,8 +358,7 @@
     background-color: var(--panel-bg);
     color: #fff;
     font-family: Minecraft, system-ui, sans-serif;
-    font-size: 0.7em;
-    letter-spacing: 0.08em;
+    font-size: var(--font-xs);
     white-space: nowrap;
     pointer-events: none;
     user-select: none;

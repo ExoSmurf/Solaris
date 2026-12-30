@@ -33,6 +33,13 @@ export function placeDirection({ lat, lon }: { lat: number; lon: number }) {
 }
 
 /**
+ * Angle of the turn around the vertical axis that is hidden in a rotation.
+ */
+function yawOf({ y, w }: THREE.Quaternion) {
+    return 2 * Math.atan2(y, w);
+}
+
+/**
  * Turn, as seen by the camera, that brings a direction on the planet to the front.
  * The tilt is limited, so the planet never shows its bottom.
  */
@@ -44,7 +51,8 @@ export function turnTowards(direction: THREE.Vector3) {
 
 /**
  * The planet seen from close: it turns to the chosen render, and every render has its spot on the surface.
- * The system never stops. The planet keeps its own rotation underneath and goes back to it after zooming out.
+ * The system never stops. The planet keeps its own rotation underneath. After zooming out it only straightens up
+ * and spins on from the side that was seen last, together with everything around it.
  * Spots and the line to the panel are elements of ui/planet/PlanetPanel.tsx, moved here on every frame.
  */
 export function createSurfaceView({ camera, cameraRig, scene, getBodies }: Deps) {
@@ -64,11 +72,16 @@ export function createSurfaceView({ camera, cameraRig, scene, getBodies }: Deps)
     /** Rotation of the planet that keeps it as `turned` for the camera. */
     const shown = new THREE.Quaternion();
     const companionTurn = new THREE.Quaternion();
-    const still = new THREE.Quaternion();
+    /** Rotation of the planet and of the things around it from which they turn to the camera, or to which they go back. */
+    const base = new THREE.Quaternion();
+    const companionBase = new THREE.Quaternion();
+    const companionStart = new THREE.Quaternion();
+    const upright = new THREE.Quaternion();
     const ownRotation = new THREE.Euler();
     let renderIndex = 0;
     let isTurnedByHand = false;
     let amount = 0;
+    let wasClose = false;
     let held: CelestialBody | null = null;
 
     /**
@@ -131,8 +144,20 @@ export function createSurfaceView({ camera, cameraRig, scene, getBodies }: Deps)
      * Turns the things around the planet as much as the planet has turned since the camera started to come close.
      */
     function turnCompanions(body: CelestialBody, part: number) {
-        companionTurn.copy(startRotation).invert().premultiply(shown);
-        for (const companion of body.companions) companion.quaternion.slerpQuaternions(still, companionTurn, part);
+        companionTurn.copy(startRotation).invert().premultiply(shown).multiply(companionStart);
+        for (const companion of body.companions) companion.quaternion.slerpQuaternions(companionBase, companionTurn, part);
+    }
+
+    /**
+     * Before zooming out: moves the planet's own spin to the side that is seen now, and leaves the things around it
+     * where they are, so nothing has to turn all the way back.
+     */
+    function settle({ mesh, companions }: CelestialBody, part: number) {
+        const { rotation } = mesh;
+        const [toOwnX, toOwnZ] = [new THREE.Euler(-rotation.x, 0, 0), new THREE.Euler(0, 0, -rotation.z)].map((euler) => new THREE.Quaternion().setFromEuler(euler));
+        upright.slerpQuaternions(base, shown, part).premultiply(toOwnX).multiply(toOwnZ);
+        rotation.y = yawOf(upright);
+        if (companions[0]) companionBase.setFromAxisAngle(mesh.up, yawOf(companions[0].quaternion));
     }
 
     return {
@@ -170,17 +195,23 @@ export function createSurfaceView({ camera, cameraRig, scene, getBodies }: Deps)
             if (!held) {
                 turned.copy(goal);
                 startRotation.copy(body.mesh.quaternion);
+                companionStart.identity();
+                if (body.companions[0]) companionStart.copy(body.companions[0].quaternion);
+                companionBase.copy(companionStart);
             }
+            shown.copy(body.mesh.parent!.getWorldQuaternion(parentTurn).invert()).multiply(camera.quaternion).multiply(turned);
+            if (wasClose && !isClose) settle(body, THREE.MathUtils.smoothstep(amount, 0, 1));
+            if (!isClose || !wasClose) base.copy(body.mesh.quaternion);
+            wasClose = isClose;
             amount = THREE.MathUtils.clamp(amount + (isClose ? step : -step), 0, 1);
             light.intensity = surface.light * amount;
             held = amount > 0 ? body : null;
             const part = THREE.MathUtils.smoothstep(amount, 0, 1);
-            shown.copy(body.mesh.parent!.getWorldQuaternion(parentTurn).invert()).multiply(camera.quaternion).multiply(turned);
             turnCompanions(body, part);
             if (!held) return;
 
             ownRotation.copy(body.mesh.rotation);
-            body.mesh.quaternion.slerp(shown, part);
+            body.mesh.quaternion.slerpQuaternions(base, shown, part);
             light.target.position.copy(body.worldCenter(center));
             light.position.set(-0.5, 0.7, 1).applyQuaternion(camera.quaternion).add(center);
             if (cameraRig.mode === 'focused') placeSpots(body);

@@ -34,7 +34,6 @@ export interface BodyConfig {
     wobble?: Wobble;
     /** Small rocks that circle around the body. */
     debris?: DebrisConfig;
-    shadow?: 'cast' | 'both' | 'none';
     /** Id ciała, wokół którego krąży księżyc. */
     parent?: string;
     /** False dla księżyców. */
@@ -61,7 +60,6 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
                 model: '/models/sun/sun.gltf',
                 position: { x: 0, y: 0, z: 0 },
                 spin: 0.01,
-                shadow: 'cast',
             },
             {
                 id: 'venus',
@@ -145,7 +143,6 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
                 position: { x: 0, y: 0, z: 0 },
                 spin: 0.001,
                 scale: 4,
-                shadow: 'cast',
             },
             {
                 id: 'pyrox',
