@@ -58,7 +58,7 @@ const modelPath = (bodyId: string, file = 'model') => `planets/${bodyId}/${file}
 export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
     sun: {
         name: 'Solar System',
-        satelliteSize: 0.96,
+        satelliteSize: 0.42,
         bodies: [
             {
                 id: 'sun',
