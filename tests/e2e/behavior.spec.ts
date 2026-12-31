@@ -391,4 +391,7 @@ test('the page for a wrong address leads back to the system and to a commission'
     await expect(page.getByRole('link', { name: 'Back to Solaris' })).toHaveAttribute('href', '/');
     await expect(page.getByRole('link', { name: 'Commission a world' })).toHaveAttribute('href', '/commission');
     expect(urls.filter((url) => /three|\/scene\/|\.gltf/.test(url))).toEqual([]);
+    await page.getByRole('link', { name: 'Commission a world' }).click({ trial: true });
+    await page.getByRole('link', { name: 'Back to Solaris' }).click({ timeout: 10_000 });
+    await expect(page).toHaveURL(/\/$/);
 });
