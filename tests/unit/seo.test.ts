@@ -42,6 +42,11 @@ describe('cards of links', () => {
         expect(new TextEncoder().encode(JSON.stringify(discordCard(card, url))).length).toBeLessThan(3000);
     });
 
+    it('the card of commissions leads also to the kitchen', () => {
+        const buttons = discordCard(placeCards.find(({ path }) => path === 'commission')!, url).component.components.at(-1);
+        expect(JSON.stringify(buttons)).toContain('https://example.com/commission?kitchen');
+    });
+
     it.each(['index.html', 'mobile.html'])('%s: the card of a place replaces the one of the main page', (file) => {
         const html = withCard(readFileSync(file, 'utf8'), placeCards[0], url);
         expect(html.match(/<title>/g)).toHaveLength(1);
@@ -54,12 +59,13 @@ describe('cards of links', () => {
 describe('redirects', () => {
     const rules = readFileSync('public/_redirects', 'utf8').split('\n').filter(Boolean).map((line) => line.split(' '));
     const places = [homeCard, ...placeCards].map(({ path }) => `/${path}`);
+    const targets = [...places, '/commission?kitchen'];
 
     it('lead from mistyped addresses to places that exist', () => {
         const sources = rules.map(([from]) => from);
         expect(new Set(sources).size).toBe(sources.length);
         for (const [from, to, status] of rules) {
-            expect(places, from).toContain(to);
+            expect(targets, from).toContain(to);
             expect(places, from).not.toContain(from);
             expect(status, from).toBe('301');
         }

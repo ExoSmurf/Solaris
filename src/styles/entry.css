@@ -65,10 +65,19 @@
     width: calc(807 * var(--u));
     height: calc(20 * var(--u));
     margin: 0 auto;
-    padding: calc(3 * var(--u));
+    position: relative;
     border: calc(2.6 * var(--u)) solid var(--panel-border);
     box-sizing: border-box;
     background: #0b0b10;
+    overflow: hidden;
+}
+
+/* The dark gap between the frame and the bar, over the bar that slides in from the left. */
+#entryScreen .entry-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: calc(3 * var(--u)) solid #0b0b10;
 }
 
 #entryScreen .entry-bar div {
@@ -78,7 +87,7 @@
         var(--accent) 0 calc(18 * var(--u)),
         var(--accent-deep) calc(18 * var(--u)) calc(21 * var(--u))
     );
-    transition: width 0.3s ease-out;
+    transition: transform var(--time-medium) var(--ease-out);
 }
 
 #entryScreen .entry-status {
@@ -108,7 +117,7 @@
     font-family: inherit;
     font-size: calc(21 * var(--u));
     cursor: pointer;
-    transition: border-color 0.2s, scale 0.2s;
+    transition: border-color var(--time-normal), scale var(--time-normal);
 }
 
 #entryScreen button:hover,

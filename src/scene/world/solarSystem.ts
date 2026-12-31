@@ -3,12 +3,13 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as THREE from 'three';
 import { bodyInfo } from '../../config/info.ts';
 import { motion } from '../../config/settings.ts';
-import { surveys as surveyConfigs } from '../../config/surveys.ts';
+import { spacecraftModel, surveys as surveyConfigs } from '../../config/surveys.ts';
 import type { BodyConfig, SystemConfig } from '../../config/systems.ts';
 import { createBreaks } from '../breaks.ts';
 import { CelestialBody } from './body.ts';
 import { createDebris } from './debris.ts';
 import { applyWobbles } from './motion.ts';
+import { readSpacecraft } from './spacecraft.ts';
 import { buildStar } from './stars.ts';
 import { createSurvey } from './survey.ts';
 import { buildTerrain } from './terrain.ts';
@@ -113,9 +114,11 @@ export async function loadSolarSystem(config: SystemConfig, { scene, load = load
     }));
 
     const surveys: ReturnType<typeof createSurvey>[] = [];
-    for (const body of bodies.filter(({ id }) => surveyConfigs[id] && !bodyInfo[id].images?.length)) {
+    const unexplored = bodies.filter(({ id }) => surveyConfigs[id] && !bodyInfo[id].images?.length);
+    const spacecraft = unexplored.length ? readSpacecraft(await load(spacecraftModel)) : null;
+    for (const body of unexplored) {
         await takeBreak();
-        surveys.push(createSurvey(body, surveyConfigs[body.id], config.satelliteSize));
+        surveys.push(createSurvey(body, surveyConfigs[body.id], config.satelliteSize, spacecraft!));
     }
 
     scene.add(root);

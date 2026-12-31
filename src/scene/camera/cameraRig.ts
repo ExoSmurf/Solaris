@@ -21,6 +21,8 @@ interface Options {
     controls: { target: THREE.Vector3; enabled: boolean; update: (dt: number) => void };
     config: Pick<typeof cameraSettings, 'position' | 'fov' | 'intro' | 'fly' | 'focus' | 'stars'>;
     onChange?: (state: { mode: CameraMode; targetIndex: number }) => void;
+    /** Whether the camera should jump to its new place instead of flying. */
+    isReduced?: () => boolean;
 }
 
 type Action = () => void;
@@ -28,6 +30,8 @@ type Action = () => void;
 const BUSY_MODES = new Set<CameraMode>(['intro', 'travel', 'focusLock', 'focusHold', 'focusZoom', 'focusOut', 'toStars']);
 const FOCUSED_MODES = new Set<CameraMode>(['focusLock', 'focusHold', 'focusZoom', 'focused']);
 const PROGRESS_EPSILON = 1e-9;
+/** Shorter than one frame. */
+const JUMP_DURATION = 0.001;
 
 /**
  * Offset of the point that the camera looks at while locking on a target: jerky shakes, as with a gun sight,
@@ -87,7 +91,7 @@ export function skyLook(index: number, { position, look }: Pick<typeof cameraSet
  * @param options.onChange - called on every change of the mode
  * @returns the camera control; the methods are described next to each of them
  */
-export function createCameraRig({ camera, controls, config, onChange = () => {} }: Options) {
+export function createCameraRig({ camera, controls, config, onChange = () => {}, isReduced = () => false }: Options) {
     const home = new THREE.Vector3().copy(config.position.start);
     const look = new THREE.Vector3();
     const fromLook = new THREE.Vector3();
@@ -136,7 +140,7 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
 
     function startPhase(nextMode: CameraMode, phaseDuration: number) {
         progress = 0;
-        duration = phaseDuration;
+        duration = isReduced() ? JUMP_DURATION : phaseDuration;
         setMode(nextMode);
     }
 
@@ -303,11 +307,13 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
 
         /**
          * Flight into the system: from the start position to the orbit around the center.
+         * @param options - isInstant: no flight, the camera is there in the next frame
          * @returns false when the camera is not waiting for the start
          */
-        enter() {
+        enter({ isInstant = false }: { isInstant?: boolean } = {}) {
             if (mode !== 'intro') return false;
             startTravel(0, config.intro.duration, false);
+            if (isInstant) progress = 1;
             return true;
         },
 
@@ -406,7 +412,7 @@ export function createCameraRig({ camera, controls, config, onChange = () => {} 
             }
             if (mode === 'focusLock') {
                 lockElapsed += dt;
-                const offset = lockWobbleOffset(lockElapsed, config.focus.lockDuration, config.focus.wobble);
+                const offset = lockWobbleOffset(lockElapsed, duration, config.focus.wobble);
                 addScreenOffset(aim, offset);
             }
             camera.lookAt(aim);

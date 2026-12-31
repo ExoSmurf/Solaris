@@ -8,19 +8,22 @@ import { systems } from '../../src/config/systems.ts';
 import { CelestialBody } from '../../src/scene/world/body.ts';
 import { createCrew } from '../../src/scene/world/crew.ts';
 import { createSatellites } from '../../src/scene/world/satellites.ts';
+import { readSpacecraft } from '../../src/scene/world/spacecraft.ts';
+import { spacecraftModel } from '../../src/config/surveys.ts';
+import { loadSpacecraftFile } from './spacecraftFile.ts';
 import { loadSolarSystem } from '../../src/scene/world/solarSystem.ts';
 import { createSurvey } from '../../src/scene/world/survey.ts';
-import { voxelize } from '../../src/scene/world/voxels.ts';
 import { mapCells } from '../../src/ui/planet/surveyCells.ts';
 
+const spacecraft = readSpacecraft(await loadSpacecraftFile());
 const makeModel = () => new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial()));
 const CAMERA = new THREE.PerspectiveCamera();
 CAMERA.position.z = 10;
 
 function setup(style: SurveyStyle) {
-    const config = { ...Object.values(surveys).find((survey) => survey.style === style)!, detail: 6 };
-    const body = new CelestialBody({ id: 'x', model: '', spin: 0, orbit: { speed: 0 } }, makeModel());
-    return { body, survey: createSurvey(body, config, 0.3) };
+    const [id, config] = Object.entries(surveys).find(([, survey]) => survey.style === style)!;
+    const body = new CelestialBody({ id, model: '', spin: 0, orbit: { speed: 0 } }, makeModel());
+    return { body, survey: createSurvey(body, config, 0.3, spacecraft) };
 }
 
 beforeEach(() => {
@@ -35,22 +38,13 @@ describe('surveys config', () => {
     });
 });
 
-describe('voxelize', () => {
-    it('covers the surface of a box and leaves its inside empty', () => {
-        const { voxels, cell } = voxelize(makeModel(), 4);
-        expect(cell).toBe(0.5);
-        expect(voxels).toHaveLength(4 ** 3 - 2 ** 3);
-        for (const { home } of voxels) expect(Math.max(...home.toArray().map(Math.abs))).toBeCloseTo(0.75);
-    });
-});
-
 describe('createSatellites', () => {
     const SETTINGS = { count: 1, near: 2, far: 2, reach: 0.2, station: 'wheel' as const };
 
     function setupSatellite(groundHeight: number) {
         const direction = new THREE.Vector3();
         const ground = [direction];
-        const satellites = createSatellites(SETTINGS, 1, ground);
+        const satellites = createSatellites(SETTINGS, 1, ground, spacecraft);
         satellites.move(3, 1, new THREE.Matrix4());
         const place = satellites.object.children[0].position;
         direction.copy(place).setLength(groundHeight);
@@ -128,8 +122,13 @@ describe('createSurvey', () => {
         expect(survey.mapped).toBe(before);
     });
 
+    it('says what is missing when a planet has no blocks', () => {
+        const body = new CelestialBody({ id: 'x', model: '', spin: 0, orbit: { speed: 0 } }, makeModel());
+        expect(() => createSurvey(body, surveys.saturn, 0.3, spacecraft)).toThrow('blockWorlds.ts');
+    });
+
     it('is made only for planets without renders', async () => {
-        const system = await loadSolarSystem(systems.sun, { scene: new THREE.Scene(), load: async () => makeModel() });
+        const system = await loadSolarSystem(systems.sun, { scene: new THREE.Scene(), load: async (url) => (url === spacecraftModel ? loadSpacecraftFile() : makeModel()) });
         expect(system.surveys.map(({ bodyId }) => bodyId)).toEqual(['saturn']);
         expect(system.byId.get('earth')!.mesh.children[0].visible).toBe(true);
         expect(system.byId.get('saturn')!.mesh.children[0].visible).toBe(false);

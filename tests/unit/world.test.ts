@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { CelestialBody } from '../../src/scene/world/body.ts';
 import { separateSurfaces } from '../../src/scene/world/solarSystem.ts';
 import { loadSolarSystem } from '../../src/scene/world/solarSystem.ts';
+import { spacecraftModel } from '../../src/config/surveys.ts';
 import { systems } from '../../src/config/systems.ts';
+import { loadSpacecraftFile } from './spacecraftFile.ts';
 
 vi.stubGlobal('requestAnimationFrame', (callback: () => void) => setTimeout(callback));
 
@@ -13,6 +15,9 @@ const makeGroup = () => {
     group.add(makeMesh());
     return group;
 };
+
+/** Simple planets, and the real satellites, because they are found by their names. */
+const loadFake = async (url: string) => (url === spacecraftModel ? loadSpacecraftFile() : makeGroup());
 
 describe('CelestialBody: movement', () => {
     it('spin adds to rotation.y on every update', () => {
@@ -122,7 +127,7 @@ describe('CelestialBody: radius', () => {
     });
 
     it('the earth radius does not include the moon hanging under it', async () => {
-        const fakeLoad = vi.fn(async () => makeGroup());
+        const fakeLoad = vi.fn(loadFake);
         const system = await loadSolarSystem(systems.sun, { scene: new THREE.Scene(), load: fakeLoad });
         expect(system.byId.get('earth')!.radius).toBeCloseTo(Math.sqrt(3) / 2);
     });
@@ -168,7 +173,7 @@ describe('separateSurfaces', () => {
 });
 
 describe('loadSolarSystem', () => {
-    const fakeLoad = vi.fn(async () => makeGroup());
+    const fakeLoad = vi.fn(loadFake);
 
     it('builds one body per config entry, in config order', async () => {
         const scene = new THREE.Scene();
@@ -183,9 +188,9 @@ describe('loadSolarSystem', () => {
     });
 
     it('loads each model path from config', async () => {
-        const load = vi.fn<(url: string) => Promise<THREE.Group>>(async () => makeGroup());
+        const load = vi.fn<(url: string) => Promise<THREE.Group>>(loadFake);
         await loadSolarSystem(systems.blackhole, { scene: new THREE.Scene(), load });
-        expect(load.mock.calls.map((c) => c[0])).toEqual([...systems.blackhole.bodies.flatMap((b) => b.model ?? []), '/planets/pyrox/rock.gltf']);
+        expect(load.mock.calls.map((c) => c[0])).toEqual([...systems.blackhole.bodies.flatMap((b) => b.model ?? []), '/planets/pyrox/rock.gltf', spacecraftModel]);
     });
 
     it('bodies without a parent are attached to the system root', async () => {

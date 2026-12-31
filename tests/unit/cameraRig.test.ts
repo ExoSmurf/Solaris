@@ -611,6 +611,28 @@ describe('entry', () => {
         expect(camera.position.distanceTo(HOME)).toBeCloseTo(0);
     });
 
+    it('with reduced motion the camera is at the planet, zoomed in, after a few frames', () => {
+        const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1000);
+        const controls = { target: new THREE.Vector3(), enabled: false, update: vi.fn() };
+        const rig = createCameraRig({ camera, controls, config: cameraConfig, isReduced: () => true });
+        rig.setBodies(makeSunSystem());
+        rig.select(1);
+        rig.update(1 / 60);
+        expect(rig.mode).toBe('follow');
+        rig.setFocus(true);
+        run(rig, 0.1);
+        expect(rig.mode).toBe('focused');
+    });
+
+    it('an instant enter is at the home position after one frame', () => {
+        const { rig, camera } = setup();
+        rig.waitForEntry();
+        rig.enter({ isInstant: true });
+        rig.update(1 / 60);
+        expect(rig.mode).toBe('overview');
+        expect(camera.position.distanceTo(HOME)).toBeCloseTo(0);
+    });
+
     it('enter does nothing when the camera is not waiting', () => {
         const { rig } = setup();
         expect(rig.enter()).toBe(false);

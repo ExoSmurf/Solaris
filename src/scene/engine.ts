@@ -32,7 +32,6 @@ export function createEngine(container: HTMLElement) {
     camera.position.set(cameraConfig.position.start.x, cameraConfig.position.start.y, cameraConfig.position.start.z);
 
     const orbit = new OrbitControls(camera, renderer.domElement);
-    orbit.autoRotate = true;
     orbit.rotateSpeed = cameraConfig.orbit.rotateSpeed;
     orbit.autoRotateSpeed = cameraConfig.orbit.autoRotateSpeed;
     orbit.enableDamping = true;
@@ -76,9 +75,10 @@ export function createEngine(container: HTMLElement) {
         camera,
         orbit,
 
-        /** Renders a frame: with effects or, in the low quality mode, directly. */
-        render(lowQuality: boolean) {
+        /** Renders a frame: with effects or, in the low quality mode, directly. `glow` makes the bloom weaker, from 1 to 0. */
+        render(lowQuality: boolean, glow = 1) {
             if (!lowQuality) {
+                bloomPass.strength = renderConfig.bloom.strength * glow;
                 composer.render();
                 return;
             }

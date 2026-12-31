@@ -1,0 +1,86 @@
+.jars {
+    display: flex;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.jar {
+    position: relative;
+}
+
+.tool,
+.kind {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.2rem;
+    width: 7.2rem;
+    height: 9.2rem;
+    padding: 0.4rem 0;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-sm);
+    background: var(--panel-solid);
+    color: var(--text);
+    font-family: inherit;
+    font-size: max(12px, 1.3rem);
+    line-height: 1.1;
+    letter-spacing: -0.05em;
+    cursor: pointer;
+}
+
+.tool svg,
+.kind svg {
+    width: 4.4rem;
+    height: 4.4rem;
+}
+
+:is(.tool, .kind):hover,
+:is(.tool, .kind)[aria-pressed='true'] {
+    border-color: var(--accent-text);
+}
+
+:is(.tool, .kind)[aria-pressed='true'] {
+    background: #2a1a45;
+}
+
+:is(.tool, .kind, .more):focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+.more {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: max(24px, 2.8rem);
+    height: max(24px, 2.6rem);
+    padding: 0 0 0.8rem;
+    border: 0;
+    background: none;
+    color: var(--accent-text);
+    font-family: inherit;
+    font-size: var(--font-xs);
+    line-height: 1;
+    cursor: pointer;
+}
+
+.menu {
+    --width: 54.4rem;
+    position: absolute;
+    bottom: calc(100% + 1.4rem);
+    left: clamp(1.2rem, calc(var(--at) - var(--width) / 2), calc(100vw - var(--width) - 1.2rem));
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.8rem;
+    box-sizing: border-box;
+    width: var(--width);
+    padding: 1.2rem;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-lg);
+    background: var(--panel-solid);
+    box-shadow: var(--shadow-dialog);
+}
+
+.kind {
+    width: auto;
+}

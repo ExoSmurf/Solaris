@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent, SetStateAction } from 'react';
 import { viewer } from '../../config/settings.ts';
 import { useHighResImage } from '../../hooks/useHighResImage.ts';
 import { preloadImages } from '../../lib/images.ts';
@@ -20,9 +20,16 @@ function ZoomableImage({ render, onSwipe }: { render: Render; onSwipe: (step: nu
     const stage = useRef<HTMLDivElement>(null);
     const image = useRef<HTMLDivElement>(null);
     const [view, setView] = useState<View>(WHOLE_IMAGE);
+    const [isEased, setIsEased] = useState(false);
     const [frame, setFrame] = useState<Frame>({ width: 1, height: 1, left: -0.5, right: 0.5, top: -0.5, bottom: 0.5 });
     const part = visiblePart(view, frame);
-    const { onTouchStart, onTouchMove, onTouchEnd } = useTouchGestures(view, measure, setView, onSwipe);
+    const { onTouchStart, onTouchMove, onTouchEnd } = useTouchGestures(view, measure, show, onSwipe);
+
+    /** Eased only after a single click or release. Under a moving hand the image must not lag. */
+    function show(next: SetStateAction<View>, eased = false) {
+        setIsEased(eased);
+        setView(next);
+    }
 
     function measure() {
         const measured = frameOf(stage.current!.getBoundingClientRect(), image.current!.getBoundingClientRect());
@@ -43,12 +50,12 @@ function ZoomableImage({ render, onSwipe }: { render: Render; onSwipe: (step: nu
             event.preventDefault();
             const measured = measure();
             const cursor = cursorOf(event);
-            setView((current) => zoomView(current, event.deltaY < 0 ? viewer.wheelStep : 1 / viewer.wheelStep, cursor, measured));
+            show((current) => zoomView(current, event.deltaY < 0 ? viewer.wheelStep : 1 / viewer.wheelStep, cursor, measured));
         }
 
         function handleResize() {
             const measured = measure();
-            setView((current) => clampView(current, measured));
+            show((current) => clampView(current, measured));
         }
 
         element.addEventListener('wheel', handleWheel, { passive: false });
@@ -60,7 +67,7 @@ function ZoomableImage({ render, onSwipe }: { render: Render; onSwipe: (step: nu
     }, []);
 
     function zoomBy(factor: number) {
-        setView(zoomView(view, factor, MIDDLE, measure()));
+        show(zoomView(view, factor, MIDDLE, measure()), true);
     }
 
     function handleClick(event: MouseEvent) {
@@ -68,12 +75,12 @@ function ZoomableImage({ render, onSwipe }: { render: Render; onSwipe: (step: nu
         const measured = measure();
         const isOutside = Math.abs(cursor.x) > measured.width / 2 || Math.abs(cursor.y) > measured.height / 2;
         if (view.zoom > 1 || isOutside) return;
-        setView(zoomView(view, viewer.clickStep, cursor, measured));
+        show(zoomView(view, viewer.clickStep, cursor, measured), true);
     }
 
     function drag(event: PointerEvent) {
         if (event.buttons === 0) return;
-        setView((current) => clampView({ ...current, x: current.x + event.movementX, y: current.y + event.movementY }, frame));
+        show((current) => clampView({ ...current, x: current.x + event.movementX, y: current.y + event.movementY }, frame));
     }
 
     function jump(event: PointerEvent) {
@@ -81,7 +88,7 @@ function ZoomableImage({ render, onSwipe }: { render: Render; onSwipe: (step: nu
         const map = event.currentTarget.getBoundingClientRect();
         const x = (0.5 - (event.clientX - map.left) / map.width) * frame.width * view.zoom;
         const y = (0.5 - (event.clientY - map.top) / map.height) * frame.height * view.zoom;
-        setView(clampView({ ...view, x, y }, frame));
+        show(clampView({ ...view, x, y }, frame));
     }
 
     return (
@@ -105,6 +112,7 @@ function ZoomableImage({ render, onSwipe }: { render: Render; onSwipe: (step: nu
                         src={src}
                         alt={`${render.planet}, render ${render.number} of ${render.total}: ${render.description}`}
                         draggable={false}
+                        data-eased={isEased}
                         style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}
                     />
                 </div>

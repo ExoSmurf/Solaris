@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import type { PointerEvent } from 'react';
 import { viewer } from '../../config/settings.ts';
-import { clampView, zoomView } from '../../lib/zoomPan.ts';
+import { clampView, WHOLE_IMAGE, zoomView } from '../../lib/zoomPan.ts';
 import type { Frame, View } from '../../lib/zoomPan.ts';
 
 interface Point {
@@ -22,11 +22,13 @@ function gripOf([first, second = first]: Point[]) {
 
 /**
  * Touch control of a zoomed image: one finger moves it, two fingers zoom it, and a swipe over the whole image changes it.
+ * The whole image follows the finger to the side and goes back after the release.
  * Every move is counted from the start of the gesture, so slow moves add up.
  * @param measure - gives the current frame of the image
+ * @param onView - gets the new view, and true when the image should ease into it
  * @param onSwipe - gets 1 after a swipe to the left (next) and -1 after a swipe to the right (previous)
  */
-export function useTouchGestures(view: View, measure: () => Frame, onView: (view: View) => void, onSwipe: (step: number) => void) {
+export function useTouchGestures(view: View, measure: () => Frame, onView: (view: View, isEased?: boolean) => void, onSwipe: (step: number) => void) {
     const fingers = useRef(new Map<number, Point>());
     const start = useRef({ grip: { x: 0, y: 0, spread: 0 }, view });
     const usedTwoFingers = useRef(false);
@@ -46,6 +48,10 @@ export function useTouchGestures(view: View, measure: () => Frame, onView: (view
         fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
         const { grip: from, view: startView } = start.current;
         const to = gripOf([...fingers.current.values()]);
+        if (startView.zoom === 1 && !usedTwoFingers.current) {
+            onView({ ...WHOLE_IMAGE, x: to.x - from.x });
+            return;
+        }
         const frame = measure();
         const stage = event.currentTarget.getBoundingClientRect();
         const middle = { x: from.x - stage.left + frame.left, y: from.y - stage.top + frame.top };
@@ -61,6 +67,7 @@ export function useTouchGestures(view: View, measure: () => Frame, onView: (view
         const isSwipe = event.type === 'pointerup' && !usedTwoFingers.current && view.zoom === 1
             && Math.abs(x) >= viewer.minSwipe && Math.abs(x) > Math.abs(y);
         restart();
+        if (view.zoom === 1) onView(WHOLE_IMAGE, true);
         if (isSwipe) onSwipe(x < 0 ? 1 : -1);
     }
 

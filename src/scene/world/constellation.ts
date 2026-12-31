@@ -4,6 +4,7 @@ import { constellations } from '../../config/constellations.ts';
 import { skyLook } from '../camera/cameraRig.ts';
 import type { CameraRig } from '../camera/cameraRig.ts';
 import { easeInOutCubic } from '../math.ts';
+import { isMotionReduced } from '../../lib/reducedMotion.ts';
 
 export type Constellations = ReturnType<typeof createConstellations>;
 
@@ -139,7 +140,7 @@ function createConstellation(index: number, { camera, cameraRig, starMaterial }:
             sky.scale.setScalar(Math.min(1, camera.aspect / config.fullAspect));
             if (!isDrawn && elapsed === 0) return;
 
-            const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const isStill = isMotionReduced();
             const step = isStill ? drawTime : dt;
             elapsed = THREE.MathUtils.clamp(elapsed + (isDrawn ? step : -step * config.eraseSpeed), 0, drawTime);
             lines.visible = elapsed > 0;

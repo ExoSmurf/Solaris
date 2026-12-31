@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { motion as motionConfig } from '../config/settings.ts';
+import { isMotionReduced } from '../lib/reducedMotion.ts';
 import { framesBetween } from './world/motion.ts';
 import type { CameraRig } from './camera/cameraRig.ts';
 import type { createWarpStars, createWarpTransition } from './camera/warpTransition.ts';
@@ -43,6 +44,7 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
     const warpShift = new Vector3();
     let lastFrameTime = 0;
     let request: number | null = null;
+    let isCovered = false;
 
     /**
      * Renders a frame with the camera offset and the warp star streaks.
@@ -59,7 +61,7 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
         warpStars.update(dt, speed, intensity, camera);
         cityVisit.apply();
         starfield.setFov(camera.fov);
-        engine.render(isLowQuality());
+        if (!isCovered) engine.render(isLowQuality() || cityVisit.isAtKitchen, cityVisit.glow);
         cityVisit.restore();
         camera.position.sub(warpShift);
     }
@@ -77,6 +79,7 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
         cityVisit.update(dt);
         const pace = 1 - cityVisit.turn;
         if (system && pace > 0) {
+            engine.orbit.autoRotate = !isMotionReduced();
             surfaceView.release();
             system.update(frames * pace);
             cameraRig.update(dt * pace);
@@ -99,6 +102,11 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
             if (request !== null || isMobile()) return;
             lastFrameTime = performance.now();
             request = requestAnimationFrame(animate);
+        },
+
+        /** While a window covers the whole page, everything still moves, but nothing is drawn. */
+        setCovered(covered: boolean) {
+            isCovered = covered;
         },
 
         /** Stops the loop. */

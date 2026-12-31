@@ -3,6 +3,7 @@ import { worldHeight } from './clientWorld.ts';
 
 const ROWS = worldHeight.top - worldHeight.bottom + 1;
 const SECTORS = 64;
+const CORNERS_OF_BLOCK = 24;
 const FULL_TURN = 2 * Math.PI;
 
 /**
@@ -12,7 +13,7 @@ const FULL_TURN = 2 * Math.PI;
  */
 export function measureGround({ attributes: { cell } }: BakedBlocks) {
     const reach = new Float32Array(ROWS * SECTORS);
-    for (let i = 0; i < cell.array.length; i += cell.size) {
+    for (let i = 0; i < cell.array.length; i += cell.size * CORNERS_OF_BLOCK) {
         const [x, y, z, order] = cell.array.subarray(i, i + 4);
         if (order >= 1) continue;
         const row = (y - worldHeight.bottom) * SECTORS;

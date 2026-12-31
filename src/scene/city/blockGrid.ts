@@ -13,8 +13,6 @@ interface Material {
     power: number;
 }
 
-const WAYS: Place[] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-
 /**
  * Always the same random number from 0 to 1 for the same place.
  */
@@ -79,15 +77,28 @@ export function createGrid(min: Place, max: Place) {
         /** Finds the empty cells that can be reached from the corner. Only the blocks next to them can be seen. */
         findOutside() {
             const open = new Uint8Array(cells.length);
-            const queue: Place[] = [min];
-            open[0] = 1;
-            for (let cell = queue.pop(); cell; cell = queue.pop()) {
-                for (const way of WAYS) {
-                    const next: Place = [cell[0] + way[0], cell[1] + way[1], cell[2] + way[2]];
-                    if (!isInside(...next) || open[at(...next)] || cells[at(...next)]) continue;
-                    open[at(...next)] = 1;
-                    queue.push(next);
-                }
+            const queue = new Int32Array(cells.length);
+            const [wide, tall, deep] = size;
+            let waiting = 0;
+            const visit = (cell: number) => {
+                if (open[cell] || cells[cell]) return;
+                open[cell] = 1;
+                queue[waiting] = cell;
+                waiting += 1;
+            };
+            visit(0);
+            while (waiting > 0) {
+                waiting -= 1;
+                const cell = queue[waiting];
+                const z = cell % deep;
+                const y = Math.floor(cell / deep) % tall;
+                const x = Math.floor(cell / (deep * tall));
+                if (x > 0) visit(cell - deep * tall);
+                if (x < wide - 1) visit(cell + deep * tall);
+                if (y > 0) visit(cell - deep);
+                if (y < tall - 1) visit(cell + deep);
+                if (z > 0) visit(cell - 1);
+                if (z < deep - 1) visit(cell + 1);
             }
             return (x: number, y: number, z: number) => !isInside(x, y, z) || open[at(x, y, z)] === 1;
         },

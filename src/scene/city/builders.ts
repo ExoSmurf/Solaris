@@ -2,14 +2,8 @@ import * as THREE from 'three';
 import { city } from '../../config/city.ts';
 import { worldHeight } from './clientWorld.ts';
 import { reachAt } from './ground.ts';
-import { DARK, GRAY, LAMP, createCopies } from './props.ts';
-import type { Part } from './props.ts';
+import { createCopies } from './props.ts';
 
-const DRONE: Part[] = [
-    { color: GRAY, at: [0, 0, 0], size: [0.7, 0.35, 0.7] },
-    { color: DARK, at: [0, 0, 0], size: [1.5, 0.12, 0.2] },
-    { color: LAMP, at: [0, -0.05, 0.4], size: [0.3, 0.2, 0.2], glow: 0xa06bff },
-];
 const ROWS = worldHeight.top - worldHeight.bottom + 1;
 const FULL_TURN = 2 * Math.PI;
 const BEAM = { width: 0.2, opacity: 0.6, color: 0x8a4dff, light: 1.4 };
@@ -37,9 +31,9 @@ export function workPower(part: number) {
  * Each one shines straight ahead at the wall on its own side, and goes dark where there is no wall.
  * @param ground - the walls from `measureGround`
  */
-export function createBuilders(ground: Float32Array) {
+export function createBuilders(ground: Float32Array, drone: THREE.BufferGeometry) {
     const { count, radius, speed, idleHeight, bob } = city.drones;
-    const drones = createCopies(DRONE, count);
+    const drones = createCopies(drone, count);
     const beams = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({
         color: new THREE.Color(BEAM.color).multiplyScalar(BEAM.light),
         transparent: true,

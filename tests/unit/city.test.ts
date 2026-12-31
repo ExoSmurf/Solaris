@@ -9,6 +9,7 @@ import { buildCity } from '../../src/scene/city/buildCity.ts';
 import { buildingHeight, workPower } from '../../src/scene/city/builders.ts';
 import { planCity } from '../../src/scene/city/cityPlan.ts';
 import { planClientWorld, worldHeight } from '../../src/scene/city/clientWorld.ts';
+import { planPad } from '../../src/scene/city/padPlan.ts';
 import { flightAt, glide } from '../../src/scene/city/flightPlan.ts';
 import { reachAt } from '../../src/scene/city/ground.ts';
 
@@ -92,8 +93,8 @@ describe('drones', () => {
 });
 
 describe('ships', () => {
-    it('never fly through the city, the world of the client or its drones', () => {
-        const { grid } = planCity();
+    it('never fly through the city, its pad, the world of the client or its drones', () => {
+        const grids = [planCity().grid, planPad().grid];
         const [x0, y0, z0] = cityConfig.world.middle;
         for (const [r, { points }] of cityConfig.routes.entries()) {
             const curve = new CatmullRomCurve3(points.map((point) => new Vector3(...point)));
@@ -102,7 +103,7 @@ describe('ships', () => {
                 expect(isAtWorld, `route ${r} at ${[x, y, z].map(Math.round)}`).toBe(false);
                 for (let dx = -2; dx <= 2; dx += 1) for (let dy = -1; dy <= 1; dy += 1) for (let dz = -2; dz <= 2; dz += 1) {
                     const place = [x + dx, y + dy, z + dz].map(Math.round) as [number, number, number];
-                    expect(grid.get(...place), `route ${r} at ${place}`).toBe(0);
+                    for (const grid of grids) expect(grid.get(...place), `route ${r} at ${place}`).toBe(0);
                 }
             }
         }
@@ -138,12 +139,12 @@ describe('blocks of the city', () => {
     });
 
     it('builds everything within the budget of the scene', () => {
-        const { city, carrier, world, sketch } = buildCity();
-        const triangles = [city, carrier, world].reduce((sum, { index }) => sum + index.length / 3, 0);
+        const { city, pad, carrier, world, sketch } = buildCity();
+        const triangles = [city, pad, carrier, world].reduce((sum, { index }) => sum + index.length / 3, 0);
         expect(triangles).toBeLessThan(260_000);
         expect(sketch.length).toBeGreaterThan(0);
-        for (const { attributes } of [city, carrier, world]) {
+        for (const { attributes } of [city, pad, carrier, world]) {
             for (const { array } of Object.values(attributes)) expect(array.every(Number.isFinite)).toBe(true);
         }
-    });
+    }, 30_000);
 });

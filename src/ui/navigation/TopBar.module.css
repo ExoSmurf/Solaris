@@ -5,6 +5,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    line-height: normal;
     pointer-events: none;
 }
 
@@ -20,7 +21,7 @@
     letter-spacing: 0.4rem;
 }
 
-.bar p {
+.bar div p {
     margin-top: 0.4rem;
     color: var(--text-muted);
     font-size: var(--font-sm);
@@ -34,4 +35,18 @@
 
 .commission {
     border-color: var(--accent);
+}
+
+.over {
+    animation: appear 0s 0.25s both;
+}
+
+.over > div {
+    visibility: hidden;
+}
+
+@keyframes appear {
+    from {
+        visibility: hidden;
+    }
 }

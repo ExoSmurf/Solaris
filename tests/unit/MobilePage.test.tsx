@@ -8,7 +8,7 @@ import { openDialogWithHistory } from '../../src/ui/dialog/dialogHistory.ts';
 import { MobilePage } from '../../src/ui/mobile/MobilePage.tsx';
 import { mappedWorlds, unmappedWorlds } from '../../src/ui/mobile/worlds.ts';
 
-vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({ openDialogWithHistory: vi.fn(), closeTopDialog: vi.fn(), syncClosedDialog: vi.fn() }));
+vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({ openDialogWithHistory: vi.fn(), closeTopDialog: vi.fn(), syncClosedDialog: vi.fn(), subscribeToDialogs: () => () => {}, isDialogOpen: () => false }));
 
 const requested: { src: string }[] = [];
 const button = (name: string | RegExp) => screen.getByRole('button', { name, hidden: true });
@@ -73,6 +73,20 @@ describe('open render', () => {
         swipe('Earth, render 3 of 8', 100, 110);
         swipe('Earth, render 4 of 8', 300, 110);
         expect(imageOf('Earth, render 3 of 8')).toBeTruthy();
+    });
+
+    it('follows the finger to the side and eases back after a short move', () => {
+        fireEvent.click(button('Open Earth, render 3 of 8'));
+        const image = imageOf('Earth, render 3 of 8');
+        const box = image.parentElement!;
+        const finger = (clientX: number) => ({ pointerId: 1, pointerType: 'touch', clientX, clientY: 100 });
+        fireEvent.pointerDown(box, finger(200));
+        fireEvent.pointerMove(box, finger(170));
+        expect(image.style.transform).toBe('translate(-30px) scale(1)');
+        expect(image.dataset.eased).toBe('false');
+        fireEvent.pointerUp(box, finger(170));
+        expect(image.style.transform).toBe('translate(0px) scale(1)');
+        expect(image.dataset.eased).toBe('true');
     });
 
     it('zooms with two fingers, also when they move slowly', () => {

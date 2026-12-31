@@ -41,9 +41,9 @@ export const camera = {
         /** Where the planet moves from the middle, as a part of the screen, to make room for the panel. */
         shift: { x: -0.21, y: -0.06 },
         lockDuration: 0.55,
-        holdDuration: 0.6,
-        zoomDuration: 1.5,
-        outDuration: 1,
+        holdDuration: 0.2,
+        zoomDuration: 1.1,
+        outDuration: 0.7,
         wobble: {
             amplitude: 0.04,
             frequency: 14,
@@ -180,8 +180,8 @@ export const easterEggs = {
 
 export const warp = {
     distance: 60,
-    accelerateDuration: 1.2,
-    decelerateDuration: 1.8,
+    accelerateDuration: 1.5,
+    decelerateDuration: 1.5,
     minCruiseDuration: 0.6,
     stars: {
         count: 500,

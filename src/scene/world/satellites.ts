@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { SurveyConfig } from '../../config/surveys.ts';
 import { randomFrom } from '../math.ts';
 import { createCrew } from './crew.ts';
-import { createSatelliteModels, createStationModel } from './spacecraftModels.ts';
+import type { Spacecraft } from './spacecraft.ts';
 
 /** Size of the station compared with a satellite. */
 const STATION_SIZE = 1.1;
@@ -49,11 +49,13 @@ void main() {
  * They work in shifts: from time to time one flies back to the station, and another one leaves it.
  * @param satelliteSize - size of a satellite, in radii of the planet
  * @param ground - points on the surface of the planet, in its own space
+ * @param spacecraft - models from the file, for the satellites and the station
  */
-export function createSatellites({ count, near, far, reach, station: stationName }: SurveyConfig['satellites'], satelliteSize: number, ground: THREE.Vector3[]) {
+export function createSatellites({ count, near, far, reach, station: stationName }: SurveyConfig['satellites'], satelliteSize: number, ground: THREE.Vector3[], spacecraft: Spacecraft) {
     const beam = THREE.MathUtils.clamp(satelliteSize * BEAM_WIDTH.part, BEAM_WIDTH.min, reach);
     const lens = LENS * satelliteSize;
-    const models = createSatelliteModels(satelliteSize);
+    const stationSize = STATION_SIZE * satelliteSize;
+    const models = spacecraft.readAll('satellite').map((model) => model.scale(satelliteSize, satelliteSize, satelliteSize));
     const crew = createCrew(count, models.length);
     const metal = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x14121c });
     const uniforms = { color: { value: new THREE.Color(BEAM_COLOR) }, glow: { value: 1 }, time: { value: 0 } };
@@ -71,7 +73,7 @@ export function createSatellites({ count, near, far, reach, station: stationName
         width: beam,
         body: new THREE.Mesh(models[i], metal),
     }));
-    const station = new THREE.Mesh(createStationModel(stationName, STATION_SIZE * satelliteSize), metal);
+    const station = new THREE.Mesh(spacecraft.read(stationName).scale(stationSize, stationSize, stationSize), metal);
     const stationPlane = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35, count, 0.15));
     const beams = new THREE.InstancedMesh(
         new THREE.ConeGeometry(1, 1, 4, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2).rotateZ(Math.PI / 4),

@@ -18,9 +18,11 @@ export interface Card {
     color: string;
     /** Text on the button that leads to the place. */
     action: string;
-    /** Whether the card also has a button that leads to a commission. */
-    hasCommission: boolean;
+    /** The other button and where it leads. */
+    second?: { label: string; path: string };
 }
+
+const toCommission = { label: 'Commission a world', path: 'commission' };
 
 const HOME_COLOR = '#ff8a1e';
 
@@ -51,7 +53,7 @@ const unexplored = {
     neptune: { description: 'A distant world of ice, too far away to see clearly. Satellites send back only pieces of the picture.', color: '#7d9db5' },
 };
 
-const planet = (id: string) => ({ path: id, title: bodyInfo[id].name, image: id, action: `Fly to ${bodyInfo[id].name}`, hasCommission: true });
+const planet = (id: string) => ({ path: id, title: bodyInfo[id].name, image: id, action: `Fly to ${bodyInfo[id].name}`, second: toCommission });
 
 export const homeCard: Card = {
     path: '',
@@ -61,7 +63,7 @@ export const homeCard: Card = {
     discord: { file: 'home.gif', isSmall: false },
     color: HOME_COLOR,
     action: 'Fly in',
-    hasCommission: true,
+    second: toCommission,
 };
 
 /** Cards of all places that have their own address, without the main page. */
@@ -91,12 +93,12 @@ export const placeCards: Card[] = [
     {
         path: 'commission',
         title: 'Commission a world',
-        description: 'Say what you need: the size, the terrain, the version and the deadline.',
+        description: 'Say what you need: the size, the terrain, the version and the deadline. Hard to describe? Cook a rough version of your world in the terrain kitchen.',
         image: 'commission',
         discord: { file: 'commission-small.gif', isSmall: true },
         color: '#a259ff',
         action: 'Start a commission',
-        hasCommission: false,
+        second: { label: 'Try the terrain kitchen', path: 'commission?kitchen' },
     },
     {
         path: 'reviews',
@@ -106,7 +108,6 @@ export const placeCards: Card[] = [
         discord: { file: 'reviews.gif', isSmall: false },
         color: '#c79bff',
         action: 'Read the reviews',
-        hasCommission: false,
     },
 ];
 
@@ -124,7 +125,7 @@ function pictureUrl(file: string, url: string) {
  * The card for Discord: a picture that moves, a description and buttons. Discord reads at most 3000 bytes of it.
  * It stretches a big picture to the whole card, so most places have a small one, with the title as text.
  */
-export function discordCard({ path, title, description, discord, color, action, hasCommission }: Card, url: string) {
+export function discordCard({ path, title, description, discord, color, action, second }: Card, url: string) {
     const media = { url: pictureUrl(discord.file, url) };
     const content = discord.isSmall
         ? [{ type: 9, components: [{ type: 10, content: `## ${title}\n${description}` }], accessory: { type: 11, media } }]
@@ -136,7 +137,7 @@ export function discordCard({ path, title, description, discord, color, action, 
             accent_color: parseInt(color.slice(1), 16),
             components: [
                 ...content,
-                { type: 1, components: [button(action, path), ...hasCommission ? [button('Commission a world', 'commission')] : []] },
+                { type: 1, components: [button(action, path), ...second ? [button(second.label, second.path)] : []] },
             ],
         },
     };

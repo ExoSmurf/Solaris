@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { warp as warpSettings } from '../../src/config/settings.ts';
 import { warpOffset, warpSpeed, wrapCoordinate, createWarpTransition } from '../../src/scene/camera/warpTransition.ts';
 
 const config = { distance: 60, accelerateDuration: 1.2, decelerateDuration: 1.8, minCruiseDuration: 0.6 };
@@ -53,6 +54,23 @@ describe('wrapCoordinate', () => {
 });
 
 describe('createWarpTransition', () => {
+    it('with the settings of the page keeps its speed when it starts to brake', () => {
+        expect(warpSpeed('decelerate', 0, warpSettings)).toBeCloseTo(warpSpeed('cruise', 0, warpSettings));
+    });
+
+    it('with reduced motion changes the system without flying', () => {
+        const warp = createWarpTransition(config, () => true);
+        const onCruise = vi.fn();
+        const onDone = vi.fn();
+        warp.start({ onCruise, onDone });
+        expect(warp.update(1 / 60)).toEqual({ offset: 0, speed: 0, intensity: 0 });
+        expect(onCruise).toHaveBeenCalledTimes(1);
+        warp.arrive();
+        warp.update(1 / 60);
+        warp.update(1 / 60);
+        expect(onDone).toHaveBeenCalledTimes(1);
+    });
+
     it('goes through accelerate, cruise and decelerate, calling callbacks once', () => {
         const warp = createWarpTransition(config);
         const onCruise = vi.fn();

@@ -3,71 +3,34 @@ dialog::backdrop {
     backdrop-filter: blur(calc(0.25 * 12 * var(--u)));
 }
 
-dialog[open] {
-    animation: dialog-in 0.22s ease-out;
+/* Transitions, not keyframes: a window closed while it opens goes back from where it is. */
+dialog,
+dialog::backdrop {
+    transition: opacity var(--time-normal) var(--ease-out), scale var(--time-normal) var(--ease-out);
 }
 
-dialog[open]::backdrop {
-    animation: backdrop-in 0.22s ease-out;
+@starting-style {
+    dialog[open],
+    dialog[open]::backdrop {
+        opacity: 0;
+    }
+
+    dialog[open] {
+        scale: var(--closed-scale, 0.97);
+    }
+}
+
+dialog.closing,
+dialog.closing::backdrop {
+    opacity: 0;
 }
 
 dialog.closing {
-    animation: dialog-out 0.18s ease-in forwards;
-}
-
-dialog.closing::backdrop {
-    animation: backdrop-out 0.18s ease-in forwards;
-}
-
-@keyframes dialog-in {
-    from {
-        opacity: 0;
-        scale: 0.97;
-    }
-
-    to {
-        opacity: 1;
-        scale: 1;
-    }
-}
-
-@keyframes dialog-out {
-    from {
-        opacity: 1;
-        scale: 1;
-    }
-
-    to {
-        opacity: 0;
-        scale: 0.97;
-    }
-}
-
-@keyframes backdrop-in {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes backdrop-out {
-    from {
-        opacity: 1;
-    }
-
-    to {
-        opacity: 0;
-    }
+    scale: var(--closed-scale, 0.97);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    dialog[open],
-    dialog[open]::backdrop,
-    dialog.closing,
-    dialog.closing::backdrop {
-        animation: none;
+    dialog {
+        --closed-scale: none;
     }
 }

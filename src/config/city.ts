@@ -8,6 +8,9 @@ export const cityLight = {
     below: 0x3a2f5e,
 };
 
+/** Colors of the hull, the same for the city and the pad of the kitchen. */
+export const cityHull = { hull: [0xb4b6b8, 0xa3a6aa, 0xc6c6c4, 0x868a92], dark: 0x4b4f5c, deep: 0x2b2d38, accent: 0x2f8f9c, second: 0xb8533c };
+
 /** The city behind the commission window. Places are counted in blocks. */
 export const city = {
     /** Size of one block in the scene. */
@@ -20,11 +23,14 @@ export const city = {
     /** Drones that fly around the world and build it with beams. `radius` keeps them outside of it. */
     drones: { count: 6, radius: 14, speed: 0.4, idleHeight: 2, bob: 0.6 },
     shield: { at: [0, 0.5, 3.6] as Place, size: [23, 18] as [number, number], color: 0x5a6cff },
-    parkedShips: [[24, 49], [49, 14], [49, -14], [-24, 49], [-49, 14], [-49, -14]].map(([x, z]): Place => [x, 3.2, z]),
-    /** Ways of the small ships: how many fly there and how many seconds one flight takes. */
+    /** Landing pads of the small ships. Each one stands somewhere else, so the two sides of the city differ. */
+    parkedShips: [[24, 3.2, 49], [49, 3.2, -4], [-49, 3.2, 20]] as Place[],
+    /** The round pad in front of the harbor, where the kitchen stands. */
+    pad: { at: [0, 0, 85] as Place, radius: 19 },
+    /** Ways of the small ships. In front of the harbor they fly under the pad: how many fly there and how many seconds one flight takes. */
     routes: [
-        { points: [[6, -3, -6], [6, -5, 8], [5, -8, 34], [8, -8, 62], [50, 6, 150]] as Place[], ships: 3, duration: 13 },
-        { points: [[-80, 6, 150], [-9, -8, 64], [-5, -8, 34], [-6, -5, 8], [-6, -3, -6]] as Place[], ships: 3, duration: 14 },
+        { points: [[6, -3, -6], [6, -5, 8], [5, -8, 34], [8, -14, 54], [14, -23, 72], [50, -10, 150]] as Place[], ships: 3, duration: 13 },
+        { points: [[-80, -8, 150], [-14, -23, 72], [-9, -14, 54], [-5, -8, 34], [-6, -5, 8], [-6, -3, -6]] as Place[], ships: 3, duration: 14 },
         { points: [[-140, 24, 30], [-50, 30, 14], [-14, 34, 4], [40, 30, 8], [130, 34, -30]] as Place[], ships: 5, duration: 22 },
         { points: [[110, -14, 80], [50, -16, 60], [-10, -22, 64], [-100, -26, 20]] as Place[], ships: 4, duration: 20 },
     ],

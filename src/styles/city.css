@@ -1,6 +1,6 @@
 /* The flight to the city behind the commission window: the controls of the system make room for it. */
 :where(#systemUi > :not(dialog)) {
-    transition: opacity 0.4s ease-out;
+    transition: opacity var(--time-medium) var(--ease-out);
 }
 
 body[data-away] :is(#cameraStatus, #lockBrackets, #targetReticle, #cursorHint, #systemUi > :not(dialog)) {
@@ -8,11 +8,11 @@ body[data-away] :is(#cameraStatus, #lockBrackets, #targetReticle, #cursorHint, #
     pointer-events: none;
 }
 
-body[data-away]:has(#commissionDialog[open]:not(.closing)) dialog:not(#commissionDialog) {
+body[data-away]:has(#commissionDialog[open]:not(.closing)) dialog:not(#commissionDialog, #kitchenDialog) {
     opacity: 0;
 }
 
-body[data-away]:has(#commissionDialog[open]:not(.closing)) dialog:not(#commissionDialog)::backdrop {
+body[data-away]:has(#commissionDialog[open]:not(.closing)) dialog:not(#commissionDialog, #kitchenDialog)::backdrop {
     opacity: 0;
 }
 
@@ -29,9 +29,39 @@ body[data-away]:has(#commissionDialog[open]:not(.closing)) dialog:not(#commissio
 
 /* The text about the step goes out together with the window. */
 #cityLabel {
-    transition: opacity 0.12s;
+    transition: opacity var(--time-fast);
 }
 
 body:not(:has(#commissionDialog[open]:not(.closing))) #cityLabel {
     opacity: 0;
+}
+
+/* While the visitor cooks, the window of the commission waits behind the kitchen. */
+#commissionDialog:not(.closing) {
+    transition-duration: var(--time-medium), var(--time-normal);
+}
+
+body:has(#kitchenDialog[open]:not(.closing)) :is(#commissionDialog, #cityLabel) {
+    opacity: 0;
+}
+
+/* The kitchen covers the whole page and has its own title and way back. */
+#root > :is(header, footer) {
+    transition: opacity var(--time-medium) var(--ease-out);
+}
+
+body:has(#kitchenDialog[open]:not(.closing)) #root > :is(header, footer) {
+    opacity: 0;
+}
+
+/* A link to the kitchen shows only the loading, the flight and the kitchen. */
+body[data-arriving] :is(#commissionDialog, #commissionDialog *, #cityLabel, #systemUi, .entry-buttons),
+body[data-arriving] #root > :is(header, footer) {
+    visibility: hidden;
+    opacity: 0;
+    transition: none;
+}
+
+body[data-arriving] #commissionDialog::backdrop {
+    visibility: hidden;
 }

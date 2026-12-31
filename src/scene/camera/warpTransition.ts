@@ -4,6 +4,9 @@ import type { warp as warpSettings } from '../../config/settings.ts';
 type WarpPhase = 'accelerate' | 'cruise' | 'decelerate' | 'idle';
 type WarpConfig = Omit<typeof warpSettings, 'stars'>;
 
+/** Shorter than one frame. */
+const JUMP_DURATION = 0.001;
+
 interface WarpCallbacks {
     onCruise?: () => void;
     onDone?: () => void;
@@ -52,18 +55,18 @@ export function wrapCoordinate(value: number, bound: number) {
 /**
  * Creates the warp between systems: the camera speeds up to the right, flies until the new system is loaded,
  * shows up to the left of it and brakes. It does not move the camera itself, it only computes the offset and the speed.
- * @param config - settings.warp
+ * @param settings - settings.warp
+ * @param isReduced - whether to change the system at once, without the flight
  * @returns
  *   start({onCruise, onDone}): starts the warp; onCruise is called once, when the old system is out of the frame;
  *   arrive(): the new system is ready, braking can start; update(dt): returns {offset, speed, intensity}
  */
-export function createWarpTransition(config: WarpConfig) {
+export function createWarpTransition(settings: WarpConfig, isReduced = () => false) {
+    let config = settings;
     let phase: WarpPhase = 'idle';
     let elapsed = 0;
     let arrived = false;
     let callbacks: WarpCallbacks = {};
-
-    const maxSpeed = warpSpeed('cruise', 0, config);
 
     function enter(next: WarpPhase) {
         phase = next;
@@ -78,6 +81,7 @@ export function createWarpTransition(config: WarpConfig) {
             if (phase !== 'idle') return;
             callbacks = { onCruise, onDone };
             arrived = false;
+            config = isReduced() ? { distance: 0, accelerateDuration: JUMP_DURATION, minCruiseDuration: 0, decelerateDuration: JUMP_DURATION } : settings;
             enter('accelerate');
         },
 
@@ -102,6 +106,7 @@ export function createWarpTransition(config: WarpConfig) {
             const duration = phase === 'decelerate' ? config.decelerateDuration : config.accelerateDuration;
             const progress = elapsed / duration;
             const speed = warpSpeed(phase, progress, config);
+            const maxSpeed = warpSpeed('cruise', 0, config);
             return {
                 offset: warpOffset(phase, progress, config.distance),
                 speed,

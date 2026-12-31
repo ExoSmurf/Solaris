@@ -114,6 +114,105 @@
     margin-left: auto;
 }
 
+.reference .cooked {
+    width: 12rem;
+    height: 8rem;
+    object-position: 50% 25%;
+}
+
+.reference .cooked ~ button + button {
+    margin-left: 0;
+}
+
+.kitchen {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+    padding: 1.2rem var(--space-3);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-md);
+    background: #1b1530;
+    color: var(--text);
+    font-family: inherit;
+    font-size: var(--font-md);
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+}
+
+.kitchen:hover {
+    border-color: var(--accent);
+}
+
+.kitchen:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+
+.kitchen span span {
+    color: var(--text-muted);
+    font-size: var(--font-sm);
+}
+
+.kitchen [role='status'] {
+    flex: none;
+    width: 23rem;
+    text-align: right;
+    color: var(--accent-text);
+    white-space: nowrap;
+}
+
+.picture {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    margin-bottom: var(--space-3);
+}
+
+.picture img {
+    width: 22rem;
+    height: 14rem;
+    border-radius: var(--radius-sm);
+    object-fit: cover;
+    object-position: 50% 20%;
+}
+
+.picture div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    flex: 1;
+    gap: var(--space-2);
+}
+
+.picture :global(.btn) {
+    padding: 0 1rem;
+}
+
+.picture :is(p, .again) {
+    grid-column: 1 / -1;
+}
+
+.picture .again {
+    justify-self: start;
+}
+
+.picture ~ .list {
+    gap: var(--space-1);
+    margin-bottom: var(--space-3);
+}
+
+.picture ~ .direct {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+}
+
+.picture p {
+    color: var(--text-muted);
+    font-size: var(--font-sm);
+}
+
 .step textarea {
     flex: 1;
     min-height: 0;

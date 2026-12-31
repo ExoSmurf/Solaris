@@ -1,4 +1,5 @@
 .gallery {
+    --closed-scale: none;
     display: none;
     flex-direction: column;
     width: 100vw;

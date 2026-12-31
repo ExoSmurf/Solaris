@@ -7,6 +7,7 @@ import { useHighResImage } from '../../hooks/useHighResImage.ts';
 import { useMappedPart } from '../../hooks/useMappedPart.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
 import { preloadImages } from '../../lib/images.ts';
+import { isMotionReduced } from '../../lib/reducedMotion.ts';
 import { rendersOf } from '../../lib/renders.ts';
 import type { Render } from '../../lib/renders.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
@@ -70,7 +71,7 @@ function RendersPanel({ scene, planet, renders, onCommission }: RendersProps) {
 
     useEffect(() => {
         scene.showRender(index);
-        core.current!.children[index].scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+        core.current!.children[index].scrollIntoView?.({ block: 'nearest', behavior: isMotionReduced() ? 'auto' : 'smooth' });
     }, [scene, index]);
 
     useEffect(() => {

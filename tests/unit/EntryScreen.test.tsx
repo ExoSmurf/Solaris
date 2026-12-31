@@ -16,7 +16,7 @@ function setup(loadedIds: string[] = [], isLoaded = false) {
     const fake = fakeScene({ loadedIds, isLoaded });
     const onStart = vi.fn();
     const view = render(<EntryScreen scene={fake.scene} isStarted={false} onStart={onStart} />);
-    const width = () => parseFloat(view.container.querySelector<HTMLElement>('.entry-bar div')!.style.width);
+    const width = () => 100 + parseFloat(view.container.querySelector<HTMLElement>('.entry-bar div')!.style.transform.replace('translateX(', ''));
     return { ...fake, ...view, onStart, width };
 }
 

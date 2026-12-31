@@ -44,3 +44,20 @@ export function placeOf({ mode, bodyId, targetIndex, solarNo }: SolarSnapshot) {
     if (targetIndex === 0 && solarNo === 1) return '';
     return bodies.find(({ id }) => id === bodyId)?.parent ?? bodyId ?? '';
 }
+
+/**
+ * Whether the address is a link to the kitchen: `/commission?kitchen`.
+ */
+export function isKitchenLink() {
+    const kitchen = new URLSearchParams(location.search).get('kitchen');
+    return kitchen !== null && kitchen !== 'false' && readAddress(currentAddress()).dialogId === 'commissionDialog';
+}
+
+/**
+ * Adds the kitchen to the address or takes it away, without a new entry in the history.
+ */
+export function markKitchen(isOpen: boolean) {
+    const rest = location.search.slice(1).split('&').filter((part) => part && part.split('=')[0] !== 'kitchen');
+    const search = (isOpen ? [...rest, 'kitchen'] : rest).join('&');
+    history.replaceState(history.state, '', `${location.pathname}${search && `?${search}`}${location.hash}`);
+}

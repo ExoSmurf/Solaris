@@ -134,6 +134,7 @@ test('a zoomed render grows out of its frame and covers the whole screen', async
     const { height } = page.viewportSize()!;
     expect((await boxOf(image)).height).toBeLessThan(height / 2);
     for (let press = 0; press < 5; press++) await viewer.getByRole('button', { name: 'Zoom in' }).click();
+    await expect.poll(async () => (await boxOf(image)).y).toBeLessThanOrEqual(0);
     const zoomed = await boxOf(image);
     expect(zoomed.y).toBeLessThanOrEqual(0);
     expect(zoomed.y + zoomed.height).toBeGreaterThanOrEqual(height - 1);

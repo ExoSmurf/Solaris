@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { earthPieces, pictureSize, sheetSize } from '../config/earthPieces.ts';
 import type { EarthPiece } from '../config/earthPieces.ts';
 import styles from './EarthBuild.module.css';
+import { isMotionReduced } from '../lib/reducedMotion.ts';
 
 /** Times are in milliseconds, `reach` is the length of the flight and `hover` the height before the click, in blocks. */
 const flights = {
@@ -47,7 +48,7 @@ export function EarthBuild({ progress }: Props) {
     const nextStart = useRef(0);
 
     useEffect(() => {
-        const isStill = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const isStill = isMotionReduced();
         const now = performance.now();
         const due = Math.floor(progress * flying.length);
 

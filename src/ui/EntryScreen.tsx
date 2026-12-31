@@ -29,7 +29,7 @@ export function EntryScreen({ scene, isStarted, onStart }: Props) {
                 <EarthBuild progress={percent / 100} />
 
                 <div className="entry-bar">
-                    <div style={{ width: `${percent}%` }} />
+                    <div style={{ transform: `translateX(${percent - 100}%)` }} />
                 </div>
                 <p className={isLoaded ? 'entry-status online' : 'entry-status'}>
                     {isLoaded && 'All systems online'}

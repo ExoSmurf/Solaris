@@ -10,7 +10,8 @@ interface Glide {
     snap: number;
 }
 
-const clamp = (value: number) => Math.min(1, Math.max(0, value));
+/** Keeps a part between 0 and 1. */
+export const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 /** Starts and stops slowly, without a jerk at either end. */
 export const soften = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);

@@ -188,7 +188,7 @@
     z-index: var(--z-hud);
     text-align: center;
     translate: -50% 0;
-    animation: arrive var(--time-slow) var(--ease-out);
+    animation: fade var(--time-slow) var(--ease-out);
     pointer-events: none;
 }
 
@@ -339,9 +339,15 @@
     }
 }
 
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .panel {
-        animation: none;
+        animation-name: fade;
     }
 
     .core button {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { light as lightConfig, stars as starsConfig } from '../config/settings.ts';
 import type { CelestialBody } from './world/body.ts';
+import { isMotionReduced } from '../lib/reducedMotion.ts';
 
 /**
  * Light of the Sun or the black hole, from the middle of the system, and a weak light from everywhere.
@@ -161,7 +162,7 @@ export function createStarfield() {
 
         /** Moves the twinkling forward. With reduced motion the stars shine steadily. */
         update(dt: number) {
-            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) time.value += dt;
+            if (!isMotionReduced()) time.value += dt;
         },
 
         /** Bends the light of the stars around this body; null leaves the sky straight. */

@@ -18,3 +18,18 @@
 
 /embeds/*
   Cache-Control: public, max-age=604800
+
+/kitchen/*
+  Cache-Control: public, max-age=604800
+
+/models/*
+  Cache-Control: public, max-age=604800
+
+/planets/:planet/model.gltf
+  Content-Type: application/json
+
+/planets/:planet/rock.gltf
+  Content-Type: application/json
+
+/models/spacecraft.gltf
+  Content-Type: application/json

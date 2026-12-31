@@ -5,8 +5,9 @@ import { blockWorlds } from './blockWorlds.ts';
 import type { Block } from './blockWorlds.ts';
 import type { CelestialBody } from './body.ts';
 import { createSatellites } from './satellites.ts';
+import type { Spacecraft } from './spacecraft.ts';
 import { addSurveyStyle } from './surveyMaterial.ts';
-import { modelBounds, voxelize } from './voxels.ts';
+import { isMotionReduced } from '../../lib/reducedMotion.ts';
 
 /** Side of one place, in radii of the planet. A place is mapped as a whole. */
 const PLACE_SIZE = 0.25;
@@ -22,8 +23,6 @@ const WARMUP_STEP = 0.5;
 const GLOW_SIZE = 0.4;
 const MIN_GLOW = 0.15;
 
-/** Blocks along the longest side of a planet that is cut out of its model. */
-const DETAIL = 24;
 const CLOUD_COUNT = 620;
 const CLOUD_COLOR = 0x8f9a8c;
 
@@ -34,6 +33,23 @@ interface Mapping {
     placeOf: number[];
     /** Moves the state by `dt` seconds and gives the mapped part of the planet, from 0 to 1. */
     step: (dt: number) => number;
+}
+
+/**
+ * Box around the meshes of a model, in the space of that model.
+ */
+function modelBounds(root: THREE.Object3D) {
+    root.updateWorldMatrix(true, true);
+    const toRoot = root.matrixWorld.clone().invert();
+    const bounds = new THREE.Box3();
+    root.traverse((node) => {
+        const { isMesh, geometry, matrixWorld } = node as THREE.Mesh;
+        if (!isMesh) return;
+        geometry.computeBoundingBox();
+        bounds.union(geometry.boundingBox!.clone().applyMatrix4(matrixWorld).applyMatrix4(toRoot));
+    });
+    const size = bounds.getSize(new THREE.Vector3());
+    return { center: bounds.getCenter(new THREE.Vector3()), scale: Math.max(size.x, size.y, size.z) / 2 };
 }
 
 /**
@@ -76,13 +92,12 @@ function groundOf(blocks: Block[]) {
 }
 
 /**
- * Blocks of the planet: its own block world, clouds, or the model from the file cut into blocks.
+ * Blocks of the planet: its own block world, or clouds when it hides in the fog.
  */
-function createBlocks(id: string, root: THREE.Object3D, { style }: SurveyConfig): Block[] {
+function createBlocks(id: string, { style }: SurveyConfig): Block[] {
     if (blockWorlds[id]) return blockWorlds[id]();
     if (style === 'fog') return createClouds();
-    const { voxels, cell } = voxelize(root, DETAIL);
-    return voxels.map((voxel) => ({ ...voxel, size: new THREE.Vector3().setScalar(cell) }));
+    throw new Error(`The planet "${id}" has no renders, so it needs its blocks in blockWorlds.ts or the "fog" style in surveys.ts`);
 }
 
 /**
@@ -155,11 +170,11 @@ function createBlockMesh(blocks: Block[], placeOf: number[], material: THREE.Mat
  * `far` is only a few big blocks where it is not mapped.
  * @param satelliteSize - in world units, the same for all planets of one system
  */
-export function createSurvey(body: CelestialBody, config: SurveyConfig, satelliteSize: number) {
+export function createSurvey(body: CelestialBody, config: SurveyConfig, satelliteSize: number, spacecraft: Spacecraft) {
     const { style, memory } = config;
     const { center, scale } = modelBounds(body.mesh);
-    const blocks = createBlocks(body.id, body.mesh, config);
-    const satellites = createSatellites(config.satellites, satelliteSize / (scale * body.mesh.scale.x), groundOf(blocks));
+    const blocks = createBlocks(body.id, config);
+    const satellites = createSatellites(config.satellites, satelliteSize / (scale * body.mesh.scale.x), groundOf(blocks), spacecraft);
     const planet = new THREE.Group();
     planet.position.copy(center);
     planet.scale.setScalar(scale);
@@ -218,7 +233,7 @@ export function createSurvey(body: CelestialBody, config: SurveyConfig, satellit
 
         /** One frame; call after the planet has got its final rotation. */
         update(dt: number, camera: THREE.PerspectiveCamera) {
-            const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const isStill = isMotionReduced();
             advance(isStill ? 0 : dt);
             const halfView = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.distanceTo(body.worldCenter(point));
             satellites.setGlow(THREE.MathUtils.clamp((body.radius / halfView / GLOW_SIZE) ** 1.5, MIN_GLOW, 1));

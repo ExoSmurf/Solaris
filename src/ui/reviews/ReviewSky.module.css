@@ -72,8 +72,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .review,
-    .review figure {
-        animation: none;
+    .review {
+        animation-delay: 0s;
     }
 }

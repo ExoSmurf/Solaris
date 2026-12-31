@@ -1,4 +1,4 @@
-import { cityLight } from '../../config/city.ts';
+import { city, cityHull, cityLight } from '../../config/city.ts';
 import { createGrid, hash } from './blockGrid.ts';
 import type { Paint } from './blockGrid.ts';
 import type { BakeLight } from './bake.ts';
@@ -9,9 +9,7 @@ import { VIOLET, addMachines, createPalette, onBothSides } from './hull.ts';
  */
 export function planCity() {
     const grid = createGrid([-60, -58, -60], [60, 66, 60]);
-    const p = createPalette(grid, {
-        hull: [0xb4b6b8, 0xa3a6aa, 0xc6c6c4, 0x868a92], dark: 0x4b4f5c, deep: 0x2b2d38, accent: 0x2f8f9c, second: 0xb8533c,
-    });
+    const p = createPalette(grid, cityHull);
     /** Eight sides, with the cut corners made of big steps. */
     const isOn = (x: number, z: number, radius: number) => {
         const a = Math.max(Math.abs(x), Math.abs(z));
@@ -122,15 +120,67 @@ export function planCity() {
             grid.set(side * 16, 1, z, z % 8 < 4 ? p.accent : p.dark);
             grid.box(side * 17, side * 17, 1, 12, z, z, 0);
         }
-        for (const z of [18, 38]) {
-            grid.box(side * 12, side * 16, -5, -3, z - 1, z + 1, p.second);
-            grid.set(side * 11, -4, z, p.violet);
-        }
-        for (const [x, z] of [[24, 49], [49, 14], [49, -14]]) {
-            grid.box(side * (x - 5), side * (x + 5), 1, 14, z - 5, z + 5, 0);
-            grid.box(side * (x - 5), side * (x + 5), 1, 1, z - 5, z + 5, (a, _y, b) => (Math.abs(Math.abs(a) - x) === 5 || Math.abs(b - z) === 5 ? p.line : p.dark));
-        }
     });
+    finishSides();
+
+    /** The two sides of the harbor have different jobs, so nothing is mirrored: ships land on the right, cargo waits on the left. */
+    function finishSides() {
+        const landing = (x: number, z: number, half: number) => {
+            grid.box(x - half, x + half, 1, 14, z - half, z + half, 0);
+            grid.box(x - half, x + half, 1, 1, z - half, z + half, (a, _y, b) => (Math.abs(a - x) === half || Math.abs(b - z) === half ? p.line : p.dark));
+        };
+        for (const [x, , z] of city.parkedShips) landing(x, z, 5);
+
+        grid.box(12, 16, -5, -3, 17, 19, p.second);
+        grid.set(11, -4, 18, p.violet);
+        grid.box(13, 16, -8, -2, 41, 47, p.plates);
+        grid.box(13, 13, -6, -5, 42, 46, p.rooms);
+        grid.box(-16, -13, -4, -3, 12, 30, p.dark);
+        grid.box(-13, -13, -4, -4, 12, 30, (_x, _y, z) => (z % 4 === 0 ? p.violet : p.line));
+        grid.box(-16, -12, -8, -6, 34, 38, p.second);
+        grid.box(-16, -14, -8, -7, 40, 43, p.accent);
+
+        /** The front corner on the left is cut lower: a yard with containers and a crane over them. */
+        grid.box(-46, -17, 1, 20, 40, 60, 0);
+        grid.box(-60, -17, -2, 20, 49, 60, 0);
+        grid.paint(-46, -17, 0, 0, 40, 48, p.dark);
+        for (let x = -36; x <= -22; x += 3) {
+            for (let z = 41; z <= 45; z += 4) {
+                const tall = Math.floor(hash(x, z, 91) * 4);
+                const paints = [p.second, p.accent, p.plates, p.vent];
+                for (let y = 1; y <= tall; y += 1) grid.box(x, x + 1, y, y, z, z + 2, paints[Math.floor(hash(x, y, z) * 4)]);
+            }
+        }
+        grid.box(-19, -18, 1, 15, 46, 47, p.dark);
+        grid.box(-37, -16, 16, 16, 46, 47, (x) => (x % 5 === 0 ? p.line : p.second));
+        grid.box(-18, -16, 14, 15, 46, 47, p.plates);
+        grid.box(-34, -34, 9, 15, 46, 46, p.vent);
+        grid.box(-35, -33, 7, 8, 45, 47, p.accent);
+        grid.set(-19, 17, 46, p.beacon);
+
+        /** A second, lower tower on the right with a bridge to the main one, and tanks on the left. */
+        grid.box(20, 30, 1, 27, -26, -16, p.lived(0.26));
+        grid.box(22, 28, 28, 38, -24, -18, p.lived(0.34));
+        grid.box(20, 30, 27, 27, -26, -16, p.accent);
+        grid.box(25, 25, 6, 24, -15, -15, p.violet);
+        grid.box(25, 25, 39, 45, -21, -21, p.dark);
+        grid.set(25, 46, -21, p.beacon);
+        grid.box(8, 20, 19, 21, -22, -20, (x, y, z) => (y === 20 ? p.rooms : p.plates(x, y, z)));
+        for (const [x, z, r, top] of [[-26, 2, 5, 9], [-37, -3, 4, 13], [-27, -11, 3, 16]]) {
+            grid.box(x - r - 1, x + r + 1, 1, 30, z - r - 1, z + r + 1, 0);
+            grid.box(x - r, x + r, 1, top, z - r, z + r, (a, y, b) => {
+                const far = Math.hypot(a - x, b - z) + Math.max(0, y - top + 2) * 0.8;
+                if (far > r + 0.3) return 0;
+                return y === Math.round(top * 0.6) ? p.violetLine : p.plates(a, y, b);
+            });
+        }
+        /** The main tower loses its balance too: a wide deck only on the left, and a taller corner. */
+        grid.box(-20, -8, 38, 40, -24, -12, (x, y, z) => (y === 39 && (x === -20 || z === -12 || z === -24) ? p.rooms : p.plates(x, y, z)));
+        grid.box(-15, -15, 41, 47, -18, -18, p.dark);
+        grid.set(-15, 48, -18, p.beacon);
+        grid.box(6, 7, 37, 58, -13, -12, p.dark);
+        grid.set(6, 59, -13, p.beacon);
+    }
 
     const light: BakeLight = {
         ...cityLight,

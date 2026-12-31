@@ -1,13 +1,18 @@
 import { Light, Line, Points } from 'three';
 import type { Material, PointsMaterial } from 'three';
 import { camera as cameraConfig, easterEggs, warp as warpConfig } from '../config/settings.ts';
+import { spacecraftModel } from '../config/surveys.ts';
 import type { SolarNo } from '../config/systems.ts';
 import { createCameraRig, nextPlanetIndex } from './camera/cameraRig.ts';
 import type { CameraMode } from './camera/cameraRig.ts';
 import { createCityModel } from './city/cityModel.ts';
+import { nextFrame } from './breaks.ts';
+import type { CityModel } from './city/cityModel.ts';
 import { createCityVisit } from './city/cityVisit.ts';
 import { createWarpStars, createWarpTransition } from './camera/warpTransition.ts';
+import { isMotionReduced } from '../lib/reducedMotion.ts';
 import { createStore } from '../lib/store.ts';
+import type { Kitchen } from './kitchen/createKitchen.ts';
 import { createEngine } from './engine.ts';
 import { createTargetHud } from './hud/targetHud.ts';
 import { createPlanetDrag } from './input/planetDrag.ts';
@@ -16,6 +21,8 @@ import { addLights } from './backdrop.ts';
 import { createRenderLoop } from './loop.ts';
 import { createConstellations } from './world/constellation.ts';
 import { createStationLine } from './hud/stationLine.ts';
+import { loadModel } from './world/solarSystem.ts';
+import { readSpacecraft } from './world/spacecraft.ts';
 import { createSurfaceView } from './world/surfaceView.ts';
 import { createStarfield } from './backdrop.ts';
 import { createSystemLoader } from './systemLoader.ts';
@@ -41,6 +48,10 @@ export interface SolarSnapshot {
     lowQuality: boolean;
     /** The camera is at the city behind the commission window, or on the way there or back. */
     isAway: boolean;
+    /** The city is built, so one can fly there and open the kitchen. */
+    hasCity: boolean;
+    /** The city could not be built. */
+    hasNoCity: boolean;
     /** Ids of the bodies whose models are already loaded (progress on the entry screen). */
     loadedIds: string[];
     /** Both systems are loaded and warmed up, so one can start. */
@@ -66,6 +77,8 @@ export function createSolarScene(container: HTMLElement) {
         skyIndex: 0,
         lowQuality: false,
         isAway: false,
+        hasCity: false,
+        hasNoCity: false,
         loadedIds: [],
         isLoaded: false,
         hasError: false,
@@ -74,12 +87,14 @@ export function createSolarScene(container: HTMLElement) {
     let isWarping = false;
     let destination: string | null = null;
     let disposed = false;
+    let city: CityModel | null = null;
+    let kitchen: Promise<Kitchen> | null = null;
 
     const engine = createEngine(container);
     const { scene, camera, renderer } = engine;
     addLights(scene);
     const starfield = createStarfield();
-    const warp = createWarpTransition(warpConfig);
+    const warp = createWarpTransition(warpConfig, isMotionReduced);
     const warpStars = createWarpStars(warpConfig.stars);
     scene.add(starfield.points, warpStars.object);
 
@@ -90,7 +105,7 @@ export function createSolarScene(container: HTMLElement) {
         warpStars,
         onBodyLoaded: (id) => store.update({ loadedIds: [...store.getSnapshot().loadedIds, id] }),
     });
-    const cameraRig = createCameraRig({ camera, controls: engine.orbit, config: cameraConfig, onChange: () => publish() });
+    const cameraRig = createCameraRig({ camera, controls: engine.orbit, config: cameraConfig, onChange: () => publish(), isReduced: isMotionReduced });
     const getBodies = () => activeSystem?.bodies ?? [];
     const isStill = () => activeSystem !== null && !isWarping && !cameraRig.isBusy();
     const cityVisit = createCityVisit({ camera, scene, starfield: starfield.points, canLeave: isStill, onChange: () => publish() });
@@ -160,11 +175,39 @@ export function createSolarScene(container: HTMLElement) {
      * Adds the city when both systems are ready. Without it the commission window stays over the system.
      */
     async function addCity(building: ReturnType<typeof cityVisit.build>) {
-        const model = createCityModel(await building);
+        const [blocks, spacecraft] = await Promise.all([building, loadModel(spacecraftModel)]);
+        const model = createCityModel(blocks, readSpacecraft(spacecraft));
         if (disposed) return;
         cityVisit.use(model);
         scene.add(model.root);
         await loader.warmGroup(model.root);
+        city = model;
+        store.update({ hasCity: true });
+    }
+
+    /**
+     * Downloads the kitchen during the flight to the city and builds it there after the landing, so nothing stops the flight.
+     */
+    async function addKitchen(model: CityModel) {
+        const [{ createKitchen }, files] = await Promise.all([
+            import('./kitchen/createKitchen.ts'),
+            import('./kitchen/files.ts').then(({ loadKitchenFiles }) => loadKitchenFiles()),
+        ]);
+        while (!cityVisit.isThere && !disposed) await nextFrame();
+        const ready = await createKitchen({ renderer, city: model, files });
+        if (disposed) ready.dispose();
+        else cityVisit.addKitchen(ready);
+        return ready;
+    }
+
+    /** Prepares the kitchen, once. When something fails, the next call tries again. */
+    function prepareKitchen() {
+        if (!city) return Promise.reject(new Error('There is no city yet'));
+        kitchen ??= addKitchen(city).catch((error) => {
+            kitchen = null;
+            throw error;
+        });
+        return kitchen;
     }
 
     /**
@@ -186,7 +229,9 @@ export function createSolarScene(container: HTMLElement) {
         cameraRig.waitForEntry();
         store.update({ isLoaded: true });
         await addCity(building).catch((error) => {
-            if (!disposed) console.error(error);
+            if (disposed) return;
+            console.error(error);
+            store.update({ hasNoCity: true });
         });
     }
 
@@ -221,6 +266,7 @@ export function createSolarScene(container: HTMLElement) {
      */
     function releaseGpu() {
         loader.dispose();
+        kitchen?.then((ready) => ready.dispose(), () => {});
         cityVisit.dispose();
         constellations.dispose();
         scene.traverse((node) => {
@@ -248,9 +294,19 @@ export function createSolarScene(container: HTMLElement) {
         subscribe: store.subscribe,
         getSnapshot: store.getSnapshot,
 
+        /** Whether a window covers the whole page, so the scene does not have to be drawn. */
+        setCovered: loop.setCovered,
+
         /** Flight into the system from the entry screen. */
         enter() {
             cameraRig.enter();
+        },
+
+        /** From the entry screen straight to the city, which has to be ready (`hasCity`). The system is not shown on the way. */
+        enterCity() {
+            cameraRig.enter({ isInstant: true });
+            cameraRig.update(0);
+            cityVisit.startAtStreaks();
         },
 
         /** Flight to the body with the given index; `fast` shortens the flight (planet bar). */
@@ -309,7 +365,11 @@ export function createSolarScene(container: HTMLElement) {
         /** Flies to the city that shows the steps of a commission; null flies back to the system. */
         showCity(step: number | null) {
             cityVisit.show(step);
+            if (step !== null && city) prepareKitchen().catch(() => {});
         },
+
+        /** The kitchen, ready to be opened. It is prepared from the moment when the flight to the city starts. */
+        openKitchen: prepareKitchen,
 
         /** Turns the close planet to the place of its render with this index. */
         showRender(index: number) {

@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { briefTemplate, discord } from '../../config/commission.ts';
 import { reviews } from '../../config/reviews.ts';
+import { copyText } from '../../lib/clipboard.ts';
+import { describeWorld } from '../../lib/orderedWorld.ts';
+import type { OrderedWorld } from '../../lib/orderedWorld.ts';
 import type { Render } from '../../lib/renders.ts';
 import { Dialog } from '../dialog/Dialog.tsx';
 import { closeTopDialog } from '../dialog/dialogHistory.ts';
+import { useDialogOpen } from '../dialog/useDialogOpen.ts';
+import { TopBar } from '../navigation/TopBar.tsx';
 import styles from './Commission.module.css';
+import { CookedRow } from './CookedRow.tsx';
+import { PictureToSend } from './PictureToSend.tsx';
 import { ReviewStrip } from './ReviewStrip.tsx';
 
 const NEXT_LABELS = ['Copy and continue', 'Next', 'Done'];
@@ -13,27 +20,37 @@ interface Props {
     /** Render that made the client ask for a similar one. */
     reference: Render | null;
     onRemoveReference: () => void;
+    /** World that the client cooked in the kitchen. */
+    world?: OrderedWorld | null;
+    onRemoveWorld?: () => void;
+    /** Opens the kitchen. Without it the window does not offer it. */
+    onOpenKitchen?: () => Promise<void>;
     /** Leaves room for the city: the window stands at the side and does not darken the page. */
     isBeside?: boolean;
     onStepChange?: (step: number) => void;
 }
 
-async function copyText(text: string) {
-    try {
-        await navigator.clipboard.writeText(text);
-        return true;
-    } catch {
-        return false;
-    }
+/** Puts the note at the top of the brief in place of the old one. What the client wrote stays as it is. */
+function replaceNote(brief: string, old: string, next: string) {
+    const own = old ? brief.replace(`${old}\n`, '') : brief;
+    return next ? `${next}\n${own}` : own;
 }
 
-export function Commission({ reference, onRemoveReference, isBeside = false, onStepChange }: Props) {
+export function Commission({ reference, onRemoveReference, world = null, onRemoveWorld = () => {}, onOpenKitchen, isBeside = false, onStepChange }: Props) {
     const [step, setStep] = useState(0);
     const [brief, setBrief] = useState(briefTemplate);
     const [briefCopied, setBriefCopied] = useState(false);
     const [nickLabel, setNickLabel] = useState('Copy nick');
+    const isOpen = useDialogOpen('commissionDialog');
     const heading = useRef<HTMLHeadingElement>(null);
     const referenceName = reference && `${reference.planet}, render ${reference.number} of ${reference.total}`;
+    const note = [referenceName && `Reference: ${referenceName}`, world && describeWorld(world)].filter(Boolean).join('\n');
+    const [writtenNote, setWrittenNote] = useState('');
+
+    if (note !== writtenNote) {
+        setWrittenNote(note);
+        setBrief(replaceNote(brief, writtenNote, note));
+    }
 
     useEffect(() => onStepChange?.(step), [step, onStepChange]);
 
@@ -42,7 +59,7 @@ export function Commission({ reference, onRemoveReference, isBeside = false, onS
     }, [step]);
 
     async function goNext() {
-        if (step === 0) setBriefCopied(await copyText(referenceName ? `Reference: ${referenceName}\n${brief}` : brief));
+        if (step === 0) setBriefCopied(await copyText(brief));
         if (step === 2) closeTopDialog();
         else setStep(step + 1);
     }
@@ -58,6 +75,7 @@ export function Commission({ reference, onRemoveReference, isBeside = false, onS
 
     return (
         <Dialog id="commissionDialog" label="Commission a world" className={isBeside ? `${styles.dialog} ${styles.beside}` : styles.dialog} onClose={reset}>
+            {isBeside && isOpen && <TopBar isOverDialog />}
             <header className={styles.header}>
                 <ol className={styles.progress} aria-label="Steps">
                     {NEXT_LABELS.map((label, i) => (
@@ -78,6 +96,7 @@ export function Commission({ reference, onRemoveReference, isBeside = false, onS
                             <button className="link" onClick={onRemoveReference}>Remove</button>
                         </div>
                     )}
+                    {onOpenKitchen && <CookedRow world={world} onOpen={onOpenKitchen} onRemove={onRemoveWorld} />}
                     <textarea aria-label="Brief" spellCheck={false} value={brief} onChange={(event) => setBrief(event.target.value)} />
                 </div>
             )}
@@ -90,10 +109,11 @@ export function Commission({ reference, onRemoveReference, isBeside = false, onS
                             ? 'Your brief is copied. Paste it in a new ticket.'
                             : 'Could not copy. Go back and copy the brief by hand.'}
                     </p>
+                    {world && <PictureToSend world={world} brief={brief} />}
                     <ol className={styles.list}>
                         <li>Open #ticket-creation</li>
                         <li>React to the bot message</li>
-                        <li>Paste your brief</li>
+                        <li>Paste your brief{world && ', then the picture'}</li>
                     </ol>
                     <a className={`btn btn-main ${styles.server}`} href={discord.server} target="_blank" rel="noreferrer">Open Discord server</a>
                     <div className={styles.direct}>

@@ -1,4 +1,7 @@
-import type { StationName } from '../scene/world/spacecraftModels.ts';
+/** Ships, satellites, their stations and the drone of the city. Each one is made of boxes and has its own name. */
+export const spacecraftModel = '/models/spacecraft.gltf';
+
+export type StationName = 'wheel' | 'hauler' | 'wings' | 'mothership' | 'observatory';
 
 export type SurveyStyle = 'crumble' | 'fog' | 'drift' | 'raise' | 'far';
 

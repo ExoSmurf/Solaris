@@ -3,7 +3,7 @@ import { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hasOpenDialog, openDialogWithHistory, subscribeToDialogs } from '../../src/ui/dialog/dialogHistory.ts';
-import { currentAddress, placeOf, readAddress } from '../../src/ui/navigation/address.ts';
+import { currentAddress, isKitchenLink, markKitchen, placeOf, readAddress } from '../../src/ui/navigation/address.ts';
 import { useAddress } from '../../src/ui/navigation/useAddress.ts';
 import { fakeScene } from './fakeScene.ts';
 
@@ -60,6 +60,22 @@ describe('currentAddress', () => {
     it.each([['/', ''], ['/earth', 'earth'], ['/earth/', 'earth'], ['/#earth', 'earth'], ['/earth?test#venus', 'venus']])('%s', (address, name) => {
         history.replaceState(null, '', address);
         expect(currentAddress()).toBe(name);
+    });
+});
+
+describe('link to the kitchen', () => {
+    it.each([['/commission?kitchen', true], ['/commission?test&kitchen=true', true], ['/commission?kitchen=false', false], ['/commission', false], ['/earth?kitchen', false]])('%s: %s', (address, isLink) => {
+        history.replaceState(null, '', address);
+        expect(isKitchenLink()).toBe(isLink);
+    });
+
+    it('is added to the address and taken away without touching the rest', () => {
+        history.replaceState(null, '', '/commission?test');
+        markKitchen(true);
+        markKitchen(true);
+        expect(location.pathname + location.search).toBe('/commission?test&kitchen');
+        markKitchen(false);
+        expect(location.pathname + location.search).toBe('/commission?test');
     });
 });
 

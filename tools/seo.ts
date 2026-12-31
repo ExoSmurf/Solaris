@@ -1,6 +1,7 @@
 import type { HtmlTagDescriptor, IndexHtmlTransformContext, Plugin } from 'vite';
 import { bodyInfo } from '../src/config/info.ts';
 import { siteUrl } from '../src/config/site.ts';
+import { spacecraftModel } from '../src/config/surveys.ts';
 import { solarSystems } from '../src/config/systems.ts';
 import { highResUrl } from '../src/lib/images.ts';
 import { rendersOf } from '../src/lib/renders.ts';
@@ -84,14 +85,17 @@ export function renderList() {
 
 /**
  * Starts loading the scene code and the planet models together with the page, not one after another.
+ * There is no bundle on the development server.
  */
 function earlyLoading(bundle: IndexHtmlTransformContext['bundle']): HtmlTagDescriptor[] {
-    const chunks = Object.values(bundle ?? {}).filter((file) => file.type === 'chunk');
-    const app = chunks.find(({ facadeModuleId }) => facadeModuleId?.endsWith('/src/app.tsx'));
-    if (!app) return [];
+    if (!bundle) return [];
+    const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
+    const app = chunks.find(({ moduleIds }) => moduleIds.some((id) => id.endsWith('/src/app.tsx')));
+    if (!app) throw new Error('No file with src/app.tsx in the build, so nothing could be loaded early.');
     const scripts = chunks.filter((chunk) => chunk === app || (app.imports.includes(chunk.fileName) && !chunk.isEntry)).map(({ fileName }) => fileName);
     const styles = [...app.viteMetadata?.importedCss ?? []];
-    const models = Object.values(solarSystems).flatMap(({ bodies }) => bodies.flatMap(({ model }) => model ?? []));
+    const planets = Object.values(solarSystems).flatMap(({ bodies }) => bodies.flatMap(({ model, debris }) => [model, debris?.model].filter((file) => file !== undefined)));
+    const models = [...planets, spacecraftModel];
     return [
         ...scripts.map((file) => link({ rel: 'modulepreload', media: WIDE_SCREEN, crossorigin: '', href: `/${file}` })),
         ...styles.map((file) => link({ rel: 'preload', as: 'style', media: WIDE_SCREEN, crossorigin: '', href: `/${file}` })),

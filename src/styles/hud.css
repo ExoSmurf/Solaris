@@ -163,7 +163,7 @@
 #lockBrackets[data-state="fading"] {
     --bracket-color: #ff4d4d;
     opacity: 0;
-    transition: opacity 0.3s ease-out;
+    transition: opacity var(--time-medium) var(--ease-out);
 }
 
 #lockBrackets[data-state="hidden"] {
@@ -213,7 +213,7 @@
     width: var(--reticle-arm);
     height: var(--reticle-arm);
     border: 0 solid var(--reticle-color);
-    transition: translate 0.25s ease-out;
+    transition: translate var(--time-normal) var(--ease-out);
 }
 
 #targetReticle .top-left {
@@ -307,7 +307,7 @@
 
 #targetReticle[data-state="hover"] {
     opacity: 1;
-    animation: reticle-acquire 0.18s ease-out;
+    animation: reticle-acquire var(--time-normal) var(--ease-out);
 }
 
 #targetReticle[data-state="hover"] .reticle-corner {
@@ -316,7 +316,7 @@
 
 #targetReticle[data-state="hidden"] {
     opacity: 0;
-    transition: opacity 0.15s ease-out;
+    transition: opacity var(--time-normal) var(--ease-out);
 }
 
 @keyframes reticle-acquire {
@@ -340,9 +340,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    #targetReticle,
-    #targetReticle .reticle-corner {
-        animation: none !important;
+    #targetReticle[data-state="hover"] .reticle-corner {
+        animation: none;
     }
 }
 
@@ -363,7 +362,7 @@
     pointer-events: none;
     user-select: none;
     opacity: 0;
-    transition: opacity 0.2s ease-out;
+    transition: opacity var(--time-normal) var(--ease-out);
 }
 
 #cursorHint[data-state="visible"] {
@@ -380,27 +379,14 @@
     background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.85) 100%);
 }
 
-/* A turning dashed ring around the hovered planet. */
+/* A dashed ring around the hovered planet. */
 #targetReticle[data-state="hover"]::after {
     content: "";
     position: absolute;
     inset: -12%;
     border: 1px dashed rgba(162, 89, 255, 0.5);
     border-radius: 50%;
-    animation: reticle-spin 8s linear infinite, reticle-heartbeat 1.2s ease-in-out infinite;
     pointer-events: none;
-}
-
-@keyframes reticle-spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #targetReticle[data-state="hover"]::after {
-        animation: none;
-    }
 }
 
 /* Easter egg: a message at the bottom of the screen. */
@@ -418,19 +404,9 @@
     font-size: calc(1.25 * 12 * var(--u));
     letter-spacing: 0.08em;
     pointer-events: none;
-    transition: opacity 0.4s;
+    transition: opacity var(--time-medium) var(--ease-out);
 }
 
 #eggToast[data-state="hidden"] {
     opacity: 0;
-}
-
-/* Pulsing of the reticle like a heartbeat (shadow, separate from the turning). */
-@keyframes reticle-heartbeat {
-    0%, 100% {
-        box-shadow: 0 0 0 0 rgba(162, 89, 255, 0);
-    }
-    40% {
-        box-shadow: 0 0 calc(10 * var(--u)) calc(2 * var(--u)) rgba(162, 89, 255, 0.45);
-    }
 }

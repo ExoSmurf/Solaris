@@ -4,6 +4,7 @@ import { renderPlaces } from '../../config/renders.ts';
 import { surface } from '../../config/settings.ts';
 import type { CameraMode, CameraRig } from '../camera/cameraRig.ts';
 import type { CelestialBody } from './body.ts';
+import { isMotionReduced } from '../../lib/reducedMotion.ts';
 
 export type SurfaceView = ReturnType<typeof createSurfaceView>;
 
@@ -119,6 +120,9 @@ export function createSurfaceView({ camera, cameraRig, scene, getBodies }: Deps)
         if (!elements || !layer) return;
         body.mesh.updateWorldMatrix(true, false);
         body.worldCenter(center);
+        const target = layer.getBoundingClientRect();
+        const edge = layer.closest('ol')!.getBoundingClientRect().left;
+        const end = target.top + target.height / 2;
         let wire = '';
 
         findSpots(body).forEach((spot, i) => {
@@ -132,9 +136,6 @@ export function createSurfaceView({ camera, cameraRig, scene, getBodies }: Deps)
             element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
             element.style.visibility = isFront ? 'visible' : 'hidden';
             if (i !== renderIndex || !isFront) return;
-            const target = layer.getBoundingClientRect();
-            const edge = layer.closest('ol')!.getBoundingClientRect().left;
-            const end = target.top + target.height / 2;
             wire = `M${x + CHOSEN_SPOT_RADIUS} ${y}H${edge - WIRE_GAP}V${end}H${edge + WIRE_GAP}`;
         });
         document.getElementById('renderWire')?.setAttribute('d', wire);
@@ -187,7 +188,7 @@ export function createSurfaceView({ camera, cameraRig, scene, getBodies }: Deps)
             const body = held ?? getBodies()[cameraRig.targetIndex];
             if (!body || (!isClose && !held)) return;
 
-            const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const isStill = isMotionReduced();
             const step = isStill ? 1 : dt / surface.turnDuration;
             const goal = goalFor(body);
             if (!held) isTurnedByHand = false;

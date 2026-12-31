@@ -10,7 +10,7 @@
     border-radius: var(--radius-lg);
     background: var(--panel-bg);
     transform: translateX(-50%);
-    transition: translate 0.45s ease-in-out, opacity 0.45s ease-in-out;
+    transition: translate var(--time-slow) var(--ease-in-out), opacity var(--time-slow) var(--ease-in-out);
 }
 
 .dock[data-stowed='true'] {
@@ -101,7 +101,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .dock {
-        transition: none;
+    .dock[data-stowed] {
+        translate: none;
     }
 }

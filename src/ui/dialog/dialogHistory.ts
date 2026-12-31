@@ -6,13 +6,6 @@ const CLOSE_FALLBACK_MS = 400;
 const pendingCloses = new WeakMap<HTMLDialogElement, { cancel: () => void }>();
 
 /**
- * Whether the user asks the system to reduce animations.
- */
-function prefersReducedMotion() {
-    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-}
-
-/**
  * Opens the dialog as modal. If the dialog is just fading out, stops the fading instead of opening it again.
  * It has to be visible first, because the browser does not move the focus into a hidden dialog.
  */
@@ -24,9 +17,9 @@ function openDialog(dialog: HTMLDialogElement) {
 }
 
 /**
- * Closes the dialog with a fade out animation (the `closing` class in CSS) and calls `close()` only after it ends,
- * so the `close` event (and the cleanup attached to it) comes after the animation.
- * With `prefers-reduced-motion` it closes at once. Calling it again during the fading does nothing.
+ * Closes the dialog with a fade out transition (the `closing` class in CSS) and calls `close()` only after it ends,
+ * so the `close` event (and the cleanup attached to it) comes after the transition.
+ * Calling it again during the fading does nothing.
  */
 function closeDialog(dialog: HTMLDialogElement) {
     if (pendingCloses.has(dialog)) return;
@@ -40,25 +33,20 @@ function closeDialog(dialog: HTMLDialogElement) {
         dialog.style.display = 'none';
         dialog.close();
     };
-    const onAnimationEnd = (event: AnimationEvent) => {
-        if (event.target === dialog) finish();
+    const onTransitionEnd = ({ target, propertyName, pseudoElement }: TransitionEvent) => {
+        if (target === dialog && propertyName === 'opacity' && !pseudoElement) finish();
     };
     const timer = setTimeout(finish, CLOSE_FALLBACK_MS);
     const cleanup = () => {
         clearTimeout(timer);
-        dialog.removeEventListener('animationend', onAnimationEnd);
+        dialog.removeEventListener('transitionend', onTransitionEnd);
         dialog.classList.remove(CLOSING_CLASS);
         pendingCloses.delete(dialog);
     };
 
-    if (prefersReducedMotion()) {
-        finish();
-        return;
-    }
-
     pendingCloses.set(dialog, { cancel: cleanup });
     dialog.classList.add(CLOSING_CLASS);
-    dialog.addEventListener('animationend', onAnimationEnd);
+    dialog.addEventListener('transitionend', onTransitionEnd);
 }
 
 const openDialogs: HTMLDialogElement[] = [];
@@ -120,6 +108,19 @@ export function closeTopDialog() {
     if (openDialogs.length === 0 || goingBack) return;
     goingBack = true;
     history.go(openDialogs.length - 1 - historyDepth());
+}
+
+/**
+ * Closes the top dialog and shows this one in its place. When it is already open under the top one, it only has to be uncovered.
+ */
+export function swapTopDialog(dialogId: string) {
+    if (!isDialogOpen(dialogId)) {
+        const stop = subscribeToDialogs(() => {
+            stop();
+            openDialogWithHistory(dialogId);
+        });
+    }
+    closeTopDialog();
 }
 
 /**

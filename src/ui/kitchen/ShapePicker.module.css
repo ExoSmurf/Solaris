@@ -1,0 +1,42 @@
+.shapes {
+    position: absolute;
+    top: 15rem;
+    left: 3.2rem;
+    display: grid;
+    grid-template-columns: repeat(4, max(7.8rem, 64px));
+    gap: 0.8rem;
+}
+
+.shape {
+    display: grid;
+    justify-items: center;
+    gap: 0.4rem;
+    padding: 0.6rem 0;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-sm);
+    background: var(--panel-solid);
+    color: var(--text);
+    font-family: inherit;
+    font-size: max(12px, 1.3rem);
+    letter-spacing: -0.06em;
+    cursor: pointer;
+}
+
+.shape canvas {
+    width: 5.8rem;
+    height: 5.8rem;
+}
+
+.shape:hover,
+.shape[aria-pressed='true'] {
+    border-color: var(--accent-text);
+}
+
+.shape[aria-pressed='true'] {
+    background: #2a1a45;
+}
+
+.shape:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
