@@ -9,6 +9,7 @@ interface Props {
     onClose?: () => void;
 }
 
+/** The browser tells about the closing a moment later. A dialog that was opened again in the meantime stays open. */
 export function Dialog({ id, label, className, children, onClose }: Props) {
     return (
         <dialog
@@ -17,7 +18,7 @@ export function Dialog({ id, label, className, children, onClose }: Props) {
             className={className}
             onCancel={(event) => event.preventDefault()}
             onClose={(event) => {
-                if (event.target !== event.currentTarget) return;
+                if (event.target !== event.currentTarget || event.currentTarget.open) return;
                 syncClosedDialog(event.currentTarget);
                 onClose?.();
             }}
