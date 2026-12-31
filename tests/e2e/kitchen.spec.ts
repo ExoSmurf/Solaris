@@ -55,6 +55,19 @@ test('cooks a world, orders it and takes it to the brief', async ({ page }) => {
     expect(errors).toEqual([]);
 });
 
+test('a world served right after painting keeps its name', async ({ page }) => {
+    await openKitchen(page);
+    const dialog = kitchen(page);
+    const { width, height } = await boxOf(dialog);
+    await page.mouse.move(width / 2, height / 2);
+    await page.mouse.down();
+    await expect(dialog.getByRole('region', { name: 'Your world' })).toContainText('meadow', slow);
+    await page.mouse.up();
+    await dialog.getByRole('button', { name: 'Serve' }).click();
+    await page.waitForTimeout(1500);
+    await expect(dialog.getByRole('heading', { level: 2 })).not.toBeEmpty();
+});
+
 test('a link to the kitchen opens it without any click', async ({ page }) => {
     await page.goto('/commission?test&kitchen');
     await expect(page.locator('#entryScreen')).toBeVisible();

@@ -196,7 +196,8 @@ export async function createKitchen({ renderer, city, files }: Deps) {
         const rows = ticketRows(takeCensus(ground), ground.waterKind, props.placed.length);
         const { ticket } = store.getSnapshot();
         const isSame = rows.length === ticket.length && rows.every(({ name, amount }, i) => name === ticket[i].name && amount === ticket[i].amount);
-        store.update({ name: recipe?.name ?? '', note: recipe?.note ?? '', ...(!isSame && { ticket: rows }) });
+        const title = !store.getSnapshot().isServed && { name: recipe?.name ?? '', note: recipe?.note ?? '' };
+        store.update({ ...title, ...(!isSame && { ticket: rows }) });
     }
 
     function remember() {

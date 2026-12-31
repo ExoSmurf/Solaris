@@ -81,6 +81,29 @@ function createShadow() {
     return shadow;
 }
 
+/** Copies a picture to the screen as it is, with the colors of the page, and replaces everything that was there. */
+function createCopier(map: THREE.Texture) {
+    const copier = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+        uniforms: { map: { value: map } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: `
+            uniform sampler2D map;
+            varying vec2 vUv;
+            void main() {
+                vec4 pixel = texture2D(map, vUv);
+                gl_FragColor = vec4(pixel.rgb / max(pixel.a, 0.001), 1.0);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
+                gl_FragColor = vec4(gl_FragColor.rgb * pixel.a, pixel.a);
+            }`,
+        blending: THREE.NoBlending,
+        depthTest: false,
+        depthWrite: false,
+    }));
+    copier.frustumCulled = false;
+    return copier;
+}
+
 /**
  * The guide of the kitchen: the author's Minecraft character that sits on the counter, looks at what the visitor does,
  * and holds on to the edge when the camera turns too fast.
@@ -91,6 +114,8 @@ export function createGuide(body: THREE.Object3D) {
     const camera = new THREE.OrthographicCamera(0, guideSize.width / UNIT, guideSize.height / UNIT, 0, 1, 300);
     const light = new THREE.DirectionalLight('#ffffff', 2.2);
     const shadow = createShadow();
+    const target = new THREE.WebGLRenderTarget(guideSize.width * 2, guideSize.height * 2, { type: THREE.HalfFloatType, samples: 4 });
+    const copier = createCopier(target.texture);
     const limb = (name: string) => body.getObjectByName(name)!;
     const { chase, kick, valuesOf } = createSprings();
     let phase: Phase = 'sit';
@@ -294,7 +319,8 @@ export function createGuide(body: THREE.Object3D) {
 
         /**
          * Draws the guide on its own canvas. The canvas of the page is used for a moment, and the next frame covers it
-         * before the browser shows anything.
+         * before the browser shows anything. The guide is drawn aside first: with only a part of the page cleared for it,
+         * some graphics cards lost its body in one frame out of ten.
          */
         draw(renderer: THREE.WebGLRenderer, canvas: HTMLCanvasElement) {
             const context = canvas.getContext('2d');
@@ -303,15 +329,18 @@ export function createGuide(body: THREE.Object3D) {
             const ratio = renderer.getPixelRatio();
             const alpha = renderer.getClearAlpha();
             renderer.setClearAlpha(0);
-            renderer.setViewport(0, 0, width / ratio, height / ratio);
-            renderer.setScissor(0, 0, width / ratio, height / ratio);
-            renderer.setScissorTest(true);
+            renderer.setRenderTarget(target);
             renderer.render(scene, camera);
+            renderer.setRenderTarget(null);
+            renderer.setClearAlpha(alpha);
+
+            renderer.autoClear = false;
+            renderer.setViewport(0, 0, width / ratio, height / ratio);
+            renderer.render(copier, camera);
+            renderer.setViewport(0, 0, viewportSize().width, viewportSize().height);
+            renderer.autoClear = true;
             context.clearRect(0, 0, width, height);
             context.drawImage(renderer.domElement, 0, renderer.domElement.height - height, width, height, 0, 0, width, height);
-            renderer.setScissorTest(false);
-            renderer.setViewport(0, 0, viewportSize().width, viewportSize().height);
-            renderer.setClearAlpha(alpha);
         },
 
         /** Makes the guide look at these places, one after another. */
@@ -343,6 +372,9 @@ export function createGuide(body: THREE.Object3D) {
 
         /** Frees the GPU memory. */
         dispose() {
+            target.dispose();
+            copier.material.dispose();
+            copier.geometry.dispose();
             scene.traverse((node) => {
                 if (!(node instanceof THREE.Mesh)) return;
                 node.geometry.dispose();
