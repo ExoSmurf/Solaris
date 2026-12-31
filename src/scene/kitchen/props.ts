@@ -128,13 +128,14 @@ export async function createProps(models: PropModels, material: THREE.Material, 
     function whatFits(cell: number): PropKind {
         const { name, family } = blocks[block[cell]];
         if (name in FITS_BLOCK) return pick(FITS_BLOCK[name]);
+        const onBurntGround = () => pick<PropKind>(['dead', 'strange', 'strange']);
         const byFamily: Partial<Record<Family, () => PropKind>> = {
             grass: () => (ground.isNearWater(cell, 12) && Math.random() < 0.4 ? 'swamp' : pick(['oak', 'oak', 'birch', 'bush', 'boulder'])),
             sand: () => (ground.isNearWater(cell, 14) || Math.random() < 0.3 ? 'palm' : pick(['cactus', 'cactus', 'redBoulder'])),
             snow: () => 'snowy',
-            lava: () => pick(['dead', 'strange', 'strange']),
-            ash: () => pick(['dead', 'strange', 'strange']),
-            obsidian: () => pick(['dead', 'strange', 'strange']),
+            lava: onBurntGround,
+            ash: onBurntGround,
+            obsidian: onBurntGround,
         };
         return byFamily[family]?.() ?? 'boulder';
     }

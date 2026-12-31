@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { addRender, removeRender, rendersOf } from '../../lib/renders.ts';
 import type { Render } from '../../lib/renders.ts';
 import { Commission } from '../commission/Commission.tsx';
-import { openDialogWithHistory } from '../dialog/dialogHistory.ts';
+import { closeTopDialog, openDialogWithHistory } from '../dialog/dialogHistory.ts';
 import { RenderViewer } from '../viewer/RenderViewer.tsx';
 import { ClientReviews } from './ClientReviews.tsx';
 import styles from './MobilePage.module.css';
@@ -15,16 +16,16 @@ const renderTotal = mappedWorlds.reduce((sum, { renders }) => sum + renders.leng
 
 export function MobilePage() {
     const [shown, setShown] = useState<{ renders: Render[]; index: number } | null>(null);
-    const [reference, setReference] = useState<Render | null>(null);
-    usePhoneAddress();
+    const [references, setReferences] = useState<Render[]>([]);
 
-    function openRender(renders: Render[], index: number) {
-        setShown({ renders, index });
+    const openRender = useCallback((bodyId: string, index: number) => {
+        setShown({ renders: rendersOf(bodyId), index });
         openDialogWithHistory(VIEWER_ID);
-    }
+    }, []);
+    usePhoneAddress(openRender);
 
-    function commission(render: Render | null) {
-        setReference(render);
+    function commission(render?: Render) {
+        if (render) setReferences((liked) => addRender(liked, render));
         openDialogWithHistory('commissionDialog');
     }
 
@@ -39,7 +40,7 @@ export function MobilePage() {
                 </header>
                 <main>
                     {mappedWorlds.map((world) => (
-                        <WorldSection key={world.id} world={world} onOpen={(index) => openRender(world.renders, index)} />
+                        <WorldSection key={world.id} world={world} onOpen={(index) => openRender(world.id, index)} />
                     ))}
                     <UnmappedWorlds />
                     <ClientReviews />
@@ -51,7 +52,7 @@ export function MobilePage() {
             </div>
 
             <div className={styles.action}>
-                <button className="btn btn-main" onClick={() => commission(null)}>Commission a world</button>
+                <button className="btn btn-main" onClick={() => commission()}>Commission a world</button>
             </div>
 
             <RenderViewer
@@ -63,7 +64,11 @@ export function MobilePage() {
                 onCommission={commission}
                 onClose={() => setShown(null)}
             />
-            <Commission reference={reference} onRemoveReference={() => setReference(null)} />
+            <Commission
+                references={references}
+                onRemoveReference={(render) => setReferences((liked) => removeRender(liked, render))}
+                onAddReference={closeTopDialog}
+            />
         </>
     );
 }

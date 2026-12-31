@@ -2,10 +2,24 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useSolar } from '../../hooks/useSolar.ts';
 import type { SolarScene } from '../../scene/createSolarScene.ts';
 import { hasOpenDialog, openDialogWithHistory, subscribeToDialogs } from '../dialog/dialogHistory.ts';
-import { addressOf, currentAddress, placeOf, readAddress } from './address.ts';
+import { addressOf, currentAddress, hostOf, placeOf, readAddress } from './address.ts';
 import { isShortcut } from './keyboard.ts';
 
+/** A place to show, and the index of its render when the link leads to one. */
+interface Target {
+    place: string;
+    render?: number;
+}
+
 const CHOICE_KEYS = ['ArrowLeft', 'ArrowRight', 'Enter', 'Escape'];
+
+/**
+ * What the address of the page leads to. The first system needs no flight.
+ */
+function linkedTarget(): Target | null {
+    const { place, render } = readAddress(currentAddress());
+    return place ? { place, render } : null;
+}
 
 /**
  * Writes the place to the address without a new entry in the history. An open dialog keeps its own address.
@@ -15,38 +29,53 @@ function writePlace(place: string) {
     history.replaceState(history.state, '', addressOf(place));
 }
 
-function goTo(scene: SolarScene, place: string) {
+/**
+ * Takes the camera to the target, or one step closer: a render needs a flight to its planet and then the close view,
+ * where the panel of the planet opens it. A visitor of a planet is shown in the same way.
+ * @returns whether nothing more is left to do
+ */
+function goTo(scene: SolarScene, { place, render }: Target) {
+    const host = hostOf(place);
+    scene.showVisitor(false);
+    const now = scene.getSnapshot();
+    if (host || (render !== undefined && placeOf(now) === place)) {
+        if (host && now.bodyId !== host.id) scene.flyTo(host.id);
+        else if (now.mode !== 'focused') scene.setFocus(true);
+        else {
+            if (host) scene.showVisitor(true);
+            return true;
+        }
+        return false;
+    }
     if (place === '') scene.showOverview();
     else if (place === 'reviews') scene.showStars();
     else scene.flyTo(place);
+    return render === undefined;
 }
 
 /**
  * Keeps the address in step with the page: `/earth`, `/reviews`, `/gallery`, `/commission`. Older links with `#` work too.
- * A link opens its dialog at once, and its planet after the start. Works without reloading the page.
+ * A link opens its dialog at once, and its planet or render after the start. Works without reloading the page.
  * @returns function that takes the camera to a place, also when the camera is busy now: then the place waits for its turn,
  * until the user chooses something else
  */
 export function useAddress(scene: SolarScene, isStarted: boolean) {
     const snapshot = useSolar(scene);
-    const wanted = useRef(readAddress(currentAddress()).place || null);
+    const wanted = useRef<Target | null>(linkedTarget());
 
-    const visit = useCallback((place: string) => {
-        if (scene.getSnapshot().isBusy) wanted.current = place;
-        else goTo(scene, place);
+    const head = useCallback((target: Target) => {
+        wanted.current = target;
+        if (!scene.getSnapshot().isBusy && goTo(scene, target)) wanted.current = null;
     }, [scene]);
+    const visit = useCallback((place: string) => head({ place }), [head]);
 
     useEffect(() => {
         if (!isStarted || snapshot.isWarping) return;
-        if (wanted.current !== null) {
-            if (snapshot.isBusy) return;
-            const place = wanted.current;
-            wanted.current = null;
-            goTo(scene, place);
-        }
+        if (wanted.current) head(wanted.current);
+        if (wanted.current) return;
         const now = scene.getSnapshot();
         if (!now.isWarping) writePlace(placeOf(now));
-    }, [scene, snapshot, isStarted]);
+    }, [scene, snapshot, isStarted, head]);
 
     useEffect(() => {
         if (!isStarted) return;
@@ -76,18 +105,19 @@ export function useAddress(scene: SolarScene, isStarted: boolean) {
             openDialogWithHistory(dialogId);
         }
 
-        function goToPlace(place?: string) {
+        function followTarget() {
+            const { place, render } = readAddress(currentAddress());
             const shown = placeOf(scene.getSnapshot());
-            if (!isStarted) wanted.current = place || null;
-            else if (place === undefined || place === shown) writePlace(shown);
-            else visit(place);
+            if (!isStarted) wanted.current = linkedTarget();
+            else if (place === undefined || (place === shown && render === undefined)) writePlace(shown);
+            else head({ place, render });
         }
 
         function followTypedAddress() {
             if (!location.hash) return;
-            const { dialogId, place } = readAddress(currentAddress());
+            const { dialogId } = readAddress(currentAddress());
             if (!dialogId) {
-                goToPlace(place);
+                followTarget();
                 return;
             }
             wanted.current = null;
@@ -103,9 +133,9 @@ export function useAddress(scene: SolarScene, isStarted: boolean) {
                 return;
             }
             if (location.hash) return;
-            const { dialogId, place } = readAddress(currentAddress());
+            const { dialogId } = readAddress(currentAddress());
             if (dialogId) openDialogWithHistory(dialogId);
-            else goToPlace(place);
+            else followTarget();
         }
 
         const stopFollowing = subscribeToDialogs(followHistory);
@@ -116,7 +146,7 @@ export function useAddress(scene: SolarScene, isStarted: boolean) {
             stopFollowing();
             window.removeEventListener('hashchange', followTypedAddress);
         };
-    }, [scene, isStarted, visit]);
+    }, [scene, isStarted, head]);
 
     return visit;
 }

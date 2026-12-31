@@ -4,6 +4,8 @@ import { imageUrl } from './images.ts';
 
 /** One render from the portfolio, with its place among the renders of the same planet. */
 export interface Render {
+    /** Address without the first slash: `planet-id/file-name`. */
+    address: string;
     src: string;
     planet: string;
     number: number;
@@ -20,6 +22,24 @@ export function rendersOf(bodyId: string): Render[] {
     const { name, images = [] } = bodyInfo[bodyId];
     return images.map((image, i) => {
         const { ratio, description } = renderPlaces[image];
-        return { src: imageUrl(`${bodyId}/${image}`), planet: name, number: i + 1, total: images.length, ratio, description };
+        const address = `${bodyId}/${image}`;
+        return { address, src: imageUrl(address), planet: name, number: i + 1, total: images.length, ratio, description };
     });
 }
+
+/**
+ * Renders of all planets.
+ */
+export const allRenders = () => Object.keys(bodyInfo).flatMap(rendersOf);
+
+/**
+ * The list with this render at the end, or the same list when it is already there.
+ */
+export function addRender(list: Render[], render: Render) {
+    return list.some(({ src }) => src === render.src) ? list : [...list, render];
+}
+
+/**
+ * The list without this render.
+ */
+export const removeRender = (list: Render[], render: Render) => list.filter(({ src }) => src !== render.src);

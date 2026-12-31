@@ -138,7 +138,7 @@ function floodFrom({ height, isPlate }: Ground, sea: number) {
 
 interface Deps {
     ground: Ground;
-    /** Looks for rivers. The result calls the steps when they are known. */
+    /** Looks for rivers. The returned function gives their steps once they are known. */
     findRivers: (search: RiverSearch) => () => RiverSteps;
     /** Lets the water of the rivers run. */
     startRivers: (steps: RiverSteps) => void;

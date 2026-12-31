@@ -105,6 +105,10 @@
     user-select: none;
 }
 
+.photo.link {
+    cursor: pointer;
+}
+
 .photo svg {
     position: absolute;
     inset: 0;
@@ -270,9 +274,60 @@
     translate: -50% -50%;
 }
 
+.visitorSpot {
+    --size: max(44px, 5.2rem);
+    width: var(--size);
+    height: var(--size);
+    margin: calc(var(--size) / -2);
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.visitorSpot[aria-pressed='true'] {
+    pointer-events: none;
+}
+
+.visitorSpot::before {
+    top: 50%;
+    left: 50%;
+}
+
+.visitorSpot:not([aria-pressed='true'], :hover)::before {
+    opacity: 0.6;
+}
+
+.visitorSpot:hover::after {
+    content: 'ISS: last photos';
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    padding: 0.3rem var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--panel-solid);
+    color: var(--text);
+    font-size: var(--font-sm);
+    white-space: nowrap;
+    translate: -50% 0;
+}
+
+.signal {
+    display: grid;
+    flex: 1;
+    gap: var(--space-3);
+    place-content: center;
+    justify-items: center;
+    border-radius: var(--radius-sm);
+    background: var(--well);
+    color: var(--text-soft);
+}
+
 .stationSpot,
 .wire path {
-    transition: opacity var(--time-slow);
+    transition: visibility var(--time-slow);
 }
 
 .spots {

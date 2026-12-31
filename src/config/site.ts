@@ -4,3 +4,8 @@
  * While it is empty, the build leaves them out.
  */
 export const siteUrl: string = 'https://exo-terrain.xyz/';
+
+/**
+ * Title of the page at a place, like `Earth`. Without a name it is the title of the main page.
+ */
+export const pageTitle = (name?: string) => `${name ? `${name} - Minecraft terrain by Exo` : 'Exo - Minecraft terrain and render artist'} | Solaris`;

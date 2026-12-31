@@ -15,6 +15,7 @@ export function useNavigationKeys(scene: SolarScene, isStarted: boolean) {
         function handleKey(event: KeyboardEvent) {
             const { key, target } = event;
             if (isShortcut(event) || document.querySelector('dialog[open]')) return;
+            const { isVisitorShown } = scene.getSnapshot();
             const level = levelOf(scene.getSnapshot());
 
             if (level !== 'stars') {
@@ -27,7 +28,8 @@ export function useNavigationKeys(scene: SolarScene, isStarted: boolean) {
             }
             if (key === 'Escape') {
                 if (level === 'stars') scene.showOverview();
-                if (level === 'renders') scene.setFocus(false);
+                if (level === 'renders' && isVisitorShown) scene.showVisitor(false);
+                else if (level === 'renders') scene.setFocus(false);
                 if (level === 'planet') scene.showOverview();
             }
         }

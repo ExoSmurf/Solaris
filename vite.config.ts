@@ -1,11 +1,13 @@
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { agentPagesPlugin } from './tools/agentPages.ts';
 import { seo } from './tools/seo.ts';
+import { devRedirects } from './tools/devRedirects.ts';
 
 export default defineConfig(({ command }) => ({
     base: '/',
-    plugins: [react(), seo()],
+    plugins: [devRedirects(), react(), seo(), agentPagesPlugin()],
     esbuild: command === 'build'
         ? { pure: ['console.log', 'console.info', 'console.debug'], legalComments: 'none' }
         : {},
@@ -23,6 +25,7 @@ export default defineConfig(({ command }) => ({
             input: {
                 main: fileURLToPath(new URL('./index.html', import.meta.url)),
                 notFound: fileURLToPath(new URL('./404.html', import.meta.url)),
+                teapot: fileURLToPath(new URL('./teapot.html', import.meta.url)),
                 mobile: fileURLToPath(new URL('./mobile.html', import.meta.url)),
             },
             output: {

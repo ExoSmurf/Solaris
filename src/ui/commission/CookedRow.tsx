@@ -30,7 +30,7 @@ export function CookedRow({ world, onOpen, onRemove }: Props) {
     if (world) {
         return (
             <div className={styles.reference}>
-                <img className={styles.cooked} src={world.url} alt="" />
+                <img src={world.url} alt="" />
                 <p>{world.name}<br /><span>{world.shape}{world.blocks && `: ${world.blocks}`}</span></p>
                 <button className="link" onClick={open}>{state === 'opening' ? label : 'Change'}</button>
                 <button className="link" onClick={onRemove}>Remove</button>
@@ -40,7 +40,7 @@ export function CookedRow({ world, onOpen, onRemove }: Props) {
 
     return (
         <button className={styles.kitchen} aria-disabled={state === 'opening'} onClick={open}>
-            <span>Hard to describe?<br /><span>{state === 'failed' ? 'The kitchen did not open.' : 'Cook a rough version of it.'}</span></span>
+            <span>Hard to describe?<br /><span>{state === 'failed' ? 'It did not open. If it fails again, reload the page.' : 'Cook a rough version of it.'}</span></span>
             <span role="status">{label}</span>
         </button>
     );

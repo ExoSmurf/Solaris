@@ -1,9 +1,10 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { discord } from '../../src/config/commission.ts';
+import { bodyInfo } from '../../src/config/info.ts';
 import { isMoon, systems } from '../../src/config/systems.ts';
-import { dialogAddresses } from '../../src/ui/navigation/address.ts';
-import { cardTags, discordCard, homeCard, placeCards } from '../../tools/cards.ts';
+import { dialogAddresses, readAddress } from '../../src/ui/navigation/address.ts';
+import { cardTags, discordCard, homeCard, placeCards, renderCards } from '../../tools/cards.ts';
 import { renderList, sitemap, structuredData, withCard } from '../../tools/seo.ts';
 
 const url = 'https://example.com/';
@@ -24,12 +25,27 @@ describe('SEO tags', () => {
 });
 
 describe('cards of links', () => {
-    const cards = [homeCard, ...placeCards];
+    const cards = [homeCard, ...placeCards, ...renderCards];
 
     it('every place with an address has one card', () => {
         const bodies = Object.values(systems).flatMap((system) => system.bodies).filter((body) => !isMoon(body) && body.id !== 'sun');
-        const places = [...bodies.map(({ id }) => id), 'reviews', ...Object.values(dialogAddresses)];
+        const places = [...bodies.flatMap(({ id, visitor }) => (visitor ? [id, visitor.model] : [id])), 'reviews', ...Object.values(dialogAddresses)];
         expect(placeCards.map(({ path }) => path).sort()).toEqual(places.sort());
+    });
+
+    it('every render has one card, and its address leads to it', () => {
+        const images = Object.entries(bodyInfo).flatMap(([place, { images: names = [] }]) => names.map((name, render) => ({ path: `${place}/${name}`, place, render })));
+        expect(renderCards.map(({ path }) => path).sort()).toEqual(images.map(({ path }) => path).sort());
+        for (const { path, place, render } of images) expect(readAddress(path)).toEqual({ place, render });
+    });
+
+    it('a render has its own title, canonical address and place in the sitemap', () => {
+        const card = renderCards.find(({ path }) => path === 'earth/tropical-archipelago')!;
+        const tags = cardTags(card, url);
+        expect(tags).toContain('<title>Tropical archipelago, Earth - Minecraft terrain by Exo | Solaris</title>');
+        expect(tags).toContain('<link rel="canonical" href="https://example.com/earth/tropical-archipelago">');
+        expect(JSON.stringify(discordCard(card, url))).toContain('## Tropical archipelago, Earth');
+        for (const { path } of renderCards) expect(sitemap(url)).toContain(`<loc>https://example.com/${path}</loc>`);
     });
 
     it.each(cards.map((card) => [card.path || 'main page', card] as const))('%s: all pictures exist and fit the limits', (_, card) => {
@@ -59,7 +75,7 @@ describe('cards of links', () => {
 describe('redirects', () => {
     const rules = readFileSync('public/_redirects', 'utf8').split('\n').filter(Boolean).map((line) => line.split(' '));
     const places = [homeCard, ...placeCards].map(({ path }) => `/${path}`);
-    const targets = [...places, '/commission?kitchen'];
+    const targets = [...places, '/commission?kitchen', '/teapot', '/discord', discord.server];
 
     it('lead from mistyped addresses to places that exist', () => {
         const sources = rules.map(([from]) => from);
@@ -67,7 +83,14 @@ describe('redirects', () => {
         for (const [from, to, status] of rules) {
             expect(targets, from).toContain(to);
             expect(places, from).not.toContain(from);
-            expect(status, from).toBe('301');
+            expect(['301', '302'], from).toContain(status);
+        }
+    });
+
+    it('lead from an unknown render to its planet', () => {
+        for (const [id, { images = [] }] of Object.entries(bodyInfo)) {
+            const rule = rules.find(([from]) => from === `/${id}/:render`);
+            expect(rule, id).toEqual(images.length > 0 ? [`/${id}/:render`, `/${id}`, '302'] : undefined);
         }
     });
 });

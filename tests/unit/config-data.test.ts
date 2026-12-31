@@ -107,6 +107,12 @@ describe('bodyInfo: consistency with systems', () => {
         expect(Object.keys(bodyInfo).sort()).toEqual([...allIds].sort());
     });
 
+    it('every body has a picture of its six sides for the printer', () => {
+        for (const { id } of allBodies) {
+            expect(existsSync(publicFile(`/planets/${id}/print.webp`)), id).toBe(true);
+        }
+    });
+
     it('bodies shown in the bar have a preview image file', () => {
         for (const body of allBodies.filter((b) => b.showInBar !== false)) {
             expect(existsSync(publicFile(previewUrl(body.id))), `${body.id} preview`).toBe(true);

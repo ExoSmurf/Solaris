@@ -1,3 +1,15 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-EemeAMXlpbHAFuQFPk23dgJXu0FgwbDgOeV1aScxdvI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images-assets.nasa.gov; connect-src 'self' data: blob: https://images-api.nasa.gov; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  Link: </llms.txt>; rel="alternate"; type="text/markdown"
+
+/*.md
+  Content-Type: text/markdown; charset=utf-8
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 

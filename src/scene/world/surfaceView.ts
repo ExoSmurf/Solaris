@@ -5,6 +5,7 @@ import { surface } from '../../config/settings.ts';
 import type { CameraMode, CameraRig } from '../camera/cameraRig.ts';
 import type { CelestialBody } from './body.ts';
 import { isMotionReduced } from '../../lib/reducedMotion.ts';
+import { viewportSize } from '../../lib/viewport.ts';
 
 export type SurfaceView = ReturnType<typeof createSurfaceView>;
 
@@ -113,16 +114,17 @@ export function createSurfaceView({ camera, cameraRig, scene, getBodies }: Deps)
 
     /**
      * Moves the spots to their places on the screen and draws the line from the chosen one to its layer in the panel.
+     * Without the layer, when the panel shows the ISS, there are only the spots.
      */
     function placeSpots(body: CelestialBody) {
         const elements = document.getElementById('renderSpots')?.children;
         const layer = document.querySelector('[data-render-layer][aria-current]');
-        if (!elements || !layer) return;
+        if (!elements) return;
         body.mesh.updateWorldMatrix(true, false);
         body.worldCenter(center);
-        const target = layer.getBoundingClientRect();
-        const edge = layer.closest('ol')!.getBoundingClientRect().left;
-        const end = target.top + target.height / 2;
+        const target = layer?.getBoundingClientRect();
+        const edge = layer?.closest('ol')!.getBoundingClientRect().left ?? 0;
+        const end = target ? target.top + target.height / 2 : 0;
         let wire = '';
 
         findSpots(body).forEach((spot, i) => {
@@ -131,8 +133,8 @@ export function createSurfaceView({ camera, cameraRig, scene, getBodies }: Deps)
             body.mesh.localToWorld(point.copy(spot.point));
             const isFront = outward.subVectors(point, center).normalize().dot(toCamera.subVectors(camera.position, point).normalize()) > FRONT_LIMIT;
             point.project(camera);
-            const x = ((point.x + 1) / 2) * window.innerWidth;
-            const y = ((1 - point.y) / 2) * window.innerHeight;
+            const x = ((point.x + 1) / 2) * viewportSize().width;
+            const y = ((1 - point.y) / 2) * viewportSize().height;
             element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
             element.style.visibility = isFront ? 'visible' : 'hidden';
             if (i !== renderIndex || !isFront) return;

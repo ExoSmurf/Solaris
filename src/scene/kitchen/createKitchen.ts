@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { brushes, cooking, jars, journey as journeySettings, plate, shapes } from '../../config/kitchen.ts';
 import type { JarName, ShapingTool, Tool } from '../../config/kitchen.ts';
+import { memorize, recall } from '../../lib/memory.ts';
+import { isMotionReduced } from '../../lib/reducedMotion.ts';
 import { createStore } from '../../lib/store.ts';
 import { createBreaks, nextFrame } from '../breaks.ts';
 import type { CityModel } from '../city/cityModel.ts';
 import { CITY_LAYER } from '../city/cityVisit.ts';
-import { blockNumber, blocks, isLava, toRgb, waters } from './blocks.ts';
+import { STONE, blockNumber, blocks, isLava, toRgb, waters } from './blocks.ts';
 import { createBrushes } from './brushes.ts';
 import { describeDish, mainBlocks, takeCensus, ticketRows } from './census.ts';
 import type { TicketRow } from './census.ts';
@@ -13,11 +15,12 @@ import { adaptRecipe, writeSteps } from './cook.ts';
 import type { AdaptedRecipe, Serving, Step } from './cook.ts';
 import { createDrops } from './drops.ts';
 import type { KitchenFiles } from './files.ts';
-import { CELLS, NO_RIVER, columnOf, createGround, lowestAtEdge, rowOf } from './ground.ts';
+import { NO_RIVER, columnOf, createGround, lowestAtEdge, rowOf } from './ground.ts';
 import { createGroundMesh } from './groundMesh.ts';
 import { createGuide, guideSize } from './guide.ts';
 import type { Glance } from './guide.ts';
 import { createHistory } from './history.ts';
+import type { Dish } from './history.ts';
 import { createKitchenCamera } from './kitchenCamera.ts';
 import { CITY_BLOCK, createKitchenJourney, kitchenPlace } from './kitchenJourney.ts';
 import { createMiniature } from './miniature.ts';
@@ -26,9 +29,9 @@ import { createProps, propKinds } from './props.ts';
 import { createBag, fitsShape, recipes } from './recipes.ts';
 import { createRiverSearch } from './riverSearch.ts';
 import type { RiverSteps } from './rivers.ts';
+import { heightsOf, packWorld, unpackWorld } from './savedWorld.ts';
 import { createBrushRing, createGlow, createLights, createPlateModel } from './stage.ts';
 import { createWater } from './water.ts';
-import { isMotionReduced } from '../../lib/reducedMotion.ts';
 
 export type Kitchen = Awaited<ReturnType<typeof createKitchen>>;
 
@@ -72,6 +75,7 @@ interface Deps {
 const isShaping = (tool: Tool): tool is ShapingTool => tool === 'raise' || tool === 'dig' || tool === 'smooth';
 const TREE_COLOR = toRgb('#8fbf4a');
 const { detail } = plate;
+const MEMORY_KEY = 'solaris-world';
 /** How deep the plate waits before it comes up, in blocks. */
 const PLATE_DEPTH = 24;
 
@@ -134,7 +138,7 @@ export async function createKitchen({ renderer, city, files }: Deps) {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.localClippingEnabled = true;
 
-    let recipe: AdaptedRecipe['recipe'] | null = null;
+    let recipe: Dish['recipe'] = null;
     let steps: Step[] = [];
     let riverSteps: RiverSteps = [];
     let riverRate = 0;
@@ -157,6 +161,8 @@ export async function createKitchen({ renderer, city, files }: Deps) {
     let isShadowOld = true;
     let guideCanvas: HTMLCanvasElement | null = null;
     const history = createHistory(ground, props);
+    const plateState = { ground, props, heights: files.heights };
+    let isUnsaved = false;
     const drawRecipe = createBag(recipes);
     let drawHere = drawRecipe;
     let shapeOfBag = -1;
@@ -171,13 +177,11 @@ export async function createKitchen({ renderer, city, files }: Deps) {
     }
 
     function reset(shape: number) {
-        const { top } = shapes[shape];
-        const heights = files.heights[shape];
         clearMotion();
         recipe = null;
-        ground.under = blockNumber('stone');
+        ground.under = STONE;
         ground.waterKind = store.getSnapshot().kinds.water;
-        for (let cell = 0; cell < CELLS; cell += 1) ground.height[cell] = ground.isPlate[cell] ? Math.round((heights[cell] / 255) * top) : 0;
+        ground.height.set(heightsOf(shape, plateState));
         ground.water.fill(0);
         ground.block.fill(0);
         ground.stream.fill(0);
@@ -198,6 +202,23 @@ export async function createKitchen({ renderer, city, files }: Deps) {
     function remember() {
         history.remember({ shape: store.getSnapshot().shape, recipe });
         store.update({ canUndo: true });
+        isUnsaved = true;
+    }
+
+    /** Remembers the plate for the next visit. */
+    function save() {
+        isUnsaved = false;
+        packWorld({ shape: store.getSnapshot().shape, recipe }, plateState).then((text) => memorize(MEMORY_KEY, text), console.error);
+    }
+
+    /** Puts the world from the last visit on the plate. */
+    async function bringBack() {
+        const text = recall(MEMORY_KEY);
+        const dish = text && await unpackWorld(text, plateState);
+        if (!dish) return;
+        recipe = dish.recipe;
+        store.update({ shape: dish.shape, kinds: { ...store.getSnapshot().kinds, water: ground.waterKind } });
+        writeTicket();
     }
 
     function undo() {
@@ -206,6 +227,7 @@ export async function createKitchen({ renderer, city, files }: Deps) {
         if (!dish) return;
         clearMotion();
         recipe = dish.recipe;
+        isUnsaved = true;
         store.update({ canUndo: !history.isEmpty, shape: dish.shape });
         writeTicket();
     }
@@ -352,6 +374,8 @@ export async function createKitchen({ renderer, city, files }: Deps) {
         props.update(dt);
         drops.draw();
         groundMesh.time.value += dt;
+        const isMoving = isPouring || steps.length || riverSteps.length || drops.isFalling || water.hasSplashes || water.isRunning;
+        if (isUnsaved && !isMoving) save();
         ticketTime += dt * 1000;
         if (ticketTime < cooking.ticketEvery) return;
         ticketTime = 0;
@@ -444,6 +468,10 @@ export async function createKitchen({ renderer, city, files }: Deps) {
     }
 
     reset(0);
+    await bringBack().catch((error) => {
+        console.error(error);
+        reset(0);
+    });
     await rehearse();
     city.root.add(root);
 
@@ -499,6 +527,7 @@ export async function createKitchen({ renderer, city, files }: Deps) {
             }
             isPouring = false;
             pointer = null;
+            if (isUnsaved) save();
         },
 
         /** An ordered world stands in the harbor in place of the hologram, until it is removed. */
@@ -514,10 +543,10 @@ export async function createKitchen({ renderer, city, files }: Deps) {
             else ring.mesh.visible = false;
             const isVisible = journey.way > 0 || journey.solid > 0;
             if (isVisible) draw(cooking.drawBudget);
-            const { isServed } = store.getSnapshot();
-            camera.update(isOpen && journey.way === 1, isServed && !isMotionReduced());
+            const isAtPlate = isOpen && journey.way === 1;
+            camera.update(isAtPlate, store.getSnapshot().isServed && !isMotionReduced());
             store.update({ isReady: journey.isThere && isOpen });
-            if (isOpen && journey.way === 1) moveGuide(dt);
+            if (isAtPlate) moveGuide(dt);
         },
 
         /** Moves the camera of the page along the way. It starts from the pose that the camera already has. */
@@ -534,6 +563,7 @@ export async function createKitchen({ renderer, city, files }: Deps) {
             store.update({ tool, kinds: { ...store.getSnapshot().kinds, [tool]: kind } });
             if (tool !== 'water' || ground.waterKind === kind) return;
             ground.waterKind = kind;
+            isUnsaved = true;
             ground.dirty.fill(1);
         },
 

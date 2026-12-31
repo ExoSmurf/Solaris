@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { kitchenView, plate } from '../../config/kitchen.ts';
+import { viewportSize } from '../../lib/viewport.ts';
 import { HALF } from './ground.ts';
 import type { Ground } from './ground.ts';
 
@@ -55,7 +56,8 @@ export function createKitchenCamera({ cellAt, surface }: Ground) {
 
         /** Moves the camera by one frame. It only moves when the visitor is there. */
         update(isActive: boolean, isTurning: boolean) {
-            const aspect = window.innerWidth / window.innerHeight;
+            const { width, height } = viewportSize();
+            const aspect = width / height;
             camera.setViewOffset(aspect, 1, 0, -shiftY, aspect, 1);
             camera.aspect = aspect;
             camera.updateProjectionMatrix();
@@ -73,8 +75,9 @@ export function createKitchenCamera({ cellAt, surface }: Ground) {
          * so the brush does not jump while the ground under it grows.
          */
         pick(x: number, y: number, level?: number) {
+            const { width, height } = viewportSize();
             camera.updateMatrixWorld();
-            ray.setFromCamera(pointer.set((x / window.innerWidth) * 2 - 1, 1 - (y / window.innerHeight) * 2), camera);
+            ray.setFromCamera(pointer.set((x / width) * 2 - 1, 1 - (y / height) * 2), camera);
             const { origin, direction: way } = ray.ray;
             if (way.y >= 0) return -1;
             if (level !== undefined) return cellOnRay((level - origin.y) / way.y);

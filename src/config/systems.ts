@@ -21,6 +21,19 @@ export interface DebrisConfig {
     rings: { count: number; size: number; speed: number; tilt: { x: number; z: number } }[];
 }
 
+export interface VisitorConfig {
+    /** Name of the model in the file with spacecraft. */
+    model: string;
+    /** Its length, in world units. */
+    size: number;
+    /** How far from the middle it flies, in radii of the planet. */
+    distance: number;
+    /** Angle between the orbit and the equator, in radians. */
+    tilt: number;
+    /** Radians per 60 FPS frame. */
+    speed: number;
+}
+
 export interface BodyConfig {
     id: string;
     /** Path to the .gltf file. */
@@ -37,6 +50,8 @@ export interface BodyConfig {
     wobble?: Wobble;
     /** Small rocks that circle around the body. */
     debris?: DebrisConfig;
+    /** A spacecraft that circles around the planet. */
+    visitor?: VisitorConfig;
     /** Id of the body that the moon circles around. */
     parent?: string;
     /** False for moons. */
@@ -79,6 +94,7 @@ export const systems: Record<'sun' | 'blackhole', SystemConfig> = {
             {
                 id: 'earth',
                 model: modelPath('earth'),
+                visitor: { model: 'iss', size: 0.3, distance: 1.05, tilt: 0.9, speed: 0.0035 },
                 position: { x: -9 },
                 spin: 0.01,
                 orbit: {

@@ -1,4 +1,5 @@
 import { hud } from '../config/settings.ts';
+import { viewportSize } from './viewport.ts';
 
 /** Size of the design to which the whole interface is scaled (the same layout in every resolution). */
 const DESIGN_WIDTH = 1666.67;
@@ -9,7 +10,7 @@ const DESIGN_HEIGHT = 937.5;
  * The same value as --u in tokens.css, so the HUD and CSS scale together.
  */
 export function uiScale() {
-    return Math.min(window.innerWidth / DESIGN_WIDTH, window.innerHeight / DESIGN_HEIGHT);
+    return Math.min(viewportSize().width / DESIGN_WIDTH, viewportSize().height / DESIGN_HEIGHT);
 }
 
 /**

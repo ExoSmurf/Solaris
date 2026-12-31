@@ -25,7 +25,7 @@ interface KeyHint {
 /**
  * What the keyboard does now; only the keys that work at this level.
  */
-export function keyHints(snapshot: Pick<SolarSnapshot, 'mode' | 'targetIndex' | 'bodyId' | 'isAway'>): KeyHint[] {
+export function keyHints(snapshot: Pick<SolarSnapshot, 'mode' | 'targetIndex' | 'bodyId' | 'isAway' | 'isVisitorShown'>): KeyHint[] {
     const level = levelOf(snapshot);
     const hasRenders = Boolean(snapshot.bodyId && bodyInfo[snapshot.bodyId].images?.length);
     const sideways = { keys: ['<', '>'], action: level === 'stars' ? 'next review' : 'next world' };
@@ -35,6 +35,7 @@ export function keyHints(snapshot: Pick<SolarSnapshot, 'mode' | 'targetIndex' | 
     if (level === 'system') return [sideways];
     if (level === 'stars') return [sideways, back];
     if (level === 'planet') return [sideways, { keys: ['Enter'], action: hasRenders ? 'view renders' : 'closer look' }, back];
+    if (snapshot.isVisitorShown) return [{ keys: ['Up', 'Down'], action: 'next photo' }, sideways, back];
     if (!hasRenders) return [sideways, back];
     return [{ keys: ['Up', 'Down'], action: 'next render' }, { keys: ['Enter'], action: 'full size' }, sideways, back];
 }

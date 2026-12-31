@@ -46,6 +46,8 @@ export interface SolarSnapshot {
     /** Index of the constellation of reviews that the camera looks at. */
     skyIndex: number;
     lowQuality: boolean;
+    /** The spacecraft that visits the close planet is chosen, so its panel is shown in place of the renders. */
+    isVisitorShown: boolean;
     /** The camera is at the city behind the commission window, or on the way there or back. */
     isAway: boolean;
     /** The city is built, so one can fly there and open the kitchen. */
@@ -76,6 +78,7 @@ export function createSolarScene(container: HTMLElement) {
         isBetweenSystems: false,
         skyIndex: 0,
         lowQuality: false,
+        isVisitorShown: false,
         isAway: false,
         hasCity: false,
         hasNoCity: false,
@@ -147,6 +150,7 @@ export function createSolarScene(container: HTMLElement) {
                 bodyId: activeSystem.bodies[cameraRig.targetIndex].id,
             }),
             mode: cameraRig.mode,
+            isVisitorShown: store.getSnapshot().isVisitorShown && cameraRig.mode === 'focused',
             skyIndex: cameraRig.skyIndex,
             isBusy: cameraRig.isBusy() || isWarping || cityVisit.active,
             isAway: cityVisit.active,
@@ -374,6 +378,11 @@ export function createSolarScene(container: HTMLElement) {
         /** Turns the close planet to the place of its render with this index. */
         showRender(index: number) {
             surfaceView.showRender(index);
+        },
+
+        /** Chooses the spacecraft that visits the close planet, or goes back to the renders of the planet. */
+        showVisitor(isShown: boolean) {
+            store.update({ isVisitorShown: isShown && cameraRig.mode === 'focused' });
         },
 
         /** Lights up the star of the review with this index, in the constellation that the camera looks at. */

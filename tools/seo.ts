@@ -6,7 +6,7 @@ import { solarSystems } from '../src/config/systems.ts';
 import { highResUrl } from '../src/lib/images.ts';
 import { rendersOf } from '../src/lib/renders.ts';
 import { cover } from '../src/ui/mobile/worlds.ts';
-import { cardTags, homeCard, placeCards } from './cards.ts';
+import { cardTags, homeCard, placeCards, renderCards } from './cards.ts';
 import type { Card } from './cards.ts';
 
 const PHONE_PAGE = 'mobile.html';
@@ -18,6 +18,7 @@ const RENDERS_MARK = '<!-- renders -->';
 /** Phones and tablets leave for the phone page, so they should not load the scene. */
 const WIDE_SCREEN = '(min-width: 1000px)';
 
+const pageCards = [...placeCards, ...renderCards];
 const renders = Object.keys(bodyInfo).flatMap(rendersOf);
 
 const link = (attrs: Record<string, string>): HtmlTagDescriptor => ({ tag: 'link', attrs, injectTo: 'head' });
@@ -59,7 +60,7 @@ export function withCard(html: string, card: Card, url: string, extra = '') {
 }
 
 /**
- * Sitemap with the pages meant for search results: the main one with all renders, and planets that have renders.
+ * Sitemap with the pages meant for search results: the main one with all renders, planets that have renders, and single renders.
  */
 export function sitemap(url: string) {
     const images = renders.map(({ src }) => `<image:image><image:loc>${new URL(highResUrl(src), url).href}</image:loc></image:image>`);
@@ -68,7 +69,7 @@ export function sitemap(url: string) {
 <url><loc>${url}</loc>
 ${images.join('\n')}
 </url>
-${placeCards.filter(({ hasRenders }) => hasRenders).map(({ path }) => `<url><loc>${new URL(path, url).href}</loc></url>`).join('\n')}
+${pageCards.filter(({ hasRenders }) => hasRenders).map(({ path }) => `<url><loc>${new URL(path, url).href}</loc></url>`).join('\n')}
 </urlset>
 `;
 }
@@ -115,7 +116,7 @@ function withHomeCard(html: string, isPhonePage: boolean) {
 }
 
 /**
- * Vite plugin: search and sharing tags, a page for every place with its own card, the list of renders without JavaScript,
+ * Vite plugin: search and sharing tags, a page for every place and render with its own card, the list of renders without JavaScript,
  * early loading and the sitemap.
  */
 export function seo(): Plugin {
@@ -136,7 +137,7 @@ export function seo(): Plugin {
             const main = bundle[MAIN_PAGE];
             if (main?.type !== 'asset') this.error(`${MAIN_PAGE} is missing, so places like /earth would have no pages.`);
             const html = String(main.source);
-            for (const card of placeCards) {
+            for (const card of pageCards) {
                 this.emitFile({ type: 'asset', fileName: `${card.path}.html`, source: siteUrl ? withCard(html, card, siteUrl) : html });
             }
             if (!siteUrl) {

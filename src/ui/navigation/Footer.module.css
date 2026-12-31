@@ -14,8 +14,13 @@
     margin: 0;
 }
 
-.footer button {
+.buttons {
+    display: flex;
     justify-self: end;
+    gap: 1.6rem;
+}
+
+.footer button {
     color: var(--text-muted);
     font-size: inherit;
     pointer-events: auto;
@@ -40,7 +45,11 @@
         display: none;
     }
 
-    .footer button {
+    .buttons button:first-child {
+        display: none;
+    }
+
+    .buttons {
         grid-column: 3;
     }
 }

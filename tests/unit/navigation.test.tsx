@@ -264,7 +264,7 @@ describe('focus after a click', () => {
 
 describe('keyHints', () => {
     const hintsFor = (mode: SolarSnapshot['mode'], targetIndex: number, bodyId: string) =>
-        keyHints({ mode, targetIndex, bodyId, isAway: false }).map(({ keys, action }) => `${keys.join(' ')} ${action}`);
+        keyHints({ mode, targetIndex, bodyId, isAway: false, isVisitorShown: false }).map(({ keys, action }) => `${keys.join(' ')} ${action}`);
 
     it('names only the keys that work at each level', () => {
         expect(hintsFor('overview', 0, 'sun')).toEqual(['< > next world']);

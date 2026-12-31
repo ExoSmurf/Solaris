@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { viewportSize } from '../lib/viewport.ts';
 
 export interface Point {
     x: number;
@@ -101,10 +102,10 @@ export function projectToScreen(position: THREE.Vector3, worldRadius: number, ca
     if (scratch.z < -1 || scratch.z > 1) return null;
     return {
         center: {
-            x: ((scratch.x + 1) / 2) * window.innerWidth,
-            y: ((1 - scratch.y) / 2) * window.innerHeight,
+            x: ((scratch.x + 1) / 2) * viewportSize().width,
+            y: ((1 - scratch.y) / 2) * viewportSize().height,
         },
-        radius: screenRadius(worldRadius, camera.position.distanceTo(position), camera.fov, window.innerHeight),
+        radius: screenRadius(worldRadius, camera.position.distanceTo(position), camera.fov, viewportSize().height),
     };
 }
 
@@ -116,6 +117,6 @@ export function projectToScreen(position: THREE.Vector3, worldRadius: number, ca
 export function frameAround(position: THREE.Vector3, worldRadius: number, camera: THREE.PerspectiveCamera, closing: number, config: FrameConfig) {
     const placement = projectToScreen(position, worldRadius, camera);
     if (!placement) return null;
-    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const viewport = viewportSize();
     return { ...placement, frame: bracketFrame(placement.center, placement.radius, viewport, closing, config) };
 }

@@ -1,9 +1,17 @@
+import { bodyInfo } from '../../config/info.ts';
 import { isMoon, systems } from '../../config/systems.ts';
 import type { SolarSnapshot } from '../../scene/createSolarScene.ts';
 
 /** Address of the sky with reviews. */
 const REVIEWS = 'reviews';
 const bodies = Object.values(systems).flatMap((system) => system.bodies);
+
+/**
+ * The planet with this visitor: `iss` flies around Earth.
+ */
+export function hostOf(place: string) {
+    return bodies.find(({ visitor }) => visitor?.model === place);
+}
 
 /** Dialogs that have their own address. */
 export const dialogAddresses: Record<string, string> = {
@@ -12,10 +20,10 @@ export const dialogAddresses: Record<string, string> = {
 };
 
 /**
- * Name of the place in the address of the page: `/earth`, or `/#earth` from older links.
+ * What the address of the page names: `earth`, or `earth/tropical-archipelago` for a render. Older links have it after `#`.
  */
 export function currentAddress() {
-    return location.hash.slice(1) || location.pathname.split('/').filter(Boolean).at(-1) || '';
+    return (location.hash.slice(1) || location.pathname).split('/').filter(Boolean).join('/');
 }
 
 /**
@@ -26,23 +34,27 @@ export function addressOf(name: string) {
 }
 
 /**
- * What a name like `earth` leads to. An unknown name leads nowhere.
+ * What a name like `earth` or `earth/tropical-archipelago` leads to; `render` is the index among the renders of the planet.
+ * An unknown name leads nowhere, and an unknown render only to its planet.
  */
-export function readAddress(address: string): { dialogId?: string; place?: string } {
-    const name = address.toLowerCase();
+export function readAddress(address: string): { dialogId?: string; place?: string; render?: number } {
+    const [name, image] = address.toLowerCase().split('/');
     const dialogId = Object.keys(dialogAddresses).find((id) => dialogAddresses[id] === name);
     if (dialogId) return { dialogId };
-    const isPlace = name === '' || name === REVIEWS || bodies.some((body) => body.id === name && !isMoon(body));
-    return isPlace ? { place: name } : {};
+    const isPlace = name === '' || name === REVIEWS || hostOf(name) || bodies.some((body) => body.id === name && !isMoon(body));
+    if (!isPlace) return {};
+    const render = bodyInfo[name]?.images?.indexOf(image) ?? -1;
+    return render < 0 ? { place: name } : { place: name, render };
 }
 
 /**
- * Name of the place that the camera shows. The first system has an empty one, and a moon has the one of its planet.
+ * Name of the place that the page shows. The first system has an empty one, and a moon has the one of its planet.
  */
-export function placeOf({ mode, bodyId, targetIndex, solarNo }: SolarSnapshot) {
+export function placeOf({ mode, bodyId, targetIndex, solarNo, isVisitorShown }: SolarSnapshot) {
     if (mode === 'toStars' || mode === 'stars') return REVIEWS;
     if (targetIndex === 0 && solarNo === 1) return '';
-    return bodies.find(({ id }) => id === bodyId)?.parent ?? bodyId ?? '';
+    const body = bodies.find(({ id }) => id === bodyId);
+    return (isVisitorShown && body?.visitor?.model) || (body?.parent ?? bodyId ?? '');
 }
 
 /**

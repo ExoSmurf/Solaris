@@ -29,7 +29,9 @@ main {
     padding: var(--space-4);
 }
 
+/* The planet is big here, so its pieces come from a file twice as large as on the loading screen. */
 #planet {
+    --earth-pieces: url('/sprites/earth-pieces-2x.webp');
     --size: 26rem;
     pointer-events: none;
     display: grid;
@@ -41,10 +43,7 @@ main {
 @media (min-width: 1000px) {
     #planet {
         --size: 44rem;
-    }
-
-    #planet > div {
-        scale: 1.8;
+        --earth-size: 59.4rem;
     }
 }
 

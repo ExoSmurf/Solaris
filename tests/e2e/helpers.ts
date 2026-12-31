@@ -10,9 +10,11 @@ export const SEEDED_RANDOM = () => {
     };
 };
 
-export async function openApp(page: Page) {
+/** Opens the page and waits for the first flight. The main page gets no photos from NASA, so the tests do not depend on it. */
+export async function openApp(page: Page, path = '/') {
+    if (path === '/') await page.route('https://images-api.nasa.gov/**', (route) => route.fulfill({ json: { collection: { items: [] } } }));
     await page.addInitScript(SEEDED_RANDOM);
-    await page.goto('/?test');
+    await page.goto(`${path}?test`);
     await page.waitForFunction(
         () => window.__solar?.loaded,
     );

@@ -21,6 +21,7 @@ import type { PropModels } from '../../src/scene/kitchen/props.ts';
 import { createBag, fitsShape, recipes } from '../../src/scene/kitchen/recipes.ts';
 import { findRivers } from '../../src/scene/kitchen/rivers.ts';
 import type { RiverSteps } from '../../src/scene/kitchen/rivers.ts';
+import { heightsOf } from '../../src/scene/kitchen/savedWorld.ts';
 import { createWater } from '../../src/scene/kitchen/water.ts';
 
 const file = (name: string) => readFileSync(new URL(`../../public/kitchen/${name}`, import.meta.url));
@@ -39,7 +40,7 @@ function seedRandom() {
 
 function groundOf(shape: number) {
     const ground = createGround();
-    for (let cell = 0; cell < CELLS; cell += 1) ground.height[cell] = ground.isPlate[cell] ? Math.round((heights[shape][cell] / 255) * shapes[shape].top) : 0;
+    ground.height.set(heightsOf(shape, { ground, heights }));
     return ground;
 }
 

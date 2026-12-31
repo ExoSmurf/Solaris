@@ -48,16 +48,18 @@ afterEach(cleanup);
 
 describe('readAddress', () => {
     it.each([
-        ['earth', { place: 'earth' }], ['Neptune', { place: 'neptune' }], ['', { place: '' }], ['reviews', { place: 'reviews' }],
+        ['earth', { place: 'earth' }], ['Neptune', { place: 'neptune' }], ['', { place: '' }], ['reviews', { place: 'reviews' }], ['ISS', { place: 'iss' }],
         ['gallery', { dialogId: 'galleryDialog' }], ['commission', { dialogId: 'commissionDialog' }],
-        ['moon', {}], ['nowhere', {}],
+        ['moon', {}], ['nowhere', {}], ['nowhere/tropical-archipelago', {}],
+        ['earth/tropical-archipelago', { place: 'earth', render: 6 }], ['Pyrox/Volcanic-Island', { place: 'pyrox', render: 0 }],
+        ['earth/nowhere', { place: 'earth' }], ['earth/volcanic-island', { place: 'earth' }], ['blackhole/x', { place: 'blackhole' }],
     ])('%s', (address, expected) => {
         expect(readAddress(address)).toEqual(expected);
     });
 });
 
 describe('currentAddress', () => {
-    it.each([['/', ''], ['/earth', 'earth'], ['/earth/', 'earth'], ['/#earth', 'earth'], ['/earth?test#venus', 'venus']])('%s', (address, name) => {
+    it.each([['/', ''], ['/earth', 'earth'], ['/earth/', 'earth'], ['/#earth', 'earth'], ['/earth?test#venus', 'venus'], ['/earth/mesa-island/', 'earth/mesa-island'], ['/#earth/mesa-island', 'earth/mesa-island']])('%s', (address, name) => {
         history.replaceState(null, '', address);
         expect(currentAddress()).toBe(name);
     });
@@ -87,6 +89,7 @@ describe('placeOf', () => {
         expect(placeOf({ ...getSnapshot(), targetIndex: 2, bodyId: 'earth' })).toBe('earth');
         expect(placeOf({ ...getSnapshot(), targetIndex: 3, bodyId: 'moon' })).toBe('earth');
         expect(placeOf({ ...getSnapshot(), mode: 'stars' })).toBe('reviews');
+        expect(placeOf({ ...getSnapshot(), targetIndex: 2, bodyId: 'earth', isVisitorShown: true })).toBe('iss');
     });
 });
 
@@ -109,6 +112,52 @@ describe('useAddress', () => {
         expect(location.pathname).toBe('/pyrox');
         change({ mode: 'overview', isBusy: false });
         expect(flyTo.mock.calls).toEqual([['pyrox']]);
+    });
+
+    it.each(['earth/tropical-archipelago', '#earth/tropical-archipelago'])('a linked render flies to its planet, then close to it, and keeps its address until then: %s', (address) => {
+        const { flyTo, setFocus, start, change } = open(address, false);
+        const linked = location.href;
+        change({ mode: 'intro', isBusy: true });
+        start();
+        change({ mode: 'overview', isBusy: false });
+        expect(flyTo.mock.calls).toEqual([['earth']]);
+        change({ targetIndex: 2, bodyId: 'earth', mode: 'travel', isBusy: true });
+        expect(setFocus).not.toHaveBeenCalled();
+        change({ mode: 'follow', isBusy: false });
+        expect(setFocus.mock.calls).toEqual([[true]]);
+        change({ mode: 'focusZoom', isBusy: true });
+        expect(location.href).toBe(linked);
+        change({ mode: 'focused', isBusy: false });
+        expect(location.pathname + location.hash).toBe('/earth');
+        expect(flyTo).toHaveBeenCalledTimes(1);
+        expect(setFocus).toHaveBeenCalledTimes(1);
+    });
+
+    it('a link to the ISS flies to Earth, then close to it, and shows the station', () => {
+        const { flyTo, setFocus, showVisitor, start, change } = open('iss', false);
+        change({ mode: 'intro', isBusy: true });
+        start();
+        change({ mode: 'overview', isBusy: false });
+        expect(flyTo.mock.calls).toEqual([['earth']]);
+        change({ targetIndex: 2, bodyId: 'earth', mode: 'follow' });
+        expect(setFocus.mock.calls).toEqual([[true]]);
+        expect(showVisitor).not.toHaveBeenCalledWith(true);
+        change({ mode: 'focused' });
+        expect(showVisitor).toHaveBeenLastCalledWith(true);
+        change({ isVisitorShown: true });
+        expect(location.pathname).toBe('/iss');
+        change({ isVisitorShown: false });
+        expect(location.pathname).toBe('/earth');
+        expect(flyTo).toHaveBeenCalledTimes(1);
+    });
+
+    it('a linked render is forgotten when the user chooses something else', () => {
+        const { setFocus, change } = open('earth/tropical-archipelago');
+        change({ targetIndex: 2, bodyId: 'earth', mode: 'travel', isBusy: true });
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        change({ mode: 'follow', isBusy: false });
+        expect(setFocus).not.toHaveBeenCalled();
+        expect(location.pathname).toBe('/earth');
     });
 
     it.each(['gallery', '#gallery'])('a linked dialog opens at once, over the address of the place: %s', (address) => {

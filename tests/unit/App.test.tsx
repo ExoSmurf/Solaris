@@ -13,7 +13,8 @@ function renderApp() {
 }
 
 beforeEach(() => {
-        Element.prototype.animate = vi.fn<Element['animate']>();
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    Element.prototype.animate = vi.fn<Element['animate']>();
     vi.stubGlobal('requestAnimationFrame', () => 1);
     vi.stubGlobal('cancelAnimationFrame', () => {});
 });
@@ -24,6 +25,12 @@ afterEach(() => {
 });
 
 describe('App', () => {
+    it('asks NASA for the photos from the ISS once, when everything has loaded', () => {
+        renderApp();
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(fetch).mock.calls[0][0]).toMatch(/^https:\/\/images-api\.nasa\.gov\/search/);
+    });
+
     it('has every part exactly once', () => {
         const { container } = renderApp();
         const ids = ['galleryDialog', 'galleryViewer', 'commissionDialog', 'eggToast'];

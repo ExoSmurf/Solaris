@@ -253,3 +253,16 @@
 /world-kitchen /commission?kitchen 301
 /worldkitchen /commission?kitchen 301
 /minecraft-kitchen /commission?kitchen 301
+
+/coffee /teapot 302
+/tea /teapot 302
+/station /iss 301
+/space-station /iss 301
+
+/discord https://discord.gg/ATgG96j2z6 302
+/dc https://discord.gg/ATgG96j2z6 302
+
+/earth/:render /earth 302
+/venus/:render /venus 302
+/pluto/:render /pluto 302
+/pyrox/:render /pyrox 302

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { bodyInfo } from '../src/config/info.ts';
+import { rendersOf } from '../src/lib/renders.ts';
 
 /** How a link to one place of the site looks when somebody shares it. Pictures are in `public/embeds/`. */
 export interface Card {
@@ -10,9 +11,10 @@ export interface Card {
     description: string;
     /** Name of the still picture, 1200 x 630. */
     image: string;
-    /** File that only Discord shows: a small picture next to the text, or a big one above it. */
-    discord: { file: string; isSmall: boolean };
-    /** Whether the place has its own renders, so search engines should list it. */
+    /** File that only Discord shows: a small picture next to the text, or a big one above it.
+     * The title is written next to a small one, and under a big one only with `hasTitle`, because most have it in the picture. */
+    discord: { file: string; isSmall: boolean; hasTitle?: boolean };
+    /** Whether the place shows its own renders, so search engines should list it. */
     hasRenders?: boolean;
     /** Color of the strip on the side of the card on Discord. */
     color: string;
@@ -75,6 +77,15 @@ export const placeCards: Card[] = [
         ...planet(id), description, color, discord: { file: `${id}-small.png`, isSmall: true },
     })),
     {
+        ...planet('earth'),
+        path: 'iss',
+        title: 'International Space Station',
+        description: 'It circles around the block Earth and sends real photos: the last three that NASA took from the orbit.',
+        color: mapped.earth.color,
+        discord: { file: 'earth-small.gif', isSmall: true },
+        action: 'Fly to the station',
+    },
+    {
         ...homeCard,
         path: 'blackhole',
         title: 'Black hole',
@@ -112,6 +123,29 @@ export const placeCards: Card[] = [
 ];
 
 /**
+ * Name of a render as text: `earth/tropical-archipelago` is `Tropical archipelago, Earth`.
+ */
+function renderTitle(address: string, planetName: string) {
+    const words = address.split('/')[1].replaceAll('-', ' ');
+    return `${words[0].toUpperCase()}${words.slice(1)}, ${planetName}`;
+}
+
+/** Cards of single renders, under the address of their planet: `/earth/tropical-archipelago`. */
+export const renderCards: Card[] = Object.entries(mapped).flatMap(([id, { color }]) => (
+    rendersOf(id).map(({ address, planet: planetName, description }) => ({
+        path: address,
+        title: renderTitle(address, planetName),
+        description,
+        image: `renders/${address}`,
+        discord: { file: `renders/${address}.jpg`, isSmall: false, hasTitle: true },
+        hasRenders: true,
+        color,
+        action: 'Open the render',
+        second: toCommission,
+    }))
+));
+
+/**
  * Address of a picture. It ends with a mark of the content, because Discord and others keep old pictures:
  * a changed one has to have a new address.
  */
@@ -127,9 +161,10 @@ function pictureUrl(file: string, url: string) {
  */
 export function discordCard({ path, title, description, discord, color, action, second }: Card, url: string) {
     const media = { url: pictureUrl(discord.file, url) };
+    const text = { type: 10, content: discord.isSmall || discord.hasTitle ? `## ${title}\n${description}` : description };
     const content = discord.isSmall
-        ? [{ type: 9, components: [{ type: 10, content: `## ${title}\n${description}` }], accessory: { type: 11, media } }]
-        : [{ type: 12, items: [{ media }] }, { type: 10, content: description }];
+        ? [{ type: 9, components: [text], accessory: { type: 11, media } }]
+        : [{ type: 12, items: [{ media }] }, text];
     const button = (label: string, place: string) => ({ type: 2, style: 5, label, url: new URL(place, url).href });
     return {
         component: {

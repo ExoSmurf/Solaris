@@ -1,0 +1,77 @@
+.sheet {
+    display: none;
+}
+
+@page {
+    size: landscape;
+    margin: 10mm;
+}
+
+@media print {
+    :global(html),
+    :global(body) {
+        width: auto;
+        height: auto;
+        min-width: 0;
+        overflow: visible;
+        background: #fff;
+    }
+
+    :global(body) > :not(.sheet) {
+        display: none !important;
+    }
+
+    .sheet {
+        position: relative;
+        display: block;
+        width: 100%;
+        max-width: 259mm;
+        break-inside: avoid;
+        color: #111;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    .sheet img {
+        position: absolute;
+        height: auto;
+        image-rendering: pixelated;
+    }
+
+    .sheet svg {
+        position: relative;
+        display: block;
+        width: 100%;
+    }
+}
+
+.sheet text {
+    fill: #111;
+    font: 5px Minecraft, sans-serif;
+}
+
+.sheet .name {
+    font-size: 13px;
+}
+
+.sheet .address {
+    font-size: 6.8px;
+}
+
+.sheet .small {
+    fill: #666;
+    font-size: 3.6px;
+}
+
+.tab {
+    fill: #fff;
+    stroke: #888;
+    stroke-width: 0.3;
+}
+
+.fold {
+    fill: none;
+    stroke: rgb(255 255 255 / 0.55);
+    stroke-width: 0.25;
+    stroke-dasharray: 2 2;
+}

@@ -5,6 +5,7 @@ import { skyLook } from '../camera/cameraRig.ts';
 import type { CameraRig } from '../camera/cameraRig.ts';
 import { easeInOutCubic } from '../math.ts';
 import { isMotionReduced } from '../../lib/reducedMotion.ts';
+import { viewportSize } from '../../lib/viewport.ts';
 
 export type Constellations = ReturnType<typeof createConstellations>;
 
@@ -119,8 +120,8 @@ function createConstellation(index: number, { camera, cameraRig, starMaterial }:
             const button = buttons[i] as HTMLElement | undefined;
             if (!button) return;
             sky.localToWorld(point.copy(place)).project(camera);
-            const x = ((point.x + 1) / 2) * window.innerWidth;
-            const y = ((1 - point.y) / 2) * window.innerHeight;
+            const x = ((point.x + 1) / 2) * viewportSize().width;
+            const y = ((1 - point.y) / 2) * viewportSize().height;
             button.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
         });
     }

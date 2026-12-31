@@ -1,4 +1,5 @@
 import { camera, hud } from '../../config/settings.ts';
+import { viewportSize } from '../../lib/viewport.ts';
 
 interface Deps {
     canvas: HTMLCanvasElement;
@@ -41,7 +42,7 @@ export function createPlanetDrag({ canvas, canDrag, onRotate }: Deps) {
         if (!isDragging && Math.hypot(now.x - start.x, now.y - start.y) < hud.hover.clickTolerance) return;
         isDragging = true;
         document.documentElement.dataset.dragging = 'true';
-        const planetRadius = window.innerHeight * camera.focus.fill.height;
+        const planetRadius = viewportSize().height * camera.focus.fill.height;
         onRotate((now.x - last.x) / planetRadius, (now.y - last.y) / planetRadius);
         last = now;
     }, { signal });

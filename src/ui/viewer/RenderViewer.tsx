@@ -8,7 +8,10 @@ import { clampView, frameOf, maxZoomOf, visiblePart, WHOLE_IMAGE, zoomView } fro
 import type { Frame, View } from '../../lib/zoomPan.ts';
 import { Dialog } from '../dialog/Dialog.tsx';
 import { closeTopDialog } from '../dialog/dialogHistory.ts';
+import { useDialogOpen } from '../dialog/useDialogOpen.ts';
+import { addressOf } from '../navigation/address.ts';
 import { isShortcut } from '../navigation/keyboard.ts';
+import { CopyLink } from './CopyLink.tsx';
 import styles from './RenderViewer.module.css';
 import { useTouchGestures } from './useTouchGestures.ts';
 
@@ -198,6 +201,7 @@ function ViewerContent({ renders, index, onIndex, onCommission, preloadsAll = tr
                         />
                     ))}
                 </div>
+                <CopyLink key={render.address} address={render.address} />
                 <button className="btn btn-main" onClick={() => onCommission(render)}>I want one like this</button>
             </div>
         </div>
@@ -211,7 +215,15 @@ interface Props extends Omit<ContentProps, 'index'> {
     onClose: () => void;
 }
 
+/** Full size renders. While the viewer is open, the address of the page is the one of the shown render. */
 export function RenderViewer({ id, index, onClose, ...content }: Props) {
+    const isOpen = useDialogOpen(id);
+    const address = index === null ? null : content.renders[index].address;
+
+    useEffect(() => {
+        if (isOpen && address) history.replaceState(history.state, '', addressOf(address));
+    }, [isOpen, address]);
+
     return (
         <Dialog id={id} label="Render viewer" className={styles.viewer} onClose={onClose}>
             {index !== null && <ViewerContent index={index} {...content} />}

@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "tools", "*.config.ts"]
+  "include": ["src", "tests", "tools", "netlify", "*.config.ts"]
 }

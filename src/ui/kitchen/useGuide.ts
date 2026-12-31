@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { lessons } from '../../config/kitchenTips.ts';
 import type { Lesson } from '../../config/kitchenTips.ts';
+import { memorize, recall } from '../../lib/memory.ts';
 import type { Kitchen } from '../../scene/kitchen/createKitchen.ts';
 
 const STORAGE_KEY = 'kitchen-tips';
@@ -10,19 +11,13 @@ const PAUSE = 1800;
 
 function readKnown() {
     try {
-        return new Set<Lesson>(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]'));
+        return new Set<Lesson>(JSON.parse(recall(STORAGE_KEY) ?? '[]'));
     } catch {
         return new Set<Lesson>();
     }
 }
 
-function saveKnown(known: Set<Lesson>) {
-    try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify([...known]));
-    } catch {
-        return;
-    }
-}
+const saveKnown = (known: Set<Lesson>) => memorize(STORAGE_KEY, JSON.stringify([...known]));
 
 /** Middle of an element on the page. */
 function middleOf(selector: string) {
@@ -67,10 +62,8 @@ export function useGuide(kitchen: Kitchen, isReady: boolean) {
         saveKnown(known.current);
         if (shown.current !== null && shown.current !== lesson) return;
         shown.current = null;
-        setText('');
-        window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(teach, PAUSE);
-    }, [teach]);
+        say('', PAUSE, teach);
+    }, [say, teach]);
 
     const poke = useCallback((side: 1 | -1) => {
         const remark = kitchen.poke(side);

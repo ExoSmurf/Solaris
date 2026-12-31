@@ -26,16 +26,24 @@ const requested = new Map<string, Promise<void>>();
 /**
  * Loads an image into the browser cache, each address only once. A failed image also ends the waiting.
  */
-function load(url: string) {
+function load(url: string, fetchPriority: 'auto' | 'low' = 'auto') {
     const known = requested.get(url);
     if (known) return known;
     const loading = new Promise<void>((resolve) => {
         const image = new Image();
         image.onload = image.onerror = () => resolve();
+        image.fetchPriority = fetchPriority;
         image.src = url;
     });
     requested.set(url, loading);
     return loading;
+}
+
+/**
+ * Loads the normal versions of images in the background, so they are ready before anyone opens the gallery.
+ */
+export function preloadSmallImages(urls: string[]) {
+    return Promise.all(urls.map((url) => load(url)));
 }
 
 /**
@@ -44,6 +52,6 @@ function load(url: string) {
  */
 export async function preloadImages(urls: string[], shown = 0) {
     if (urls.length === 0) return;
-    await Promise.all(urls.map(load));
-    for (const step of [0, 1, -1]) await load(highResUrl(urls.at((shown + step) % urls.length)!));
+    await preloadSmallImages(urls);
+    for (const step of [0, 1, -1]) await load(highResUrl(urls.at((shown + step) % urls.length)!), 'low');
 }

@@ -13,6 +13,7 @@ import { readSpacecraft } from './spacecraft.ts';
 import { buildStar } from './stars.ts';
 import { createSurvey } from './survey.ts';
 import { buildTerrain } from './terrain.ts';
+import { createVisitor } from './visitor.ts';
 
 const gltfLoader = new GLTFLoader();
 
@@ -113,9 +114,18 @@ export async function loadSolarSystem(config: SystemConfig, { scene, load = load
         return rocks;
     }));
 
-    const surveys: ReturnType<typeof createSurvey>[] = [];
     const unexplored = bodies.filter(({ id }) => surveyConfigs[id] && !bodyInfo[id].images?.length);
-    const spacecraft = unexplored.length ? readSpacecraft(await load(spacecraftModel)) : null;
+    const visited = config.bodies.filter(({ visitor }) => visitor);
+    const spacecraft = unexplored.length || visited.length ? readSpacecraft(await load(spacecraftModel)) : null;
+    const visitors = visited.map(({ id, visitor, position }) => {
+        const { object, radius, companions } = byId.get(id)!;
+        const craft = createVisitor(visitor!, id, radius, spacecraft!);
+        craft.object.position.set(position?.x ?? 0, position?.y ?? 0, position?.z ?? 0);
+        object.add(craft.object);
+        companions.push(craft.object);
+        return craft;
+    });
+    const surveys: ReturnType<typeof createSurvey>[] = [];
     for (const body of unexplored) {
         await takeBreak();
         surveys.push(createSurvey(body, surveyConfigs[body.id], config.satelliteSize, spacecraft!));
@@ -128,16 +138,19 @@ export async function loadSolarSystem(config: SystemConfig, { scene, load = load
         bodies,
         byId,
         surveys,
+        visitors,
         update(frames = 1) {
             for (const body of bodies) body.update(frames);
             applyWobbles(bodies, frames);
             for (const rocks of debris) rocks.update(frames);
+            for (const craft of visitors) craft.update(frames);
             for (const terrain of terrains) terrain?.update(frames / motion.fps);
         },
         unload() {
             scene.remove(root);
             for (const body of bodies) body.dispose();
             for (const rocks of debris) rocks.dispose();
+            for (const craft of visitors) craft.dispose();
             for (const survey of surveys) survey.dispose();
         },
     };

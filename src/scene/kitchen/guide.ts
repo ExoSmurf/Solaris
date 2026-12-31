@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { viewportSize } from '../../lib/viewport.ts';
 
 type Angles = [number, number, number];
 type Joint = 'rightArm' | 'rightElbow' | 'leftArm' | 'leftElbow' | 'rightLeg' | 'rightKnee' | 'leftLeg' | 'leftKnee';
@@ -202,12 +203,12 @@ export function createGuide(body: THREE.Object3D) {
         if (phase === 'land') return [0.3, -0.2, 0];
         const [yaw] = valuesOf('yaw');
         if (glance?.at === 'visitor') return [0.03, 0.62 - yaw, -lean * 0.6 + 0.08];
-        const eye = { x: 85, y: window.innerHeight - 95 };
+        const eye = { x: 85, y: viewportSize().height - 95 };
         if (glance) {
             const side = Math.PI - Math.atan2(glance.at.x - eye.x, 250) - yaw;
             return [-Math.atan2(eye.y - glance.at.y, 420), clamp(side, -1.25, 1.05), -lean * 0.6];
         }
-        const at = pointer ?? { x: window.innerWidth / 2, y: window.innerHeight * 0.45 };
+        const at = pointer ?? { x: viewportSize().width / 2, y: viewportSize().height * 0.45 };
         const drift = pointer ? 0.3 : 1;
         const side = Math.PI - Math.atan2(at.x - eye.x, 620) - yaw + gaze[0] * drift;
         return [-Math.atan2(eye.y - at.y, 1000) * 0.8 + gaze[1] * drift, clamp(side, -1.25, 1.05), -lean * 0.6];
@@ -309,7 +310,7 @@ export function createGuide(body: THREE.Object3D) {
             context.clearRect(0, 0, width, height);
             context.drawImage(renderer.domElement, 0, renderer.domElement.height - height, width, height, 0, 0, width, height);
             renderer.setScissorTest(false);
-            renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+            renderer.setViewport(0, 0, viewportSize().width, viewportSize().height);
             renderer.setClearAlpha(alpha);
         },
 

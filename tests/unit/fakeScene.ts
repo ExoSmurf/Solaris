@@ -14,6 +14,7 @@ export function fakeScene(patch: Partial<SolarSnapshot> = {}) {
         isBetweenSystems: false,
         skyIndex: 0,
         lowQuality: false,
+        isVisitorShown: false,
         isAway: false,
         hasCity: true,
         hasNoCity: false,
@@ -22,7 +23,7 @@ export function fakeScene(patch: Partial<SolarSnapshot> = {}) {
         hasError: false,
         ...patch,
     });
-    const commands = { enter: vi.fn(), enterCity: vi.fn(), setCovered: vi.fn(), select: vi.fn(), next: vi.fn(), previous: vi.fn(), showOverview: vi.fn(), showStars: vi.fn(), nextSolar: vi.fn(), setFocus: vi.fn(), setLowQuality: vi.fn(), flashStars: vi.fn(), flyTo: vi.fn(), showRender: vi.fn(), showReview: vi.fn(), showCity: vi.fn(), mappedPart: vi.fn(() => 0.42) };
+    const commands = { enter: vi.fn(), enterCity: vi.fn(), setCovered: vi.fn(), select: vi.fn(), next: vi.fn(), previous: vi.fn(), showOverview: vi.fn(), showStars: vi.fn(), nextSolar: vi.fn(), setFocus: vi.fn(), setLowQuality: vi.fn(), flashStars: vi.fn(), flyTo: vi.fn(), showRender: vi.fn(), showVisitor: vi.fn(), showReview: vi.fn(), showCity: vi.fn(), mappedPart: vi.fn(() => 0.42) };
     const scene = { subscribe: store.subscribe, getSnapshot: store.getSnapshot, ...commands } as unknown as SolarScene;
     return { scene, update: store.update, ...commands };
 }

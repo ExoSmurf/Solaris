@@ -1,8 +1,8 @@
-import { bodyInfo } from '../config/info.ts';
-import { solarSystems } from '../config/systems.ts';
-import { useSolar } from '../hooks/useSolar.ts';
-import type { SolarScene } from '../scene/createSolarScene.ts';
-import { openDialogWithHistory } from './dialog/dialogHistory.ts';
+import { bodyInfo } from '../../config/info.ts';
+import { solarSystems } from '../../config/systems.ts';
+import { useSolar } from '../../hooks/useSolar.ts';
+import type { SolarScene } from '../../scene/createSolarScene.ts';
+import { openDialogWithHistory } from '../dialog/dialogHistory.ts';
 import { EarthBuild } from './EarthBuild.tsx';
 
 const bodies = [...solarSystems[1].bodies, ...solarSystems[2].bodies];

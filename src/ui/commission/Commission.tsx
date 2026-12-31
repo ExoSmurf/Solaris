@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { briefTemplate, discord } from '../../config/commission.ts';
 import { reviews } from '../../config/reviews.ts';
 import { copyText } from '../../lib/clipboard.ts';
+import { memorize, recall } from '../../lib/memory.ts';
 import { describeWorld } from '../../lib/orderedWorld.ts';
 import type { OrderedWorld } from '../../lib/orderedWorld.ts';
 import type { Render } from '../../lib/renders.ts';
@@ -14,12 +15,15 @@ import { CookedRow } from './CookedRow.tsx';
 import { PictureToSend } from './PictureToSend.tsx';
 import { ReviewStrip } from './ReviewStrip.tsx';
 
+const MEMORY_KEY = 'solaris-brief';
 const NEXT_LABELS = ['Copy and continue', 'Next', 'Done'];
 
 interface Props {
-    /** Render that made the client ask for a similar one. */
-    reference: Render | null;
-    onRemoveReference: () => void;
+    /** Renders that the client wants something similar to. */
+    references: Render[];
+    onRemoveReference: (render: Render) => void;
+    /** Goes to the other renders to choose one more. */
+    onAddReference: () => void;
     /** World that the client cooked in the kitchen. */
     world?: OrderedWorld | null;
     onRemoveWorld?: () => void;
@@ -30,27 +34,30 @@ interface Props {
     onStepChange?: (step: number) => void;
 }
 
+const nameOf = ({ planet, number, total }: Render) => `${planet}, render ${number} of ${total}`;
+
 /** Puts the note at the top of the brief in place of the old one. What the client wrote stays as it is. */
 function replaceNote(brief: string, old: string, next: string) {
     const own = old ? brief.replace(`${old}\n`, '') : brief;
     return next ? `${next}\n${own}` : own;
 }
 
-export function Commission({ reference, onRemoveReference, world = null, onRemoveWorld = () => {}, onOpenKitchen, isBeside = false, onStepChange }: Props) {
+export function Commission({ references, onRemoveReference, onAddReference, world = null, onRemoveWorld = () => {}, onOpenKitchen, isBeside = false, onStepChange }: Props) {
     const [step, setStep] = useState(0);
-    const [brief, setBrief] = useState(briefTemplate);
+    const [brief, setBrief] = useState(() => recall(MEMORY_KEY) || briefTemplate);
     const [briefCopied, setBriefCopied] = useState(false);
     const [nickLabel, setNickLabel] = useState('Copy nick');
     const isOpen = useDialogOpen('commissionDialog');
     const heading = useRef<HTMLHeadingElement>(null);
-    const referenceName = reference && `${reference.planet}, render ${reference.number} of ${reference.total}`;
-    const note = [referenceName && `Reference: ${referenceName}`, world && describeWorld(world)].filter(Boolean).join('\n');
+    const note = [...references.map((render) => `Reference: ${nameOf(render)}`), world && describeWorld(world)].filter(Boolean).join('\n');
     const [writtenNote, setWrittenNote] = useState('');
 
     if (note !== writtenNote) {
         setWrittenNote(note);
         setBrief(replaceNote(brief, writtenNote, note));
     }
+
+    useEffect(() => memorize(MEMORY_KEY, replaceNote(brief, writtenNote, '')), [brief, writtenNote]);
 
     useEffect(() => onStepChange?.(step), [step, onStepChange]);
 
@@ -89,11 +96,18 @@ export function Commission({ reference, onRemoveReference, world = null, onRemov
                 <div className={styles.step}>
                     <h2 ref={heading} tabIndex={-1}>What do you need?</h2>
                     <p className={styles.lead}>Commissions are open. Price agreed on Discord.<br />Fill in what you know, skip the rest.</p>
-                    {reference && (
-                        <div className={styles.reference}>
-                            <img src={reference.src} alt="" />
-                            <p>You liked this one<br /><span>{referenceName}</span></p>
-                            <button className="link" onClick={onRemoveReference}>Remove</button>
+                    {references.length > 0 && (
+                        <div className={styles.liked}>
+                            <ul>
+                                {references.map((render) => (
+                                    <li key={render.src}>
+                                        <button aria-label={`Remove ${nameOf(render)}`} title={`Remove ${nameOf(render)}`} onClick={() => onRemoveReference(render)}>
+                                            <img src={render.src} alt="" />
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                            <button className="link" onClick={onAddReference}>Add another</button>
                         </div>
                     )}
                     {onOpenKitchen && <CookedRow world={world} onOpen={onOpenKitchen} onRemove={onRemoveWorld} />}

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { earthPieces } from '../../src/config/earthPieces.ts';
 import { systems } from '../../src/config/systems.ts';
 import { openDialogWithHistory } from '../../src/ui/dialog/dialogHistory.ts';
-import { EntryScreen } from '../../src/ui/EntryScreen.tsx';
+import { EntryScreen } from '../../src/ui/entry/EntryScreen.tsx';
 import { fakeScene } from './fakeScene.ts';
 
 vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({ openDialogWithHistory: vi.fn() }));

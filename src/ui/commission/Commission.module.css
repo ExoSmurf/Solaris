@@ -104,24 +104,75 @@
 }
 
 .reference img {
-    width: 10.9rem;
-    height: 6.2rem;
+    width: 12rem;
+    height: 8rem;
     border-radius: var(--radius-sm);
     object-fit: cover;
+    object-position: 50% 25%;
 }
 
 .reference button {
     margin-left: auto;
 }
 
-.reference .cooked {
-    width: 12rem;
-    height: 8rem;
-    object-position: 50% 25%;
+.reference button + button {
+    margin-left: 0;
 }
 
-.reference .cooked ~ button + button {
-    margin-left: 0;
+.liked {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+    font-size: var(--font-sm);
+}
+
+.liked ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.liked li button {
+    position: relative;
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.liked img {
+    display: block;
+    width: max(9rem, 54px);
+    height: max(5.4rem, 44px);
+    object-fit: cover;
+}
+
+.liked li button::after {
+    content: 'x';
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 0 0.7rem 0.2rem;
+    border-bottom-left-radius: var(--radius-sm);
+    background: rgb(0 0 0 / 0.75);
+    color: var(--text);
+    font-size: var(--font-sm);
+}
+
+.liked li button:hover::after {
+    background: var(--accent-deep);
+}
+
+.liked > button {
+    margin-left: auto;
+    white-space: nowrap;
 }
 
 .kitchen {
@@ -289,15 +340,6 @@
 
 :global(.phone) .step {
     flex: 1 0 auto;
-}
-
-:global(.phone) .reference {
-    gap: var(--space-2);
-}
-
-:global(.phone) .reference img {
-    width: 8rem;
-    height: 5rem;
 }
 
 :global(.phone) .step textarea {

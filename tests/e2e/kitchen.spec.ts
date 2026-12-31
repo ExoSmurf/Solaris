@@ -3,6 +3,11 @@ import type { Page } from '@playwright/test';
 import { boxOf, openApp, waitForIdle } from './helpers.ts';
 
 const slow = { timeout: 60_000 };
+
+/** Without a graphics card the kitchen draws a frame in seconds, so the window is small and the tests may take longer. */
+test.use({ viewport: { width: 1200, height: 675 } });
+test.setTimeout(240_000);
+
 const kitchen = (page: Page) => page.locator('#kitchenDialog');
 const commission = (page: Page) => page.locator('#commissionDialog');
 

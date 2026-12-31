@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react';
 import { useEffect, useRef } from 'react';
-import { earthPieces, pictureSize, sheetSize } from '../config/earthPieces.ts';
-import type { EarthPiece } from '../config/earthPieces.ts';
+import { earthPieces, pictureSize, sheetSize } from '../../config/earthPieces.ts';
+import type { EarthPiece } from '../../config/earthPieces.ts';
 import styles from './EarthBuild.module.css';
-import { isMotionReduced } from '../lib/reducedMotion.ts';
+import { isMotionReduced } from '../../lib/reducedMotion.ts';
 
 /** Times are in milliseconds, `reach` is the length of the flight and `hover` the height before the click, in blocks. */
 const flights = {

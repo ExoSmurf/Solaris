@@ -8,7 +8,7 @@ import { openDialogWithHistory } from '../../src/ui/dialog/dialogHistory.ts';
 import { MobilePage } from '../../src/ui/mobile/MobilePage.tsx';
 import { mappedWorlds, unmappedWorlds } from '../../src/ui/mobile/worlds.ts';
 
-vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({ openDialogWithHistory: vi.fn(), closeTopDialog: vi.fn(), syncClosedDialog: vi.fn(), subscribeToDialogs: () => () => {}, isDialogOpen: () => false }));
+vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({ openDialogWithHistory: vi.fn(), closeTopDialog: vi.fn(), syncClosedDialog: vi.fn(), subscribeToDialogs: () => () => {}, isDialogOpen: () => false, hasOpenDialog: () => false }));
 
 const requested: { src: string }[] = [];
 const button = (name: string | RegExp) => screen.getByRole('button', { name, hidden: true });
@@ -60,6 +60,17 @@ describe('open render', () => {
         expect(new Set(requested.map(({ src }) => src))).toEqual(new Set(['/renders/earth/forest-cliffs-fallen-trunks-hd.webp']));
     });
 
+    it('opens from a link, over its world', () => {
+        cleanup();
+        HTMLElement.prototype.scrollIntoView = vi.fn();
+        history.replaceState(null, '', '/mobile.html#earth/forest-cliffs-fallen-trunks');
+        render(<MobilePage />);
+        expect(imageOf('Earth, render 3 of 8')).toBeTruthy();
+        expect(openDialogWithHistory).toHaveBeenCalledWith('phoneViewer');
+        expect(location.pathname + location.hash).toBe('/mobile.html#earth');
+        history.replaceState(null, '', '/');
+    });
+
     it('changes after a swipe, but not after a short or a vertical move', () => {
         fireEvent.click(button('Open Earth, render 3 of 8'));
         function swipe(alt: string, clientX: number, clientY: number) {
@@ -103,13 +114,13 @@ describe('open render', () => {
         expect(imageOf('Earth, render 3 of 8').style.transform).toContain('scale(2)');
     });
 
-    it('goes to the brief as a reference, and the main button starts without one', () => {
+    it('goes to the brief as a reference, and stays there until it is removed', () => {
         fireEvent.click(button('Open Earth, render 3 of 8'));
         fireEvent.click(button('I want one like this'));
         expect(openDialogWithHistory).toHaveBeenLastCalledWith('commissionDialog');
-        expect(screen.getByText('You liked this one')).toBeTruthy();
         fireEvent.click(button('Commission a world'));
-        expect(screen.queryByText('You liked this one')).toBeNull();
+        fireEvent.click(button('Remove Earth, render 3 of 8'));
+        expect(screen.queryByText('Add another')).toBeNull();
     });
 });
 

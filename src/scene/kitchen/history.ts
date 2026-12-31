@@ -1,12 +1,12 @@
 import { cooking } from '../../config/kitchen.ts';
-import type { AdaptedRecipe } from './cook.ts';
 import type { Ground } from './ground.ts';
 import type { Prop, Props } from './props.ts';
+import type { Recipe } from './recipes.ts';
 
 /** What was cooked at that moment. */
-interface Dish {
+export interface Dish {
     shape: number;
-    recipe: AdaptedRecipe['recipe'] | null;
+    recipe: Recipe | null;
 }
 
 type Memory = Dish & Pick<Ground, 'height' | 'water' | 'block' | 'stream' | 'next' | 'waterKind' | 'under'> & { props: Prop[] };

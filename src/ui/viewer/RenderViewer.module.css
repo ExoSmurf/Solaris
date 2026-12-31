@@ -130,6 +130,7 @@
 .film {
     display: flex;
     gap: var(--space-1);
+    margin-right: auto;
     padding: 4px;
     overflow-x: auto;
     scrollbar-width: none;
@@ -257,12 +258,14 @@
 }
 
 :global(.phone) .bottom {
+    gap: 0.8rem;
     height: auto;
     padding: 0 1.6rem 2rem;
 }
 
 :global(.phone) .bottom button {
-    flex: 1;
+    flex: auto;
+    padding: 0;
 }
 
 :global(.phone) .film {
@@ -290,19 +293,19 @@
     }
 
     :global(.phone) :is(.previous, .next) {
+        bottom: 13.6rem;
         width: calc(var(--side) / 2 - 2rem);
     }
 
     :global(.phone) .hint {
+        bottom: 19.8rem;
         left: calc(100% - var(--side));
     }
 
     :global(.phone) .bottom {
         left: calc(100% - var(--side));
-    }
-
-    :global(.phone) .bottom button {
-        padding: 0;
+        flex-direction: column;
+        align-items: stretch;
     }
 
     :global(.phone) .map {

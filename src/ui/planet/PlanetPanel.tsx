@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { bodyInfo } from '../../config/info.ts';
 import type { BodyInfo } from '../../config/info.ts';
+import { solarSystems } from '../../config/systems.ts';
 import { surveys } from '../../config/surveys.ts';
 import { useHighResImage } from '../../hooks/useHighResImage.ts';
 import { useMappedPart } from '../../hooks/useMappedPart.ts';
@@ -16,10 +17,13 @@ import { isShortcut, releaseFocus } from '../navigation/keyboard.ts';
 import { RenderViewer } from '../viewer/RenderViewer.tsx';
 import { coreLayout } from './coreLayout.ts';
 import { planetFacts } from './planetFacts.ts';
+import { StationPanel } from './StationPanel.tsx';
 import { SurveyMap } from './SurveyMap.tsx';
+import { useLinkedRender } from './useLinkedRender.ts';
 import styles from './PlanetPanel.module.css';
 
 const VIEWER_ID = 'planetViewer';
+const bodies = Object.values(solarSystems).flatMap((system) => system.bodies);
 
 function Facts({ planet }: { planet: BodyInfo }) {
     return (
@@ -54,12 +58,15 @@ function Name({ planet }: { planet: BodyInfo }) {
 
 interface RendersProps {
     scene: SolarScene;
+    bodyId: string;
     planet: BodyInfo;
     renders: Render[];
+    /** The panel shows the ISS now, and only the spots on the planet stay. */
+    isStationShown: boolean;
     onCommission: (render: Render) => void;
 }
 
-function RendersPanel({ scene, planet, renders, onCommission }: RendersProps) {
+function RendersPanel({ scene, bodyId, planet, renders, isStationShown, onCommission }: RendersProps) {
     const [index, setIndex] = useState(0);
     const [isViewerOpen, setIsViewerOpen] = useState(false);
     const [isStoryOpen, setIsStoryOpen] = useState(false);
@@ -71,14 +78,15 @@ function RendersPanel({ scene, planet, renders, onCommission }: RendersProps) {
 
     useEffect(() => {
         scene.showRender(index);
-        core.current!.children[index].scrollIntoView?.({ block: 'nearest', behavior: isMotionReduced() ? 'auto' : 'smooth' });
-    }, [scene, index]);
+        core.current?.children[index].scrollIntoView?.({ block: 'nearest', behavior: isMotionReduced() ? 'auto' : 'smooth' });
+    }, [scene, index, isStationShown]);
 
     useEffect(() => {
         preloadImages(renders.map(({ src }) => src), index);
     }, [renders, index]);
 
     function choose(next: number) {
+        scene.showVisitor(false);
         setIndex(next);
         scene.showRender(next);
     }
@@ -88,7 +96,14 @@ function RendersPanel({ scene, planet, renders, onCommission }: RendersProps) {
         openDialogWithHistory(VIEWER_ID);
     }
 
+    useLinkedRender(bodyId, useCallback((linked) => {
+        setIndex(linked);
+        openViewer();
+    }, []));
+
     useEffect(() => {
+        if (isStationShown) return;
+
         function handleKey(event: KeyboardEvent) {
             if (isShortcut(event) || document.querySelector('dialog[open]')) return;
             const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -101,21 +116,26 @@ function RendersPanel({ scene, planet, renders, onCommission }: RendersProps) {
 
         window.addEventListener('keydown', handleKey);
         return () => window.removeEventListener('keydown', handleKey);
-    }, [renders.length]);
+    }, [renders.length, isStationShown]);
+
+    const spots = (
+        <div id="renderSpots" className={styles.spots} onClick={releaseFocus} onContextMenu={() => scene.setFocus(false)}>
+            {renders.map(({ src, number }, i) => (
+                <button
+                    key={src}
+                    aria-label={`Go to render ${number}`}
+                    aria-current={i === index && !isStationShown ? 'true' : undefined}
+                    onClick={() => choose(i)}
+                />
+            ))}
+        </div>
+    );
+    if (isStationShown) return <>{spots}<StationPanel scene={scene} /></>;
 
     return (
         <>
             <svg className={styles.wire} aria-hidden="true"><path id="renderWire" /></svg>
-            <div id="renderSpots" className={styles.spots} onClick={releaseFocus} onContextMenu={() => scene.setFocus(false)}>
-                {renders.map(({ src, number }, i) => (
-                    <button
-                        key={src}
-                        aria-label={`Go to render ${number}`}
-                        aria-current={i === index ? 'true' : undefined}
-                        onClick={() => choose(i)}
-                    />
-                ))}
-            </div>
+            {spots}
             <section className={styles.panel} aria-label={planet.name} onClick={releaseFocus}>
                 <ol
                     className={styles.core}
@@ -195,7 +215,7 @@ function UnmappedPanel({ scene, planet, bodyId }: { scene: SolarScene; planet: B
                     </div>
                 </>
             )}
-            <section id="surveyPanel" className={`${styles.panel} ${styles.unmapped}`} aria-label={planet.name}>
+            <section id="stationPanel" className={`${styles.panel} ${styles.unmapped}`} aria-label={planet.name}>
                 <div className={styles.main}>
                     {survey && <SurveyMap colors={survey.colors} mapped={mapped} />}
                     <div className={styles.name}>
@@ -222,10 +242,12 @@ function UnmappedPanel({ scene, planet, bodyId }: { scene: SolarScene; planet: B
 interface Props {
     scene: SolarScene;
     onCommission: (render: Render) => void;
+    onVisit: (place: string) => void;
 }
 
-export function PlanetPanel({ scene, onCommission }: Props) {
-    const { bodyId, mode } = useSolar(scene);
+export function PlanetPanel({ scene, onCommission, onVisit }: Props) {
+    const { bodyId, mode, isVisitorShown } = useSolar(scene);
+    const visitor = bodies.find(({ id }) => id === bodyId)?.visitor?.model;
 
     useEffect(() => {
         if (mode === 'focusLock' && bodyId) preloadImages(rendersOf(bodyId).map(({ src }) => src));
@@ -233,8 +255,24 @@ export function PlanetPanel({ scene, onCommission }: Props) {
 
     if (mode !== 'focused' || !bodyId) return null;
 
+    const spot = visitor && (
+        <button
+            id="stationSpot"
+            className={`${styles.stationSpot} ${styles.visitorSpot}`}
+            aria-label="International Space Station"
+            aria-pressed={isVisitorShown}
+            onClick={() => onVisit(visitor)}
+            onContextMenu={() => scene.setFocus(false)}
+        />
+    );
+
     const planet = bodyInfo[bodyId];
     const renders = rendersOf(bodyId);
     if (renders.length === 0) return <UnmappedPanel scene={scene} planet={planet} bodyId={bodyId} />;
-    return <RendersPanel scene={scene} planet={planet} renders={renders} onCommission={onCommission} />;
+    return (
+        <>
+            {spot}
+            <RendersPanel scene={scene} bodyId={bodyId} planet={planet} renders={renders} isStationShown={isVisitorShown} onCommission={onCommission} />
+        </>
+    );
 }

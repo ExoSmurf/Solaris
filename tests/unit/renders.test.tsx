@@ -3,14 +3,14 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bodyInfo } from '../../src/config/info.ts';
 import { rendersOf } from '../../src/lib/renders.ts';
-import { closeTopDialog, openDialogWithHistory } from '../../src/ui/dialog/dialogHistory.ts';
+import { closeTopDialog, isDialogOpen, openDialogWithHistory } from '../../src/ui/dialog/dialogHistory.ts';
 import { Gallery } from '../../src/ui/gallery/Gallery.tsx';
 import { coreLayout } from '../../src/ui/planet/coreLayout.ts';
 import { planetFacts } from '../../src/ui/planet/planetFacts.ts';
 import { PlanetPanel } from '../../src/ui/planet/PlanetPanel.tsx';
 import { fakeScene } from './fakeScene.ts';
 
-vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({ openDialogWithHistory: vi.fn(), closeTopDialog: vi.fn(), syncClosedDialog: vi.fn() }));
+vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({ openDialogWithHistory: vi.fn(), closeTopDialog: vi.fn(), syncClosedDialog: vi.fn(), hasOpenDialog: () => false, isDialogOpen: vi.fn(() => false), subscribeToDialogs: () => () => {} }));
 
 const loading: { src: string; onload: (() => void) | null }[] = [];
 const button = (name: string | RegExp) => screen.getByRole('button', { name, hidden: true });
@@ -30,6 +30,8 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    vi.mocked(isDialogOpen).mockReturnValue(false);
+    history.replaceState(null, '', '/');
     vi.unstubAllGlobals();
 });
 
@@ -83,7 +85,7 @@ describe('PlanetPanel', () => {
     function renderPanel(bodyId = 'earth') {
         const fake = fakeScene({ mode: 'focused', bodyId, targetIndex: 2 });
         const onCommission = vi.fn();
-        render(<PlanetPanel scene={fake.scene} onCommission={onCommission} />);
+        render(<PlanetPanel scene={fake.scene} onCommission={onCommission} onVisit={() => {}} />);
         return { ...fake, onCommission };
     }
 
@@ -102,7 +104,7 @@ describe('PlanetPanel', () => {
     });
 
     it('leaves the shortcuts of the browser alone, also in the full size', () => {
-        render(<PlanetPanel scene={fakeScene({ targetIndex: 2, bodyId: 'earth', mode: 'focused' }).scene} onCommission={() => {}} />);
+        render(<PlanetPanel scene={fakeScene({ targetIndex: 2, bodyId: 'earth', mode: 'focused' }).scene} onCommission={() => {}} onVisit={() => {}} />);
         fireEvent.keyDown(document.body, { key: 'ArrowDown', altKey: true });
         fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true });
         expect(openDialogWithHistory).not.toHaveBeenCalled();
@@ -118,6 +120,35 @@ describe('PlanetPanel', () => {
         fireEvent.click(button('Next render'));
         expect(showRender).toHaveBeenLastCalledWith(1);
         expect(button('Open render 2 of 8 in full size')).toBeTruthy();
+    });
+
+    it('opens the render from the address, over the address of the planet', () => {
+        history.replaceState(null, '', '/earth/forest-cliffs-fallen-trunks?test');
+        const { showRender } = renderPanel();
+        expect(showRender).toHaveBeenLastCalledWith(2);
+        expect(openDialogWithHistory).toHaveBeenCalledWith('planetViewer');
+        expect(location.pathname + location.search).toBe('/earth?test');
+    });
+
+    it('while the full size is open, the address is the one of the shown render', () => {
+        vi.mocked(isDialogOpen).mockReturnValue(true);
+        renderPanel();
+        fireEvent.click(button('Full size'));
+        expect(location.pathname).toBe(`/${earth[0].address}`);
+        const entries = history.length;
+        fireEvent.click(button('Next render'));
+        expect(location.pathname).toBe(`/${earth[1].address}`);
+        expect(history.length).toBe(entries);
+    });
+
+    it('copies the link of the shown render', async () => {
+        const writeText = vi.fn(async () => {});
+        vi.stubGlobal('navigator', { clipboard: { writeText } });
+        renderPanel();
+        fireEvent.click(button('Full size'));
+        fireEvent.click(button('Copy link'));
+        expect(await screen.findByText('Copied')).toBeTruthy();
+        expect(writeText).toHaveBeenCalledWith(`${location.origin}/${earth[0].address}`);
     });
 
     it('shows the high resolution version in the panel when it is ready', () => {

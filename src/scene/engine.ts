@@ -5,6 +5,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { camera as cameraConfig, render as renderConfig } from '../config/settings.ts';
+import { measureViewport } from '../lib/viewport.ts';
 
 export type Engine = ReturnType<typeof createEngine>;
 
@@ -17,16 +18,17 @@ export function createEngine(container: HTMLElement) {
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.debug.checkShaderErrors = import.meta.env.DEV;
     renderer.setPixelRatio(pixelRatio());
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    container.appendChild(renderer.domElement);
+    let size = measureViewport(container);
+    renderer.setSize(size.width, size.height);
     renderer.toneMapping = THREE.LinearToneMapping;
     renderer.toneMappingExposure = renderConfig.exposure;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
         cameraConfig.fov.default,
-        window.innerWidth / window.innerHeight,
+        size.width / size.height,
         cameraConfig.clip.near,
         cameraConfig.clip.far);
     camera.position.set(cameraConfig.position.start.x, cameraConfig.position.start.y, cameraConfig.position.start.z);
@@ -43,7 +45,7 @@ export function createEngine(container: HTMLElement) {
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
     const bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(window.innerWidth, window.innerHeight),
+        new THREE.Vector2(size.width, size.height),
         renderConfig.bloom.strength,
         renderConfig.bloom.radius,
         renderConfig.bloom.threshold,
@@ -59,14 +61,19 @@ export function createEngine(container: HTMLElement) {
     };
     const resize = () => {
         watchDensity();
-        camera.aspect = window.innerWidth / window.innerHeight;
+        size = measureViewport(container);
+        camera.aspect = size.width / size.height;
         camera.updateProjectionMatrix();
         renderer.setPixelRatio(pixelRatio());
-        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setSize(size.width, size.height);
         composer.setPixelRatio(pixelRatio());
-        composer.setSize(window.innerWidth, window.innerHeight);
+        composer.setSize(size.width, size.height);
     };
     window.addEventListener('resize', resize);
+    const observer = new ResizeObserver(() => {
+        if (container.clientWidth !== size.width || container.clientHeight !== size.height) resize();
+    });
+    observer.observe(container);
     watchDensity();
 
     return {
@@ -89,6 +96,7 @@ export function createEngine(container: HTMLElement) {
         /** Releases the renderer, the WebGL context and the window listener. */
         dispose() {
             window.removeEventListener('resize', resize);
+            observer.disconnect();
             density?.removeEventListener('change', resize);
             orbit.dispose();
             bloomPass.dispose();

@@ -1,0 +1,12 @@
+/* TEAM */
+Terrains, renders and the page: Exo
+Contact: https://discord.gg/ATgG96j2z6
+
+/* THANKS */
+Everybody who ordered a world and left a review.
+They are the stars above the system: https://exo-terrain.xyz/reviews
+
+/* SITE */
+Made with: Three.js, React, TypeScript, Vite
+Made of: blocks, mostly
+Look for: the ISS around the Earth, and a teapot at /teapot

@@ -7,6 +7,7 @@ import type { CityModel } from './cityModel.ts';
 import { flightAt, glide, soften } from './flightPlan.ts';
 import { createStreaks } from './streaks.ts';
 import { isMotionReduced } from '../../lib/reducedMotion.ts';
+import { viewportSize } from '../../lib/viewport.ts';
 
 export type CityVisit = ReturnType<typeof createCityVisit>;
 
@@ -107,8 +108,8 @@ export function createCityVisit({ camera, scene, starfield, canLeave, onChange }
         label.style.setProperty('--shown', shown.toFixed(3));
         if (shown === 0) return;
         middle.set(...city.world.middle).multiplyScalar(city.scale).project(camera);
-        label.style.setProperty('--x', `${((middle.x + 1) / 2) * window.innerWidth}px`);
-        label.style.setProperty('--y', `${((1 - middle.y) / 2) * window.innerHeight}px`);
+        label.style.setProperty('--x', `${((middle.x + 1) / 2) * viewportSize().width}px`);
+        label.style.setProperty('--y', `${((1 - middle.y) / 2) * viewportSize().height}px`);
     }
 
     return {

@@ -65,8 +65,9 @@ export function Kitchen({ kitchen, onOrder }: Props) {
         setIsOrdering(true);
         try {
             const world = await kitchen.order();
-            if (world) onOrder(world);
-            if (world && isDialogOpen('kitchenDialog')) closeTopDialog();
+            if (!world) return;
+            onOrder(world);
+            if (isDialogOpen('kitchenDialog')) closeTopDialog();
         } finally {
             setIsOrdering(false);
         }

@@ -1,4 +1,4 @@
-import { showErrorScreen } from './ui/ErrorScreen.tsx';
+import { showErrorScreen } from './ui/entry/ErrorScreen.tsx';
 
 /**
  * Whether the browser gives access to WebGL 2 (without hardware acceleration it usually does not).

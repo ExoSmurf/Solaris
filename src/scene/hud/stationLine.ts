@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CameraRig } from '../camera/cameraRig.ts';
 import type { Point } from '../math.ts';
 import type { LoadedSystem } from '../systemLoader.ts';
+import { viewportSize } from '../../lib/viewport.ts';
 
 interface Deps {
     camera: THREE.PerspectiveCamera;
@@ -40,8 +41,8 @@ export function isBehind(station: Point, planet: Circle, isFurther: boolean) {
 }
 
 /**
- * Spot on the station of an unexplored planet, and a line from it to the panel, since the station sends all it knows there.
- * The elements are in ui/planet/PlanetPanel.tsx, and they are moved here on every frame.
+ * Spot on the station of an unexplored planet or on the ISS, and a line from it to the panel, since the station sends all it knows there.
+ * The elements are in ui/planet/, and they are moved here on every frame. The ISS has a spot also when its panel is closed.
  */
 export function createStationLine({ camera, cameraRig, getSystem }: Deps) {
     const place = new THREE.Vector3();
@@ -55,9 +56,9 @@ export function createStationLine({ camera, cameraRig, getSystem }: Deps) {
         const halfView = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.distanceTo(middle);
         middle.project(camera);
         return {
-            x: ((middle.x + 1) / 2) * window.innerWidth,
-            y: ((1 - middle.y) / 2) * window.innerHeight,
-            radius: ((radius / halfView) * window.innerHeight) / 2,
+            x: ((middle.x + 1) / 2) * viewportSize().width,
+            y: ((1 - middle.y) / 2) * viewportSize().height,
+            radius: ((radius / halfView) * viewportSize().height) / 2,
         };
     }
 
@@ -66,20 +67,30 @@ export function createStationLine({ camera, cameraRig, getSystem }: Deps) {
         update(dt: number) {
             const line = document.getElementById('stationLine');
             const spot = document.getElementById('stationSpot');
-            const panel = document.getElementById('surveyPanel');
+            const panel = document.getElementById('stationPanel');
             const system = getSystem();
             const body = system?.bodies[cameraRig.targetIndex];
             const survey = system?.surveys.find(({ bodyId }) => bodyId === body?.id);
-            if (!line || !spot || !panel || !body || !survey || cameraRig.mode !== 'focused') {
+            const visitor = system?.visitors.find(({ bodyId }) => bodyId === body?.id);
+            if (!spot || !body || !(survey || visitor)) {
                 height = null;
                 return;
             }
 
-            survey.findStation(place);
+            if (survey) survey.findStation(place);
+            else visitor!.findPlace(place);
             body.worldCenter(center);
             const isFurther = camera.position.distanceTo(place) > camera.position.distanceTo(center);
             const station = onScreen(place, 0);
             const planet = onScreen(center, body.radius);
+            spot.style.transform = `translate(${station.x.toFixed(1)}px, ${station.y.toFixed(1)}px)`;
+            const look = isBehind(station, planet, isFurther) ? 'hidden' : 'visible';
+            spot.style.visibility = look;
+            if (!line || !panel) {
+                height = null;
+                return;
+            }
+
             const goal = lineHeight(station, planet);
             height = height === null ? goal : THREE.MathUtils.damp(height, goal, FOLLOW_SPEED, dt);
 
@@ -90,8 +101,7 @@ export function createStationLine({ camera, cameraRig, getSystem }: Deps) {
                 ? `M${station.x + SPOT_RADIUS} ${height}`
                 : `M${station.x} ${station.y - Math.sign(away) * SPOT_RADIUS}V${height}`;
             line.setAttribute('d', `${start}H${left - PANEL_GAP}V${end}H${left}`);
-            spot.style.transform = `translate(${station.x.toFixed(1)}px, ${station.y.toFixed(1)}px)`;
-            line.style.opacity = spot.style.opacity = isBehind(station, planet, isFurther) ? '0' : '1';
+            line.style.visibility = look;
         },
     };
 }
