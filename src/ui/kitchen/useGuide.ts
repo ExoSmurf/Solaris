@@ -48,7 +48,8 @@ export function useGuide(kitchen: Kitchen, isReady: boolean) {
         shown.current = lesson?.id ?? null;
         if (!lesson) return;
         const place = middleOf(lesson.at);
-        say(lesson.text, LESSON_TIME);
+        const hasMouse = !window.matchMedia?.('(pointer: coarse)').matches;
+        say((!hasMouse && lesson.onTouch) || lesson.text, LESSON_TIME);
         kitchen.look([
             { at: 'visitor', seconds: 1.5 },
             ...(place ? [{ at: place, seconds: 2.4, isPointing: lesson.id !== 'shape' }] : []),

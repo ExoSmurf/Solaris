@@ -6,6 +6,15 @@ const slow = { timeout: 60_000 };
 test.use({ viewport: { width: 1200, height: 675 } });
 test.setTimeout(240_000);
 
+test('a link to a cooked world opens it in the kitchen, and Undo brings back what was there', async ({ page }) => {
+    const kitchen = page.locator('#kitchenDialog');
+    await page.goto('/world/IHdKD-fxjSUxV47RtrDeAhBePciG8m8XzJkLyVbPQBYWYjVt8HiKT8fXOGNmJTvxRhzkkMo-oKB-TBC8VHeH8tDOghvObDmWdZhArZFQ?test');
+    await expect(kitchen.getByText('Cherry season, Volcano style')).toBeVisible(slow);
+    await expect(page).toHaveURL(/\/commission\?test&kitchen$/);
+    await kitchen.getByRole('button', { name: 'Undo' }).click();
+    await expect(kitchen.getByText('Cherry season, Volcano style')).toBeHidden(slow);
+});
+
 test('the kitchen remembers the world after the page is loaded again', async ({ page }) => {
     const kitchen = page.locator('#kitchenDialog');
     const atoll = kitchen.getByRole('button', { name: 'Atoll' });

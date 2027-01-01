@@ -1,8 +1,11 @@
 import { easterEggs } from '../../config/settings.ts';
 import type { CameraMode } from '../camera/cameraRig.ts';
 import type { Frame, Point } from '../math.ts';
+import { viewportSize } from '../../lib/viewport.ts';
 import type { Scrambler } from '../../lib/scrambleText.ts';
 
+/** Room that the label needs next to the frame, compared with the width of its second line. */
+const LABEL_ROOM = 1.2;
 const PLUTO_LABEL = 'STILL A PLANET TO US';
 
 /**
@@ -91,7 +94,7 @@ export function isClickGesture(down: Point | null, up: Point, tolerance: number)
  * Creates the preview reticle: a frame around the planet under the cursor, with its name.
  * The state goes to `data-state` (hidden / hover); the look and animations are in CSS.
  * @param element - container of the reticle (#targetReticle)
- * @param parts - element for the planet name
+ * @param parts - elements for the planet name and for the line under it
  * @param scrambler - "deciphering" of the name
  * @param config - time of deciphering the name and the start delay in seconds
  * @returns
@@ -99,12 +102,13 @@ export function isClickGesture(down: Point | null, up: Point, tolerance: number)
  */
 export function createTargetReticle(
     element: HTMLElement,
-    parts: { name: HTMLElement },
+    parts: { name: HTMLElement; hint: HTMLElement },
     scrambler: Scrambler,
     config: { scrambleDuration: number; scrambleDelay: number },
 ) {
     let state: 'hidden' | 'hover' = 'hidden';
     let label: string | null = null;
+    let room = 0;
 
     function setState(next: typeof state) {
         if (state === next) return;
@@ -120,8 +124,10 @@ export function createTargetReticle(
             if (name !== label) {
                 label = name;
                 parts.name.textContent = name;
+                room = parts.hint.offsetWidth * LABEL_ROOM;
                 scrambler.reveal([parts.name], config.scrambleDuration, config.scrambleDelay);
             }
+            element.dataset.side = frame.x + frame.size + room > viewportSize().width ? 'left' : 'right';
             setState('hover');
         },
 

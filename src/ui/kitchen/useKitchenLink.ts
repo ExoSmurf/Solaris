@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { isKitchenLink, markKitchen } from '../navigation/address.ts';
+import { dialogAddresses, isKitchenLink, linkedWorldCode, markKitchen } from '../navigation/address.ts';
 
 interface Page {
     isStarted: boolean;
@@ -8,6 +8,13 @@ interface Page {
     isCommissionOpen: boolean;
     startAtCity: () => void;
     openKitchen: () => Promise<void>;
+}
+
+/** Code of the world from the link, which the kitchen puts on the plate. The page then goes on as with a link to the kitchen. */
+export const linkedWorld = linkedWorldCode();
+if (linkedWorld) {
+    history.replaceState(history.state, '', `/${dialogAddresses.commissionDialog}${location.search}`);
+    markKitchen(true);
 }
 
 const isLinked = isKitchenLink();

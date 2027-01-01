@@ -6,6 +6,7 @@ import { preloadImages } from '../../lib/images.ts';
 import type { Render } from '../../lib/renders.ts';
 import { clampView, frameOf, maxZoomOf, visiblePart, WHOLE_IMAGE, zoomView } from '../../lib/zoomPan.ts';
 import type { Frame, View } from '../../lib/zoomPan.ts';
+import { LikeButton } from '../commission/LikeButton.tsx';
 import { Dialog } from '../dialog/Dialog.tsx';
 import { closeTopDialog } from '../dialog/dialogHistory.ts';
 import { useDialogOpen } from '../dialog/useDialogOpen.ts';
@@ -144,12 +145,15 @@ interface ContentProps {
     renders: Render[];
     index: number;
     onIndex: (index: number) => void;
-    onCommission: (render: Render) => void;
+    /** Renders that the client has chosen for the brief. */
+    references: Render[];
+    onLike: (render: Render) => void;
+    onCommission: () => void;
     /** False loads only the render on the screen, to save mobile data. */
     preloadsAll?: boolean;
 }
 
-function ViewerContent({ renders, index, onIndex, onCommission, preloadsAll = true }: ContentProps) {
+function ViewerContent({ renders, index, onIndex, references, onLike, onCommission, preloadsAll = true }: ContentProps) {
     const content = useRef<HTMLDivElement>(null);
     const film = useRef<HTMLDivElement>(null);
     const render = renders[index];
@@ -189,7 +193,7 @@ function ViewerContent({ renders, index, onIndex, onCommission, preloadsAll = tr
                     <p className={`${styles.hint} ${styles.phoneOnly}`} aria-hidden="true">Swipe for more</p>
                 </>
             )}
-            <div className={styles.bottom}>
+            <div className={styles.bottom} data-chosen={references.length > 0}>
                 <div className={styles.film} ref={film}>
                     {renders.length > 1 && renders.map(({ src, number }, i) => (
                         <button
@@ -202,7 +206,8 @@ function ViewerContent({ renders, index, onIndex, onCommission, preloadsAll = tr
                     ))}
                 </div>
                 <CopyLink key={render.address} address={render.address} />
-                <button className="btn btn-main" onClick={() => onCommission(render)}>I want one like this</button>
+                <LikeButton render={render} references={references} onToggle={onLike} />
+                {references.length > 0 && <button className="btn" onClick={onCommission}>Commission ({references.length})</button>}
             </div>
         </div>
     );

@@ -11,6 +11,8 @@ export function DepthScale({ scene }: { scene: SolarScene }) {
     const current = levelOf(snapshot);
     const hasPlanet = (current === 'planet' || current === 'renders') && bodyId !== null;
 
+    const isUnexplored = hasPlanet && !bodyInfo[bodyId].images?.length;
+
     function goToPlanet() {
         if (current === 'renders') scene.setFocus(false);
         if (!hasPlanet) scene.next();
@@ -19,8 +21,8 @@ export function DepthScale({ scene }: { scene: SolarScene }) {
     const levels = [
         { id: 'stars', label: 'Stars', detail: 'Reviews', go: () => scene.showStars() },
         { id: 'system', label: 'System', detail: `${visibleBodies(solarNo).length - 1} worlds`, go: () => scene.showOverview() },
-        { id: 'planet', label: 'Planet', detail: hasPlanet ? bodyInfo[bodyId].name : 'Pick a world', go: goToPlanet },
-        { id: 'renders', label: 'Renders', detail: hasPlanet ? renderCount(bodyId) : '', go: () => scene.setFocus(true) },
+        { id: 'planet', label: 'Planet', detail: hasPlanet ? bodyInfo[bodyId].name : 'Next world', go: goToPlanet },
+        { id: 'renders', label: isUnexplored ? 'Close up' : 'Renders', detail: hasPlanet ? renderCount(bodyId) : '', go: () => scene.setFocus(true) },
     ];
 
     return (

@@ -1,41 +1,11 @@
 import * as THREE from 'three';
 import { cooking } from '../../config/kitchen.ts';
 import { createBreaks } from '../breaks.ts';
-import { blocks, isLava, toRgb } from './blocks.ts';
-import type { Family } from './blocks.ts';
+import { toRgb } from './blocks.ts';
 import { sendCopies } from './copies.ts';
-import { HALF, columnOf, distanceBetween, hash, pick, rowOf } from './ground.ts';
-import type { Ground } from './ground.ts';
-
-/** Kinds in the order of the jar with trees. The first item of the jar picks what fits the ground. */
-export const propKinds = ['oak', 'autumn', 'cherry', 'snowy', 'palm', 'swamp', 'strange', 'boulder', 'redBoulder', 'birch', 'spruce', 'acacia', 'giant', 'cactus', 'dead', 'log', 'bush', 'mushroom', 'crystal', 'ice'] as const;
-export type PropKind = typeof propKinds[number];
-
-/** One tree or rock as blocks. `blocks` has five numbers for each: the place, the color and the faces that can be seen. */
-interface PropModel {
-    size: [number, number, number];
-    colors: string[];
-    blocks: number[];
-    middle: [number, number];
-    /** How deep the roots go. */
-    sink: number;
-}
-
-export type PropModels = Record<PropKind, PropModel[]>;
-
-export interface Prop {
-    kind: PropKind;
-    model: number;
-    cell: number;
-    y: number;
-    /** How high above its place it still is. */
-    fall: number;
-    speed: number;
-    turn: number;
-    isBurnt: boolean;
-}
-
-export type Props = Awaited<ReturnType<typeof createProps>>;
+import { HALF, columnOf, hash, rowOf } from './ground.ts';
+import { drop, propKinds } from './trees.ts';
+import type { Prop, PropKind, PropModel, PropModels, Trees } from './trees.ts';
 
 /** Faces of a block: the way out and the corners. */
 const FACES = [
@@ -46,21 +16,6 @@ const FACES = [
     { way: [0, 0, 1], corners: [0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1] },
     { way: [0, 0, -1], corners: [0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0] },
 ];
-
-const FITS_BLOCK: Record<string, PropKind[]> = {
-    savanna: ['acacia', 'acacia', 'bush', 'dead'],
-    jungle: ['giant', 'oak', 'bush', 'oak'],
-    'forest floor': ['autumn', 'spruce', 'log', 'birch'],
-    mycelium: ['mushroom'],
-    moss: ['oak', 'log', 'bush', 'spruce'],
-    'soul sand': ['dead'],
-    'red sand': ['redBoulder', 'cactus', 'dead'],
-    'blue ice': ['ice'],
-    ice: ['ice'],
-    amethyst: ['crystal'],
-};
-const DROP_HEIGHT = 110;
-const GRAVITY = 300;
 
 /** Joins the visible faces of all blocks into one geometry, with the light under the crown already in the colors. */
 export function propGeometry({ size, colors, blocks: list, middle }: PropModel) {
@@ -93,19 +48,16 @@ export function propGeometry({ size, colors, blocks: list, middle }: PropModel) 
 }
 
 /**
- * Trees and rocks on the plate. Every model is one mesh, and a planted tree is only a place in its list of copies.
- * @param onBurn - called with the cell where a tree catches fire
+ * Draws the trees and rocks. Every model is one mesh, and a planted tree is only a place in its list of copies.
+ * On the screen every tree falls at its own pace, because the next click puts all of them on the ground in the simulation at once.
  */
-export async function createProps(models: PropModels, material: THREE.Material, ground: Ground, onBurn: (cell: number) => void) {
-    const { height, water, stream, block, isPlate } = ground;
+export async function createProps(models: PropModels, material: THREE.Material, trees: Trees) {
     const group = new THREE.Group();
     const meshes = {} as Record<PropKind, THREE.InstancedMesh[]>;
     const matrix = new THREE.Matrix4();
     const fresh = new THREE.Color('#fff');
     const burnt = new THREE.Color(0.13, 0.11, 0.11);
     const takeBreak = createBreaks();
-    let placed: Prop[] = [];
-    let isChanged = true;
 
     for (const kind of propKinds) {
         meshes[kind] = [];
@@ -121,90 +73,40 @@ export async function createProps(models: PropModels, material: THREE.Material, 
         }
     }
     const allMeshes = Object.values(meshes).flat();
+    const falls = new Map<Prop, Pick<Prop, 'fall' | 'speed'>>();
 
-    const modelOf = ({ kind, model }: Pick<Prop, 'kind' | 'model'>) => models[kind][model];
-    const reach = ({ size }: PropModel) => Math.max(4, Math.max(size[0], size[2]) * 0.42);
-
-    function whatFits(cell: number): PropKind {
-        const { name, family } = blocks[block[cell]];
-        if (name in FITS_BLOCK) return pick(FITS_BLOCK[name]);
-        const onBurntGround = () => pick<PropKind>(['dead', 'strange', 'strange']);
-        const byFamily: Partial<Record<Family, () => PropKind>> = {
-            grass: () => (ground.isNearWater(cell, 12) && Math.random() < 0.4 ? 'swamp' : pick(['oak', 'oak', 'birch', 'bush', 'boulder'])),
-            sand: () => (ground.isNearWater(cell, 14) || Math.random() < 0.3 ? 'palm' : pick(['cactus', 'cactus', 'redBoulder'])),
-            snow: () => 'snowy',
-            lava: onBurntGround,
-            ash: onBurntGround,
-            obsidian: onBurntGround,
-        };
-        return byFamily[family]?.() ?? 'boulder';
+    /** Moves the trees that are in the air on the screen, and adds the new ones. */
+    function fall(dt: number) {
+        for (const [prop, body] of falls) {
+            if (!drop(body, dt)) falls.delete(prop);
+        }
+        for (const prop of trees.placed) {
+            if (prop.fall > 0 && !falls.has(prop)) falls.set(prop, { fall: prop.fall, speed: prop.speed });
+        }
     }
 
     return {
         group,
 
-        /** All planted trees and rocks. */
-        get placed() { return placed; },
+        /** Whether a tree is in the air on the screen. */
+        get isFalling() { return falls.size > 0; },
 
-        /** Replaces all trees, for example with the ones from before the last stroke. */
-        replace(props: Prop[]) {
-            placed = props;
-            isChanged = true;
+        /** Puts all trees on the ground. */
+        land() {
+            falls.clear();
         },
 
-        /** Plants a tree that falls from above. Without a kind it picks one that fits the ground. */
-        plant(cell: number, wanted?: PropKind) {
-            if (!isPlate[cell] || water[cell] || stream[cell] || placed.length >= cooking.maxProps || ground.steepness(cell) > 3) return;
-            const kind = wanted ?? whatFits(cell);
-            const model = Math.floor(Math.random() * models[kind].length);
-            const size = reach(models[kind][model]);
-            if (placed.some((other) => distanceBetween(other.cell, cell) < (reach(modelOf(other)) + size) * 0.8)) return;
-            placed.push({ kind, model, cell, y: height[cell], fall: DROP_HEIGHT, speed: 0, turn: Math.floor(Math.random() * 4), isBurnt: isLava(block[cell]) && kind !== 'strange' });
-            isChanged = true;
-        },
-
-        /** Puts the trees near the brush back on the ground after it moved. */
-        followGround(cell: number, radius: number) {
-            for (const prop of placed) {
-                if (prop.fall || prop.y === height[prop.cell] || distanceBetween(prop.cell, cell) >= radius + 3) continue;
-                prop.y = height[prop.cell];
-                isChanged = true;
-            }
-        },
-
-        /** Lets the trees fall, drown and burn. */
-        update(dt: number) {
-            for (const prop of placed) {
-                if (prop.fall <= 0 && !prop.speed) continue;
-                prop.speed += GRAVITY * dt;
-                prop.fall -= prop.speed * dt;
-                if (prop.fall <= 0) {
-                    prop.fall = 0;
-                    prop.speed = prop.speed > 60 ? -prop.speed * 0.16 : 0;
-                }
-                isChanged = true;
-            }
-            const alive = placed.filter(({ cell }) => water[cell] < 5);
-            if (alive.length !== placed.length) isChanged = true;
-            placed = alive;
-            for (const prop of placed) {
-                if (prop.isBurnt || prop.kind === 'strange' || !isLava(block[prop.cell])) continue;
-                prop.isBurnt = true;
-                isChanged = true;
-                onBurn(prop.cell);
-            }
-        },
-
-        /** Sends the changed places to the GPU. Returns whether anything changed. */
-        draw() {
-            if (!isChanged) return false;
-            isChanged = false;
+        /** Moves the falling trees by this many seconds and sends the changed places to the GPU. Returns whether anything changed. */
+        draw(dt = 0) {
+            const wasFalling = falls.size > 0;
+            fall(dt);
+            if (!trees.takeChange() && !wasFalling) return false;
             for (const mesh of allMeshes) mesh.count = 0;
-            for (const prop of placed) {
+            for (const prop of trees.placed) {
                 const mesh = meshes[prop.kind][prop.model];
                 if (mesh.count >= cooking.maxCopies) continue;
                 matrix.makeRotationY((prop.turn * Math.PI) / 2);
-                matrix.setPosition(columnOf(prop.cell) - HALF + 0.5, prop.y - modelOf(prop).sink + prop.fall, rowOf(prop.cell) - HALF + 0.5);
+                matrix.setPosition(columnOf(prop.cell) - HALF + 0.5, prop.y - models[prop.kind][prop.model].sink + (falls.get(prop)?.fall ?? 0), rowOf(prop.cell) - HALF + 0.5);
                 mesh.setMatrixAt(mesh.count, matrix);
                 mesh.setColorAt(mesh.count, prop.isBurnt ? burnt : fresh);
                 mesh.count += 1;
@@ -215,17 +117,6 @@ export async function createProps(models: PropModels, material: THREE.Material, 
             }
             return true;
         },
-
-        /** The usual color of this tree and how high it stands over the ground, for a view from far away. */
-        crownOf(prop: Prop) {
-            const { colors, blocks: list, size, sink } = modelOf(prop);
-            const counts = colors.map(() => 0);
-            for (let i = 3; i < list.length; i += 5) counts[list[i]] += 1;
-            return { color: prop.isBurnt ? '#211c1c' : colors[counts.indexOf(Math.max(...counts))], height: size[1] - sink };
-        },
-
-        /** Height of the highest block of this tree. */
-        topOf: (prop: Prop) => prop.y + modelOf(prop).size[1],
 
         /** Frees the GPU memory. */
         dispose() {

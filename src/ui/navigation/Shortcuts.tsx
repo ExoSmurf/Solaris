@@ -20,6 +20,7 @@ const groups = [
     {
         title: 'Kitchen',
         keys: [
+            { keys: ['Mouse'], action: 'Pour: hold it over the plate' },
             { keys: ['[', ']'], action: 'Smaller or bigger brush' },
             { keys: ['Ctrl', 'Z'], action: 'Undo' },
         ],

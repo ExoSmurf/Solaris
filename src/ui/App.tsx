@@ -1,15 +1,16 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { OrderedWorld } from '../lib/orderedWorld.ts';
 import { preloadSmallImages } from '../lib/images.ts';
 import { issPhotos } from '../lib/issPhotos.ts';
-import { addRender, allRenders, removeRender } from '../lib/renders.ts';
-import type { Render } from '../lib/renders.ts';
+import { allRenders } from '../lib/renders.ts';
+import { useCourier } from '../hooks/useCourier.ts';
+import { useReferences } from '../hooks/useReferences.ts';
 import { useSolar } from '../hooks/useSolar.ts';
 import type { SolarScene } from '../scene/createSolarScene.ts';
 import type { CookedWorld, Kitchen } from '../scene/kitchen/createKitchen.ts';
 import { CityLabel } from './commission/CityLabel.tsx';
 import { Commission } from './commission/Commission.tsx';
-import { isDialogOpen, openDialogWithHistory, swapTopDialog } from './dialog/dialogHistory.ts';
+import { closeTopDialog, isDialogOpen, openDialogWithHistory, swapTopDialog } from './dialog/dialogHistory.ts';
 import { useDialogOpen } from './dialog/useDialogOpen.ts';
 import { EntryScreen } from './entry/EntryScreen.tsx';
 import { ErrorScreen } from './entry/ErrorScreen.tsx';
@@ -38,7 +39,10 @@ const COVER_DELAY = 300;
 export function App({ scene }: { scene: SolarScene }) {
     const { hasError, isAway, hasCity, hasNoCity, isLoaded } = useSolar(scene);
     const [isStarted, setIsStarted] = useState(false);
-    const [references, setReferences] = useState<Render[]>([]);
+    const { references, removeReference, toggleReference } = useReferences();
+    const commissionButton = useRef<HTMLButtonElement>(null);
+    const courierCanvas = useRef<HTMLCanvasElement>(null);
+    const storedCount = useCourier(scene, references, commissionButton, courierCanvas);
     const [step, setStep] = useState(0);
     const [kitchen, setKitchen] = useState<Kitchen | null>(null);
     const [world, setWorld] = useState<OrderedWorld | null>(null);
@@ -46,7 +50,7 @@ export function App({ scene }: { scene: SolarScene }) {
     const isKitchenOpen = useDialogOpen('kitchenDialog');
     const isPlanetViewerOpen = useDialogOpen('planetViewer');
     const isGalleryViewerOpen = useDialogOpen('galleryViewer');
-    const isCovered = isPlanetViewerOpen || isGalleryViewerOpen;
+    const isCovered = (isPlanetViewerOpen || isGalleryViewerOpen) && !isCommissionOpen;
     useNavigationKeys(scene, isStarted);
     const visit = useAddress(scene, isStarted);
     usePageTitle(scene, isStarted);
@@ -116,19 +120,34 @@ export function App({ scene }: { scene: SolarScene }) {
         document.body.toggleAttribute('data-arriving', isArriving);
     }, [isArriving]);
 
-    function commissionLike(render: Render) {
-        setReferences((liked) => addRender(liked, render));
-        openDialogWithHistory('commissionDialog');
+    const openCommission = () => openDialogWithHistory('commissionDialog');
+
+    function cook() {
+        openCommission();
+        openKitchen().catch(console.error);
     }
+
+    function showReviews() {
+        if (isDialogOpen('commissionDialog')) closeTopDialog();
+        visit('reviews');
+    }
+
+    /** The row that opened the kitchen changes after an order, so the browser cannot give the focus back to it. */
+    function focusCommission() {
+        if (document.activeElement === document.body) document.querySelector<HTMLElement>('#commissionDialog h2')?.focus();
+    }
+
+    const likes = { references, onLike: toggleReference, onCommission: openCommission };
 
     return (
         <>
             <EntryScreen scene={scene} isStarted={isStarted} onStart={start} />
-            <TopBar />
+            <TopBar referenceCount={storedCount} onReviews={showReviews} commissionButton={commissionButton} />
+            <canvas ref={courierCanvas} id="courier" aria-hidden="true" />
             <div id="systemUi">
                 <DepthScale scene={scene} />
                 <PlanetTag scene={scene} />
-                <PlanetPanel scene={scene} onVisit={visit} onCommission={commissionLike} />
+                <PlanetPanel scene={scene} onVisit={visit} onCook={hasCity ? cook : undefined} {...likes} />
                 <ReviewSky scene={scene} />
                 <SkyDock scene={scene} />
                 <Dock scene={scene} />
@@ -136,19 +155,22 @@ export function App({ scene }: { scene: SolarScene }) {
             <CityLabel step={step} world={world} />
             <Footer scene={scene} />
             <div>
-                <Gallery onCommission={commissionLike} onFlyTo={isStarted ? visit : undefined} />
+                <Gallery {...likes} onFlyTo={isStarted ? visit : undefined} />
                 <Commission
                     references={references}
-                    onRemoveReference={(render) => setReferences((liked) => removeRender(liked, render))}
+                    onRemoveReference={removeReference}
                     onAddReference={() => swapTopDialog('galleryDialog')}
                     world={world}
                     onRemoveWorld={() => setWorld(null)}
                     onOpenKitchen={isStarted && hasCity ? openKitchen : undefined}
+                    isPlateFull={Boolean(kitchen?.getSnapshot().ticket.length)}
+                    kitchenNote={isStarted ? undefined : 'Press Start, and you can also cook a 3D sketch of it here.'}
                     isBeside={isStarted}
+                    onReviews={showReviews}
                     onStepChange={setStep}
                 />
                 <Shortcuts />
-                <KitchenDialog kitchen={kitchen} onOrder={order} />
+                <KitchenDialog kitchen={kitchen} onOrder={order} onClose={focusCommission} />
             </div>
             <ScanToast scene={scene} />
             <PrintSheet scene={scene} />

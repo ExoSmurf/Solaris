@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent } from 'react';
-import { jars, shapingTools } from '../../config/kitchen.ts';
+import { jars, handTools } from '../../config/kitchen.ts';
 import type { JarName, Tool } from '../../config/kitchen.ts';
 import { releaseFocus } from '../navigation/keyboard.ts';
 import { BlockIcon } from './BlockIcon.tsx';
@@ -44,7 +44,7 @@ export function Jars({ tool, kinds, onChoose }: Props) {
 
     return (
         <div ref={bar} className={styles.jars} data-lesson="jars">
-            {shapingTools.map(({ tool: name, label }) => (
+            {handTools.map(({ tool: name, label }) => (
                 <button key={name} className={styles.tool} data-tool={name} aria-pressed={tool === name} onClick={(event) => { onChoose(name); releaseFocus(event); }}>
                     <BlockIcon tool={name} />
                     {label}

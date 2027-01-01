@@ -143,7 +143,7 @@ function syncWithHistory() {
  * Connects Escape and the Back button to closing dialogs.
  */
 export function initDialogHistory() {
-    history.replaceState({ dialogDepth: 0 }, '');
+    history.replaceState({ ...history.state, dialogDepth: 0 }, '');
     window.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') closeTopDialog();
     });

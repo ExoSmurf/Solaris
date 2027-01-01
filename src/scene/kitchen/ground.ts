@@ -1,5 +1,7 @@
 import { plate } from '../../config/kitchen.ts';
 import { STONE } from './blocks.ts';
+import type { Random } from './random.ts';
+import { cos, lengthOf, sin } from './steadyMath.ts';
 
 export const SIZE = plate.size;
 export const HALF = SIZE / 2;
@@ -23,7 +25,7 @@ export function hash(x: number, y: number, z: number) {
 }
 
 /** A random item of the list. */
-export const pick = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
+export const pick = <T>(list: readonly T[], random: Random) => list[Math.floor(random() * list.length)];
 
 /** Column of the cell, from 0. */
 export const columnOf = (cell: number) => cell % SIZE;
@@ -31,7 +33,7 @@ export const columnOf = (cell: number) => cell % SIZE;
 export const rowOf = (cell: number) => (cell / SIZE) | 0;
 
 /** Distance between two cells on the grid. */
-export const distanceBetween = (a: number, b: number) => Math.hypot(columnOf(a) - columnOf(b), rowOf(a) - rowOf(b));
+export const distanceBetween = (a: number, b: number) => lengthOf(columnOf(a) - columnOf(b), rowOf(a) - rowOf(b));
 
 /** Steps from a cell to all the cells of a disc around it. */
 export function disc(radius: number) {
@@ -64,7 +66,7 @@ export function createGround() {
     for (let cell = 0; cell < CELLS; cell += 1) {
         const x = columnOf(cell);
         const z = rowOf(cell);
-        const far = Math.hypot(x - HALF + 0.5, z - HALF + 0.5);
+        const far = lengthOf(x - HALF + 0.5, z - HALF + 0.5);
         const isInside = x > 0 && z > 0 && x < SIZE - 1 && z < SIZE - 1;
         isPlate[cell] = far < plate.radius && isInside ? 1 : 0;
         isRim[cell] = far < plate.radius && far > plate.radius - 1.6 ? 1 : 0;
@@ -146,8 +148,8 @@ export function createGround() {
 export function lowestAtEdge(height: Int16Array, isPlate: Uint8Array) {
     let lowest = -1;
     for (let angle = 0; angle < 360; angle += 1) {
-        const z = (HALF + Math.sin(angle / 57.3) * (plate.radius - 6)) | 0;
-        const x = (HALF + Math.cos(angle / 57.3) * (plate.radius - 6)) | 0;
+        const z = (HALF + sin(angle / 57.3) * (plate.radius - 6)) | 0;
+        const x = (HALF + cos(angle / 57.3) * (plate.radius - 6)) | 0;
         const cell = z * SIZE + x;
         if (isPlate[cell] && (lowest < 0 || height[cell] < height[lowest])) lowest = cell;
     }

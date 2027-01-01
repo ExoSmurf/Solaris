@@ -199,8 +199,8 @@
 
 :global(.phone) .image {
     position: absolute;
-    inset: 7.2rem 0 18rem;
-    width: min(100%, (100dvh - 25.2rem) * var(--ratio));
+    inset: 7.2rem 0 calc(18rem + var(--second-row));
+    width: min(100%, (100dvh - 25.2rem - var(--second-row)) * var(--ratio));
     height: auto;
     aspect-ratio: var(--ratio);
     margin: auto;
@@ -228,7 +228,7 @@
 
 :global(.phone) :is(.previous, .next) {
     top: auto;
-    bottom: 7.8rem;
+    bottom: calc(7.8rem + var(--second-row));
     width: calc(50% - 2rem);
     height: 5rem;
     padding: 0;
@@ -245,7 +245,7 @@
 
 :global(.phone) .hint {
     position: absolute;
-    inset: auto 0 14rem;
+    inset: auto 0 calc(14rem + var(--second-row));
     margin: 0;
     color: var(--text-muted);
     font-size: var(--font-sm);
@@ -257,7 +257,17 @@
     visibility: hidden;
 }
 
+:global(.phone) .content {
+    --second-row: 0rem;
+}
+
+/* The way to the commission needs one more row of buttons. */
+:global(.phone) .content:has([data-chosen='true']) {
+    --second-row: 5.8rem;
+}
+
 :global(.phone) .bottom {
+    flex-wrap: wrap;
     gap: 0.8rem;
     height: auto;
     padding: 0 1.6rem 2rem;
@@ -266,6 +276,15 @@
 :global(.phone) .bottom button {
     flex: auto;
     padding: 0;
+}
+
+:global(.phone) .bottom [data-like] {
+    order: -1;
+    flex-basis: 60%;
+}
+
+:global(.phone) [data-chosen='true'] [data-like] {
+    flex-basis: 100%;
 }
 
 :global(.phone) .film {
@@ -293,19 +312,23 @@
     }
 
     :global(.phone) :is(.previous, .next) {
-        bottom: 13.6rem;
+        bottom: calc(13.6rem + var(--second-row));
         width: calc(var(--side) / 2 - 2rem);
     }
 
     :global(.phone) .hint {
-        bottom: 19.8rem;
+        bottom: calc(19.8rem + var(--second-row));
         left: calc(100% - var(--side));
     }
 
     :global(.phone) .bottom {
         left: calc(100% - var(--side));
-        flex-direction: column;
+        flex-flow: column nowrap;
         align-items: stretch;
+    }
+
+    :global(.phone) .bottom [data-like] {
+        flex-basis: auto;
     }
 
     :global(.phone) .map {

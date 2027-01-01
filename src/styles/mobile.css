@@ -32,7 +32,10 @@ html:has(dialog[open]) {
 body {
     font-size: var(--font-md);
     line-height: 1.4;
-    user-select: auto;
+}
+
+textarea {
+    user-select: text;
 }
 
 .link {

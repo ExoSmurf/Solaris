@@ -4,7 +4,7 @@ import type { Rgb } from './blocks.ts';
 import { createCubes } from './drops.ts';
 import { HALF, SIZE, columnOf, hash, rowOf } from './ground.ts';
 import type { Ground } from './ground.ts';
-import type { Props } from './props.ts';
+import type { Trees } from './trees.ts';
 
 interface Column {
     /** Height in big blocks. */
@@ -57,7 +57,7 @@ export function createMiniature(step: number, clipping: THREE.MaterialParameters
         mesh,
 
         /** Builds the world again from what lies on the plate now. */
-        build(ground: Ground, { placed, crownOf }: Props) {
+        build(ground: Ground, { placed, crownOf }: Pick<Trees, 'placed' | 'crownOf'>) {
             const columns = Array.from({ length: side * side }, (_, i) => measure(ground, i % side, Math.floor(i / side)));
             const topAt = (x: number, z: number) => (x < 0 || z < 0 || x >= side || z >= side ? 0 : columns[z * side + x]?.top ?? 0);
             const place = (x: number, y: number, z: number, color: Rgb) =>

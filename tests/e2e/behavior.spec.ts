@@ -295,6 +295,28 @@ test('dragging with the left button turns the planet, choosing its render turns 
     await expect.poll(async () => Math.abs(await place() - before)).toBeLessThan(4);
 });
 
+test('a render in the strip stays out while the cursor is at its right edge, and can be clicked there', async ({ page }) => {
+    await flyTo(page, 'Earth');
+    await goToLevel(page, 'Renders');
+    const layer = page.getByRole('button', { name: 'Render 4', exact: true });
+    await page.getByRole('region', { name: 'Earth' }).evaluate((panel) => Promise.all(panel.getAnimations().map(({ finished }) => finished)));
+    const { x, y, width, height } = await boxOf(layer);
+    await page.mouse.move(x + width - 2, y + height / 2);
+    await expect.poll(async () => (await boxOf(layer)).x).toBeLessThan(x - 3);
+    const places = await layer.evaluate(async (element) => {
+        const xs: number[] = [];
+        for (let i = 0; i < 40; i++) {
+            xs.push(element.getBoundingClientRect().x);
+            await new Promise(requestAnimationFrame);
+        }
+        return xs.slice(20);
+    });
+    expect(Math.max(...places) - Math.min(...places)).toBeLessThan(0.1);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(layer).toHaveAttribute('aria-current', 'true');
+});
+
 test('other planets cannot be picked by accident at the renders level', async ({ page }) => {
     await flyTo(page, 'Saturn');
     await goToLevel(page, 'Renders');
@@ -302,7 +324,7 @@ test('other planets cannot be picked by accident at the renders level', async ({
     for (let x = 0.15; x < 0.6; x += 0.05) {
         for (let y = 0.2; y < 0.8; y += 0.1) {
             await page.mouse.move(width * x, height * y);
-            expect(await page.locator('canvas').evaluate((canvas) => canvas.style.cursor)).not.toBe('crosshair');
+            expect(await page.locator('#container3D canvas').evaluate((canvas) => canvas.style.cursor)).not.toBe('crosshair');
         }
     }
 });
@@ -312,11 +334,13 @@ test('Commission goes through its steps and Escape closes it', async ({ page, co
     await page.getByRole('button', { name: 'Gallery' }).click();
     await page.getByRole('button', { name: 'Open Earth, render 3 of 8' }).click();
     await page.locator('#galleryViewer').getByRole('button', { name: 'I want one like this' }).click();
+    await expect(page.locator('#commissionDialog')).toBeHidden();
+    await page.locator('#galleryViewer').getByRole('button', { name: 'Commission (1)' }).click();
     const dialog = page.locator('#commissionDialog');
     await expect(dialog).toContainText('Earth, render 3 of 8');
     await dialog.getByRole('button', { name: 'Copy and continue' }).click();
     await expect(dialog).toContainText('Your brief is copied');
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Reference: Earth, render 3 of 8\nPurpose/);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^\*\*Reference:\*\* \[Earth, render 3 of 8\]\(http\S+\/earth\/\S+\)\n\n\*\*Purpose/);
     await dialog.getByRole('button', { name: 'Next' }).click();
     await expect(dialog.getByRole('heading', { name: 'What happens next' })).toBeFocused();
     await page.keyboard.press('Escape');
@@ -381,6 +405,26 @@ test('a link leads to a planet of the other system, and dialogs keep their own a
     await expect(page).toHaveURL(/\/pyrox\?test$/);
     await page.goForward();
     await expect(page.locator('#galleryDialog')).toBeVisible();
+});
+
+test('Back from a planet and from the reviews leads to the system, and not out of the page', async ({ page }) => {
+    const mode = () => page.evaluate(() => window.__solar.cameraMode);
+    await flyTo(page, 'Earth');
+    await flyTo(page, 'Venus');
+    await page.goBack();
+    await expect.poll(mode, { timeout: 60_000 }).toBe('overview');
+    await waitForIdle(page);
+    await expect(page).toHaveURL(/\/\?test$/);
+    await page.goForward();
+    await expect.poll(() => page.evaluate(() => window.__solar.planet), { timeout: 60_000 }).toBe(1);
+    await waitForIdle(page);
+    await page.keyboard.press('Escape');
+    await expect.poll(mode, { timeout: 60_000 }).toBe('overview');
+    await goToLevel(page, 'Stars');
+    await expect(page).toHaveURL(/\/reviews\?test$/);
+    await page.goBack();
+    await expect.poll(mode, { timeout: 60_000 }).toBe('overview');
+    await expect(page).toHaveURL(/\/\?test$/);
 });
 
 test('the page for a wrong address leads back to the system and to a commission', async ({ page }) => {

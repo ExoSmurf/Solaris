@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react';
-import { addRender, removeRender, rendersOf } from '../../lib/renders.ts';
+import { useReferences } from '../../hooks/useReferences.ts';
+import { rendersOf } from '../../lib/renders.ts';
 import type { Render } from '../../lib/renders.ts';
 import { Commission } from '../commission/Commission.tsx';
 import { closeTopDialog, openDialogWithHistory } from '../dialog/dialogHistory.ts';
 import { RenderViewer } from '../viewer/RenderViewer.tsx';
+import { linkedWorldCode } from '../navigation/address.ts';
 import { ClientReviews } from './ClientReviews.tsx';
 import styles from './MobilePage.module.css';
 import { UnmappedWorlds } from './UnmappedWorlds.tsx';
@@ -15,8 +17,9 @@ const VIEWER_ID = 'phoneViewer';
 const renderTotal = mappedWorlds.reduce((sum, { renders }) => sum + renders.length, 0);
 
 export function MobilePage() {
+    const [worldCode] = useState(linkedWorldCode);
     const [shown, setShown] = useState<{ renders: Render[]; index: number } | null>(null);
-    const [references, setReferences] = useState<Render[]>([]);
+    const { references, removeReference, toggleReference } = useReferences();
 
     const openRender = useCallback((bodyId: string, index: number) => {
         setShown({ renders: rendersOf(bodyId), index });
@@ -24,10 +27,7 @@ export function MobilePage() {
     }, []);
     usePhoneAddress(openRender);
 
-    function commission(render?: Render) {
-        if (render) setReferences((liked) => addRender(liked, render));
-        openDialogWithHistory('commissionDialog');
-    }
+    const openCommission = () => openDialogWithHistory('commissionDialog');
 
     return (
         <>
@@ -39,6 +39,13 @@ export function MobilePage() {
                     <p className={styles.count}>{renderTotal} renders from {mappedWorlds.length} worlds</p>
                 </header>
                 <main>
+                    {worldCode && (
+                        <section className={styles.linked}>
+                            <h2>A world from the kitchen</h2>
+                            <img src={`/world/${worldCode}/picture.png`} alt="The cooked world" width={1200} height={630} />
+                            <p>Open this link on a computer to look around it in 3D.</p>
+                        </section>
+                    )}
                     {mappedWorlds.map((world) => (
                         <WorldSection key={world.id} world={world} onOpen={(index) => openRender(world.id, index)} />
                     ))}
@@ -52,7 +59,7 @@ export function MobilePage() {
             </div>
 
             <div className={styles.action}>
-                <button className="btn btn-main" onClick={() => commission()}>Commission a world</button>
+                <button className="btn btn-main" onClick={openCommission}>Commission a world{references.length > 0 && ` (${references.length})`}</button>
             </div>
 
             <RenderViewer
@@ -61,12 +68,14 @@ export function MobilePage() {
                 index={shown?.index ?? null}
                 preloadsAll={false}
                 onIndex={(index) => setShown((current) => current && { ...current, index })}
-                onCommission={commission}
+                references={references}
+                onLike={toggleReference}
+                onCommission={openCommission}
                 onClose={() => setShown(null)}
             />
             <Commission
                 references={references}
-                onRemoveReference={(render) => setReferences((liked) => removeRender(liked, render))}
+                onRemoveReference={removeReference}
                 onAddReference={closeTopDialog}
             />
         </>

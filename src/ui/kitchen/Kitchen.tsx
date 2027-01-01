@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { brushes } from '../../config/kitchen.ts';
 import type { Tool } from '../../config/kitchen.ts';
+import { copyText } from '../../lib/clipboard.ts';
+import { worldUrl } from '../../lib/orderedWorld.ts';
 import type { CookedWorld, Kitchen as KitchenScene } from '../../scene/kitchen/createKitchen.ts';
 import { closeTopDialog, isDialogOpen } from '../dialog/dialogHistory.ts';
 import { Jars } from './Jars.tsx';
@@ -13,15 +15,29 @@ interface Props {
     onOrder: (world: CookedWorld) => void;
 }
 
+const LEAD = 'Cook a rough version of your world. I will build the real one.';
+const ABOUT_LINKED = {
+    exact: LEAD,
+    simple: 'This world is simplified, because it had too many changes for a link. A picture from its author shows more.',
+    different: 'Your browser made this world a bit differently than the one of its author.',
+};
+
 /** The kitchen over the plate: shapes, jars, the ticket and the guide. The plate itself is drawn by the scene. */
 export function Kitchen({ kitchen, onOrder }: Props) {
-    const { tool, kinds, size, shape, name, note, ticket, isReady, isServed, canUndo, hasPoured, hasTurned, isGuideAway } = useSyncExternalStore(kitchen.subscribe, kitchen.getSnapshot);
+    const { tool, kinds, size, shape, name, note, ticket, isReady, isServed, canUndo, hasPoured, hasTurned, isGuideAway, accuracy } = useSyncExternalStore(kitchen.subscribe, kitchen.getSnapshot);
     const surface = useRef<HTMLDivElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
+    const addButton = useRef<HTMLButtonElement>(null);
     const [isOrdering, setIsOrdering] = useState(false);
+    const [isPacking, setIsPacking] = useState(false);
+    const [linkNote, setLinkNote] = useState('');
     const { text, learn, poke } = useGuide(kitchen, isReady);
 
     useEffect(() => kitchen.attach(surface.current!, canvas.current!), [kitchen]);
+
+    useEffect(() => {
+        if (isServed) addButton.current?.focus();
+    }, [isServed]);
 
     useEffect(() => {
         if (hasPoured) learn('pour');
@@ -58,7 +74,23 @@ export function Kitchen({ kitchen, onOrder }: Props) {
 
     function serve() {
         kitchen.serve();
+        setLinkNote('');
         learn('serve');
+    }
+
+    async function copyLink() {
+        if (isPacking) return;
+        setIsPacking(true);
+        try {
+            const { code, isExact } = await kitchen.share();
+            if (!(await copyText(worldUrl(code)))) setLinkNote('Could not copy the link. Try again.');
+            else setLinkNote(isExact ? 'Link copied.' : 'Link copied, but it shows a simplified world, because yours has too many changes. Send a screenshot too.');
+        } catch (error) {
+            console.error(error);
+            setLinkNote('Could not copy the link. Try again.');
+        } finally {
+            setIsPacking(false);
+        }
     }
 
     async function order() {
@@ -82,14 +114,16 @@ export function Kitchen({ kitchen, onOrder }: Props) {
                 <section className={styles.dish} aria-live="polite">
                     <h2>{name}</h2>
                     <p>{note}</p>
-                    <button className="btn btn-main" disabled={isOrdering} onClick={order}>Order this world</button>
+                    <button className="btn btn-main" disabled={isOrdering} onClick={order} ref={addButton}>Add to my brief</button>
+                    <button className="btn" aria-disabled={isPacking} onClick={copyLink}>{isPacking ? 'Packing...' : 'Copy link'}</button>
+                    <p role="status" hidden={!linkNote}>{linkNote}</p>
                     <button className="btn" onClick={kitchen.goOnCooking}>Cook some more</button>
                 </section>
             ) : (
                 <>
                     <header className={styles.title} data-lesson="title">
                         <h2>World kitchen</h2>
-                        <p>Cook a rough version of your world. I will build the real one.</p>
+                        <p>{accuracy ? ABOUT_LINKED[accuracy] : LEAD}</p>
                     </header>
                     <ShapePicker heights={kitchen.heights} chosen={shape} onChoose={(next) => changeShape(() => kitchen.setShape(next))} />
                     <section className={styles.ticket} aria-label="Your world">
@@ -104,7 +138,7 @@ export function Kitchen({ kitchen, onOrder }: Props) {
                     <div className={styles.counter}>
                         <div className={styles.surprise}>
                             <button className="btn btn-main" onClick={() => changeShape(kitchen.surprise)}>Surprise me</button>
-                            <button className="btn" onClick={() => changeShape(kitchen.surpriseHere)}>on this shape</button>
+                            <button className="btn" onClick={() => changeShape(kitchen.surpriseHere)}>Surprise, same shape</button>
                         </div>
                         <div className={styles.back}>
                             <button className="btn" aria-disabled={!canUndo} title="Ctrl+Z" onClick={kitchen.undo}>Undo</button>

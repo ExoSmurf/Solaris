@@ -8,6 +8,7 @@ import { rendersOf } from '../src/lib/renders.ts';
 import { cover } from '../src/ui/mobile/worlds.ts';
 import { cardTags, homeCard, placeCards, renderCards } from './cards.ts';
 import type { Card } from './cards.ts';
+import { worldPage } from './worldPage.ts';
 
 const PHONE_PAGE = 'mobile.html';
 const MAIN_PAGE = 'index.html';
@@ -140,6 +141,7 @@ export function seo(): Plugin {
             for (const card of pageCards) {
                 this.emitFile({ type: 'asset', fileName: `${card.path}.html`, source: siteUrl ? withCard(html, card, siteUrl) : html });
             }
+            this.emitFile({ type: 'asset', fileName: 'world.html', source: siteUrl ? worldPage(html, siteUrl) : html });
             if (!siteUrl) {
                 this.warn('siteUrl in src/config/site.ts is empty: no canonical link, share image, structured data or sitemap.');
                 return;

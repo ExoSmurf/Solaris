@@ -1,5 +1,6 @@
 import { plate } from '../../config/kitchen.ts';
 import { CELLS, NO_RIVER, SIDES, SIZE, columnOf, disc, distanceBetween, hash, lowestAtEdge, rowOf } from './ground.ts';
+import { cos, lengthOf, sin } from './steadyMath.ts';
 
 export interface RiverPlan {
     /** How many rivers there can be. */
@@ -31,14 +32,14 @@ const LOW_DROP = 6;
 function bend(cell: number) {
     const x = columnOf(cell);
     const z = rowOf(cell);
-    return 4 + 2 * Math.sin(x * 0.06 + Math.sin(z * 0.045) * 2) + 2 * Math.cos(z * 0.07 + Math.sin(x * 0.05) * 2);
+    return 4 + 2 * sin(x * 0.06 + sin(z * 0.045) * 2) + 2 * cos(z * 0.07 + sin(x * 0.05) * 2);
 }
 
 const RING = disc(16)
     .map((step) => {
         const z = Math.round(step / SIZE);
         const x = step - z * SIZE;
-        return { x, z, far: Math.hypot(x, z) };
+        return { x, z, far: lengthOf(x, z) };
     })
     .sort((a, b) => a.far - b.far);
 
@@ -85,7 +86,7 @@ export function findRivers({ plan, sea, isSea, height, site }: RiverSearch, isPl
     function startAtSpring() {
         for (let k = 0; k < 5; k += 1) {
             const angle = k * 1.257 + 0.6;
-            let cell = site + Math.round(Math.sin(angle) * 13) * SIZE + Math.round(Math.cos(angle) * 13);
+            let cell = site + Math.round(sin(angle) * 13) * SIZE + Math.round(cos(angle) * 13);
             for (; isDry(cell) && !isRiver[cell]; cell = down[cell]) {
                 isRiver[cell] = 1;
                 amount[cell] = 2500;

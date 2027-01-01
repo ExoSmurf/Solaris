@@ -1,8 +1,11 @@
 import { jars, plate, shapes } from '../../config/kitchen.ts';
 import { blockNumber } from './blocks.ts';
 import { CELLS, HALF, SIDES, SIZE, columnOf, disc, hash, lowestAtEdge, pick, rowOf } from './ground.ts';
+import type { Random } from './random.ts';
+import { cos, lengthOf, sin } from './steadyMath.ts';
 import type { Ground } from './ground.ts';
-import type { PropKind } from './props.ts';
+import type { PropKind } from './trees.ts';
+import { recipes } from './recipes.ts';
 import type { Recipe, Spot } from './recipes.ts';
 import type { RiverSearch, RiverSteps } from './rivers.ts';
 
@@ -18,8 +21,8 @@ export type Step = Serving | { type: 'wait' } | { type: 'later'; make: () => Ste
 const { detail, radius } = plate;
 
 const placeOf = (cell: number) => [(columnOf(cell) - HALF) / detail, (rowOf(cell) - HALF) / detail];
-const patchAt = (x: number, z: number) => Math.sin(x * 0.05 + Math.sin(z * 0.04) * 2) * Math.cos(z * 0.045 + Math.sin(x * 0.03) * 2);
-const isGrove = (x: number, z: number) => Math.sin(x * 0.09 + Math.sin(z * 0.07) * 2) + Math.cos(z * 0.1 - x * 0.03) > 0.1;
+const patchAt = (x: number, z: number) => sin(x * 0.05 + sin(z * 0.04) * 2) * cos(z * 0.045 + sin(x * 0.03) * 2);
+const isGrove = (x: number, z: number) => sin(x * 0.09 + sin(z * 0.07) * 2) + cos(z * 0.1 - x * 0.03) > 0.1;
 
 /** Ground without holes: an empty cell that the sea around the shape does not reach becomes one block high. */
 function closeHoles({ height, isPlate }: Ground) {
@@ -65,7 +68,7 @@ function prepareHill({ height, isPlate }: Ground) {
         const column = columnOf(site) + x;
         const cell = site + step;
         if (column < 0 || column >= SIZE || !isPlate[cell] || !height[cell]) continue;
-        const far = Math.hypot(x, z);
+        const far = lengthOf(x, z);
         const slope = 1.05 + 0.35 * hash(column >> 3, 4, (rowOf(site) + z) >> 3);
         height[cell] = far < 7 ? top : Math.max(height[cell], Math.round(top - (far - 7) * slope));
     }
@@ -79,7 +82,7 @@ function digLake({ height, isPlate }: Ground) {
     for (let cell = 0; cell < CELLS; cell += 1) {
         if (!isPlate[cell] || !height[cell]) continue;
         const [x, z] = placeOf(cell);
-        const score = Math.hypot(x - 6, z - 14) + (height[cell] * 3) / detail;
+        const score = lengthOf(x - 6, z - 14) + (height[cell] * 3) / detail;
         if (score >= best) continue;
         best = score;
         pond = cell;
@@ -89,8 +92,8 @@ function digLake({ height, isPlate }: Ground) {
         if (!isPlate[cell]) continue;
         const column = columnOf(cell);
         const row = rowOf(cell);
-        const waves = 2 * Math.sin(column * 0.2) * Math.cos(row * 0.17);
-        const far = Math.hypot((column - columnOf(pond)) / 1.35, row - rowOf(pond)) / detail + waves;
+        const waves = 2 * sin(column * 0.2) * cos(row * 0.17);
+        const far = lengthOf((column - columnOf(pond)) / 1.35, row - rowOf(pond)) / detail + waves;
         if (far < 15) height[cell] = Math.max(1, Math.min(height[cell], level - Math.round((15 - far) * 0.8)));
         else if (far < 22) height[cell] = Math.max(Math.min(height[cell], (level + 2 + (far - 15) * 4) | 0), level + 1);
     }
@@ -102,7 +105,7 @@ function digSwamp({ height }: Ground) {
     for (let cell = 0; cell < CELLS; cell += 1) {
         if (!height[cell]) continue;
         const [x, z] = placeOf(cell);
-        const waves = Math.sin(x * 0.11 + Math.sin(z * 0.06) * 2.4) + Math.cos(z * 0.12 + Math.sin(x * 0.05) * 2);
+        const waves = sin(x * 0.11 + sin(z * 0.06) * 2.4) + cos(z * 0.12 + sin(x * 0.05) * 2);
         const rough = hash(columnOf(cell) >> 1, 3, rowOf(cell) >> 1) * 1.4;
         height[cell] = Math.max(1, Math.round((6.3 + waves * 1.5) * detail * Math.min(1, height[cell] / 14) + rough));
     }
@@ -142,6 +145,7 @@ interface Deps {
     findRivers: (search: RiverSearch) => () => RiverSteps;
     /** Lets the water of the rivers run. */
     startRivers: (steps: RiverSteps) => void;
+    random?: Random;
 }
 
 /** Fits a recipe to a shape for which it was not made: its heights are stretched to the shape. */
@@ -156,12 +160,15 @@ export function adaptRecipe(recipe: Recipe, shape: number) {
     };
 }
 
+/** The recipe with this number as it fits the shape, or null when the world has no recipe. */
+export const recipeFor = (number: number, shape: number) => (recipes[number] ? adaptRecipe(recipes[number], shape).recipe : null);
+
 export type AdaptedRecipe = ReturnType<typeof adaptRecipe>;
 
 /**
  * Prepares the ground for a recipe and returns everything that has to fall on it, in order.
  */
-export function writeSteps({ recipe, stretch }: AdaptedRecipe, { ground, findRivers, startRivers }: Deps): Step[] {
+export function writeSteps({ recipe, stretch }: AdaptedRecipe, { ground, findRivers, startRivers, random = Math.random }: Deps): Step[] {
     const { height, water, bank, isPlate } = ground;
     const steps: Step[] = [];
     closeHoles(ground);
@@ -210,7 +217,7 @@ export function writeSteps({ recipe, stretch }: AdaptedRecipe, { ground, findRiv
     });
     if (recipe.singleTree) steps.push({ type: 'tree', cell: top, kind: recipe.singleTree });
     if (recipe.tree) steps.push({ type: 'later', make: () => growTrees(recipe, painted) });
-    steps.push(...pourLava(recipe, ground, top));
+    steps.push(...pourLava(recipe, ground, top, random));
     return steps;
 
     function growTrees({ tree, trees = 0, isScattered }: Recipe, cells: number[]) {
@@ -220,7 +227,7 @@ export function writeSteps({ recipe, stretch }: AdaptedRecipe, { ground, findRiv
         });
         const grown: Step[] = [];
         for (let n = 0; n < trees && free.length; n += 1) {
-            const cell = pick(free);
+            const cell = pick(free, random);
             const kind = tree?.(spotAt(cell));
             if (kind) grown.push({ type: 'tree', cell, kind });
         }
@@ -241,7 +248,7 @@ function paintingOrder({ order }: Recipe, { height, isPlate }: Ground, isSea: Ui
     return cells.sort((a, b) => key[a] - key[b]);
 }
 
-function pourLava({ lava = 0, lavaStreams = 0, fire = 'Lava' }: Recipe, { height, isPlate }: Ground, top: number) {
+function pourLava({ lava = 0, lavaStreams = 0, fire = 'Lava' }: Recipe, { height, isPlate }: Ground, top: number, random: Random) {
     const block = blockNumber(fire);
     const servings: Serving[] = [];
     const pourAbove = (count: number, lowest: number) => {
@@ -249,9 +256,9 @@ function pourLava({ lava = 0, lavaStreams = 0, fire = 'Lava' }: Recipe, { height
         for (let cell = 0; cell < CELLS; cell += 1) {
             if (isPlate[cell] && height[cell] >= lowest) cells.push(cell);
         }
-        for (let n = 0; n < count; n += 1) servings.push({ type: 'block', cell: pick(cells), block });
+        for (let n = 0; n < count; n += 1) servings.push({ type: 'block', cell: pick(cells, random), block });
     };
-    const nearMiddle = () => Math.floor(HALF + Math.random() * 34 - 17);
+    const nearMiddle = () => Math.floor(HALF + random() * 34 - 17);
     if (lava) {
         pourAbove(lava, height[top] - 9);
         for (let n = 0; n < 70; n += 1) servings.push({ type: 'block', cell: nearMiddle() * SIZE + nearMiddle(), block });
@@ -285,11 +292,11 @@ function createSpots(recipe: Recipe, stretch: AdaptedRecipe['stretch'], ground: 
         spot.x = x;
         spot.z = z;
         spot.y = levelOf(ground.height[cell] / detail);
-        spot.noise = Math.sin((column * 0.21) / detail) * Math.cos((row * 0.17) / detail) + hash(column >> 2, 8, row >> 2) - 0.5;
+        spot.noise = sin((column * 0.21) / detail) * cos((row * 0.17) / detail) + hash(column >> 2, 8, row >> 2) - 0.5;
         spot.patch = patchAt(x, z);
         spot.cell = cell;
         spot.bank = ground.bank[cell];
-        spot.peak = Math.hypot(x - topX, z - topZ);
+        spot.peak = lengthOf(x - topX, z - topZ);
         return spot;
     };
 }

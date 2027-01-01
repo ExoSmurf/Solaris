@@ -33,6 +33,12 @@ const smallText = (page: Page) => page.evaluate(() => [...document.querySelector
     .filter((element) => parseFloat(getComputedStyle(element).fontSize) < (element.matches('textarea') ? 16 : 12))
     .map((element) => element.textContent));
 
+/** Buttons of the open window that stick out of the screen. */
+const cutOff = (page: Page) => page.evaluate(() => [...document.querySelectorAll('dialog[open] button')]
+    .filter((element) => element.checkVisibility())
+    .filter((element) => element.getBoundingClientRect().left < 0 || element.getBoundingClientRect().right > window.innerWidth)
+    .map((element) => element.textContent));
+
 /**
  * Waits until windows finish opening: they grow from 97%, so earlier measurements are too small.
  */
@@ -64,11 +70,14 @@ for (const width of WIDTHS) {
             expect(await overflow(page)).toBe(0);
             expect(await smallTargets(page)).toEqual([]);
             expect(await smallText(page)).toEqual([]);
+            expect(await cutOff(page)).toEqual([]);
         };
         await check();
         await page.getByRole('button', { name: 'Open Earth, render 3 of 8' }).click();
         await check();
         await page.getByRole('button', { name: 'I want one like this' }).click();
+        await check();
+        await page.locator('#phoneViewer').getByRole('button', { name: 'Commission (1)' }).click();
         await expect(page.locator('#commissionDialog')).toContainText('Earth, render 3 of 8');
         await check();
         for (const next of ['Copy and continue', 'Next']) {
@@ -90,8 +99,9 @@ test('Back, X and Escape close only the top window', async ({ page }) => {
         () => page.keyboard.press('Escape'),
     ];
     await page.getByRole('button', { name: 'Open Earth, render 1 of 8' }).click();
+    await viewer.getByRole('button', { name: 'I want one like this' }).click();
     for (const close of closeCommission) {
-        await viewer.getByRole('button', { name: 'I want one like this' }).click();
+        await viewer.getByRole('button', { name: 'Commission (1)' }).click();
         await expect(commission).toBeVisible();
         await close();
         await expect(commission).toBeHidden();

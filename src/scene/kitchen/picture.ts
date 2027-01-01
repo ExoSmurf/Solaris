@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { kitchenView, picture, plate } from '../../config/kitchen.ts';
 import { CELLS, HALF, columnOf, rowOf } from './ground.ts';
 import type { Ground } from './ground.ts';
-import type { Props } from './props.ts';
+import type { Trees } from './trees.ts';
 
 interface Caption {
     name: string;
@@ -17,13 +17,13 @@ interface Subject {
     from: THREE.Vector3;
     middle: THREE.Vector3;
     ground: Ground;
-    props: Props;
+    trees: Pick<Trees, 'placed' | 'topOf'>;
 }
 
 const EDGE = plate.radius + 17;
 
 /** The part of the screen that the world takes, from 0 to 1, with some space around. */
-function frameWorld(camera: THREE.Camera, { root, ground, props }: Subject) {
+function frameWorld(camera: THREE.Camera, { root, ground, trees }: Subject) {
     const { isPlate, surface } = ground;
     const box = new THREE.Box2();
     const point = new THREE.Vector3();
@@ -39,7 +39,7 @@ function frameWorld(camera: THREE.Camera, { root, ground, props }: Subject) {
     for (let cell = 0; cell < CELLS; cell += 7) {
         if (isPlate[cell]) include(columnOf(cell) - HALF, surface(cell), rowOf(cell) - HALF);
     }
-    for (const prop of props.placed) include(columnOf(prop.cell) - HALF, props.topOf(prop), rowOf(prop.cell) - HALF);
+    for (const prop of trees.placed) include(columnOf(prop.cell) - HALF, trees.topOf(prop), rowOf(prop.cell) - HALF);
     return box.expandByScalar(picture.padding / 2);
 }
 

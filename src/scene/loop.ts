@@ -5,6 +5,7 @@ import { framesBetween } from './world/motion.ts';
 import type { CameraRig } from './camera/cameraRig.ts';
 import type { createWarpStars, createWarpTransition } from './camera/warpTransition.ts';
 import type { createStarfield } from './backdrop.ts';
+import type { Courier } from './courier/createCourier.ts';
 import type { CityVisit } from './city/cityVisit.ts';
 import type { Engine } from './engine.ts';
 import type { Constellations } from './world/constellation.ts';
@@ -24,6 +25,7 @@ interface Deps {
     warpStars: ReturnType<typeof createWarpStars>;
     starfield: ReturnType<typeof createStarfield>;
     cityVisit: CityVisit;
+    getCourier: () => Courier | null;
     getSystem: () => LoadedSystem | null;
     isLowQuality: () => boolean;
 }
@@ -38,13 +40,21 @@ function isMobile() {
 /**
  * The main animation loop: camera, HUD, planet movement, aiming and render with the warp.
  * While the camera turns away to the city, the system slows down, and it stands still until the camera is back.
+ * With reduced motion the planets stand still all the time.
  */
-export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, stationLine, constellations, warp, warpStars, starfield, cityVisit, getSystem, isLowQuality }: Deps) {
+export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, stationLine, constellations, warp, warpStars, starfield, cityVisit, getCourier, getSystem, isLowQuality }: Deps) {
     const vignette = document.getElementById('warpVignette')!;
     const warpShift = new Vector3();
     let lastFrameTime = 0;
     let request: number | null = null;
     let isCovered = false;
+
+    /** Goes before the scene, because it uses the same canvas for a moment. */
+    function drawCourier(dt: number) {
+        const courier = getCourier();
+        courier?.update(dt);
+        courier?.draw();
+    }
 
     /**
      * Renders a frame with the camera offset and the warp star streaks.
@@ -59,6 +69,7 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
         constellations.setOpacity(1 - intensity);
         vignette.style.opacity = String(Math.max(intensity, cityVisit.flash));
         warpStars.update(dt, speed, intensity, camera);
+        drawCourier(dt);
         cityVisit.apply();
         starfield.setFov(camera.fov);
         if (!isCovered) engine.render(isLowQuality() || cityVisit.isAtKitchen, cityVisit.glow);
@@ -81,7 +92,7 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
         if (system && pace > 0) {
             engine.orbit.autoRotate = !isMotionReduced();
             surfaceView.release();
-            system.update(frames * pace);
+            system.update(isMotionReduced() ? 0 : frames * pace);
             cameraRig.update(dt * pace);
             engine.camera.updateMatrixWorld();
             surfaceView.update(dt * pace);

@@ -12,6 +12,7 @@ import { createCityVisit } from './city/cityVisit.ts';
 import { createWarpStars, createWarpTransition } from './camera/warpTransition.ts';
 import { isMotionReduced } from '../lib/reducedMotion.ts';
 import { createStore } from '../lib/store.ts';
+import type { Courier } from './courier/createCourier.ts';
 import type { Kitchen } from './kitchen/createKitchen.ts';
 import { createEngine } from './engine.ts';
 import { createTargetHud } from './hud/targetHud.ts';
@@ -54,6 +55,8 @@ export interface SolarSnapshot {
     hasCity: boolean;
     /** The city could not be built. */
     hasNoCity: boolean;
+    /** The ships that carry chosen renders to the Commission button are ready. */
+    hasCourier: boolean;
     /** Ids of the bodies whose models are already loaded (progress on the entry screen). */
     loadedIds: string[];
     /** Both systems are loaded and warmed up, so one can start. */
@@ -66,8 +69,9 @@ export type SolarScene = ReturnType<typeof createSolarScene>;
 /**
  * The whole 3D scene behind one interface: the UI reads the state (`subscribe`, `getSnapshot`) and sends commands.
  * The scene starts loading both systems by itself.
+ * @param linkedWorld - code of a world from a link, which waits in the kitchen
  */
-export function createSolarScene(container: HTMLElement) {
+export function createSolarScene(container: HTMLElement, linkedWorld: string | null = null) {
     const store = createStore<SolarSnapshot>({
         solarNo: 1,
         targetIndex: 0,
@@ -82,6 +86,7 @@ export function createSolarScene(container: HTMLElement) {
         isAway: false,
         hasCity: false,
         hasNoCity: false,
+        hasCourier: false,
         loadedIds: [],
         isLoaded: false,
         hasError: false,
@@ -92,6 +97,7 @@ export function createSolarScene(container: HTMLElement) {
     let disposed = false;
     let city: CityModel | null = null;
     let kitchen: Promise<Kitchen> | null = null;
+    let courier: Courier | null = null;
 
     const engine = createEngine(container);
     const { scene, camera, renderer } = engine;
@@ -135,6 +141,7 @@ export function createSolarScene(container: HTMLElement) {
         warpStars,
         starfield,
         cityVisit,
+        getCourier: () => courier,
         getSystem: () => activeSystem,
         isLowQuality: () => store.getSnapshot().lowQuality,
     });
@@ -190,6 +197,20 @@ export function createSolarScene(container: HTMLElement) {
     }
 
     /**
+     * Prepares the ships for chosen renders. Nothing else waits for them, and without them the number on the button grows at once.
+     */
+    async function addCourier() {
+        const [{ loadCourier }, spacecraft] = await Promise.all([import('./courier/createCourier.ts'), loadModel(spacecraftModel)]);
+        const ready = await loadCourier({ renderer, spacecraft: readSpacecraft(spacecraft) });
+        if (disposed) {
+            ready.dispose();
+            return;
+        }
+        courier = ready;
+        store.update({ hasCourier: true });
+    }
+
+    /**
      * Downloads the kitchen during the flight to the city and builds it there after the landing, so nothing stops the flight.
      */
     async function addKitchen(model: CityModel) {
@@ -198,7 +219,7 @@ export function createSolarScene(container: HTMLElement) {
             import('./kitchen/files.ts').then(({ loadKitchenFiles }) => loadKitchenFiles()),
         ]);
         while (!cityVisit.isThere && !disposed) await nextFrame();
-        const ready = await createKitchen({ renderer, city: model, files });
+        const ready = await createKitchen({ renderer, city: model, files, linkedWorld });
         if (disposed) ready.dispose();
         else cityVisit.addKitchen(ready);
         return ready;
@@ -237,6 +258,7 @@ export function createSolarScene(container: HTMLElement) {
             console.error(error);
             store.update({ hasNoCity: true });
         });
+        if (!disposed) await addCourier().catch(console.error);
     }
 
     /**
@@ -272,6 +294,7 @@ export function createSolarScene(container: HTMLElement) {
         loader.dispose();
         kitchen?.then((ready) => ready.dispose(), () => {});
         cityVisit.dispose();
+        courier?.dispose();
         constellations.dispose();
         scene.traverse((node) => {
             if (node instanceof Light) node.dispose();
@@ -374,6 +397,9 @@ export function createSolarScene(container: HTMLElement) {
 
         /** The kitchen, ready to be opened. It is prepared from the moment when the flight to the city starts. */
         openKitchen: prepareKitchen,
+
+        /** The ships for chosen renders, when they are ready (`hasCourier`). */
+        getCourier: () => courier,
 
         /** Turns the close planet to the place of its render with this index. */
         showRender(index: number) {

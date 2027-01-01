@@ -77,10 +77,14 @@ describe('redirects', () => {
     const places = [homeCard, ...placeCards].map(({ path }) => `/${path}`);
     const targets = [...places, '/commission?kitchen', '/teapot', '/discord', discord.server];
 
+    it('show the page of a cooked world under every code', () => {
+        expect(rules).toContainEqual(['/world/:code', '/world.html', '200']);
+    });
+
     it('lead from mistyped addresses to places that exist', () => {
         const sources = rules.map(([from]) => from);
         expect(new Set(sources).size).toBe(sources.length);
-        for (const [from, to, status] of rules) {
+        for (const [from, to, status] of rules.filter(([from]) => from !== '/world/:code')) {
             expect(targets, from).toContain(to);
             expect(places, from).not.toContain(from);
             expect(['301', '302'], from).toContain(status);

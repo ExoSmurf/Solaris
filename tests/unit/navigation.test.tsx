@@ -267,11 +267,11 @@ describe('keyHints', () => {
         keyHints({ mode, targetIndex, bodyId, isAway: false, isVisitorShown: false }).map(({ keys, action }) => `${keys.join(' ')} ${action}`);
 
     it('names only the keys that work at each level', () => {
-        expect(hintsFor('overview', 0, 'sun')).toEqual(['< > next world']);
-        expect(hintsFor('stars', 0, 'sun')).toEqual(['< > next review', 'Esc back']);
-        expect(hintsFor('follow', 2, 'earth')).toEqual(['< > next world', 'Enter view renders', 'Esc back']);
-        expect(hintsFor('follow', 4, 'saturn')).toEqual(['< > next world', 'Enter closer look', 'Esc back']);
-        expect(hintsFor('focused', 2, 'earth')).toEqual(['Up Down next render', 'Enter full size', '< > next world', 'Esc back']);
-        expect(hintsFor('focused', 4, 'saturn')).toEqual(['< > next world', 'Esc back']);
+        expect(hintsFor('overview', 0, 'sun')).toEqual(['Left Right next world']);
+        expect(hintsFor('stars', 0, 'sun')).toEqual(['Left Right next review', 'Esc back']);
+        expect(hintsFor('follow', 2, 'earth')).toEqual(['Left Right next world', 'Enter view renders', 'Esc back']);
+        expect(hintsFor('follow', 4, 'saturn')).toEqual(['Left Right next world', 'Enter closer look', 'Esc back']);
+        expect(hintsFor('focused', 2, 'earth')).toEqual(['Up Down next render', 'Enter full size', 'Left Right next world', 'Esc back']);
+        expect(hintsFor('focused', 4, 'saturn')).toEqual(['Left Right next world', 'Esc back']);
     });
 });

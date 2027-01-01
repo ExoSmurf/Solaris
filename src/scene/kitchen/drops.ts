@@ -1,22 +1,13 @@
 import * as THREE from 'three';
 import { toRgb } from './blocks.ts';
 import type { Rgb } from './blocks.ts';
-import type { Serving } from './cook.ts';
 import { sendCopies } from './copies.ts';
+import { MOST_DROPS } from './falling.ts';
+import type { Falling } from './falling.ts';
 import { HALF, columnOf, rowOf } from './ground.ts';
 
-interface Drop {
-    serving: Serving;
-    y: number;
-    speed: number;
-    color: Rgb;
-    isPainting: boolean;
-}
-
-const MOST_DROPS = 8800;
 const MOST_STEAM = 260;
 const STEAM_LIFE = 1.6;
-const GRAVITY = 380;
 const STEAM = toRgb('#e8eef8');
 
 /** Many small cubes in one mesh. Every frame they are written again from the start of the list. */
@@ -51,13 +42,12 @@ export function createCubes(count: number, material: THREE.Material) {
 }
 
 /**
- * Everything that falls on the plate, and the steam over lava.
+ * Draws everything that falls on the plate, and the steam over lava.
  * @param heightOf - height of the surface at a cell
  */
-export function createDrops(heightOf: (cell: number) => number) {
+export function createDrops({ drops }: Pick<Falling, 'drops'>, heightOf: (cell: number) => number) {
     const rain = createCubes(MOST_DROPS, new THREE.MeshLambertMaterial());
     const steam = createCubes(MOST_STEAM, new THREE.MeshLambertMaterial());
-    const drops: Drop[] = [];
     const puffs: { x: number; y: number; z: number; age: number }[] = [];
     const group = new THREE.Group();
     group.add(rain.mesh, steam.mesh);
@@ -65,35 +55,14 @@ export function createDrops(heightOf: (cell: number) => number) {
     return {
         group,
 
-        /** Whether something is still in the air. */
-        get isFalling() { return drops.length > 0; },
-
-        /** How many things are in the air. */
-        get count() { return drops.length; },
-
-        /** Drops something from this height over the ground. `isPainting` marks blocks dropped only for the look. */
-        add(serving: Serving, color: Rgb, height: number, isPainting = false) {
-            if (drops.length >= MOST_DROPS) return;
-            drops.push({ serving, y: heightOf(serving.cell) + height + Math.random() * 26, speed: 80, color, isPainting });
-        },
-
         /** Lets a puff of steam out of the cell. */
         puff(cell: number) {
             if (puffs.length >= MOST_STEAM) return;
             puffs.push({ x: columnOf(cell) - HALF + 0.5, y: heightOf(cell) + 1, z: rowOf(cell) - HALF + 0.5, age: 0 });
         },
 
-        /** Moves everything and calls `onLand` for what reached the ground. */
-        update(dt: number, onLand: (serving: Serving, isPainting: boolean) => void) {
-            for (let i = drops.length - 1; i >= 0; i -= 1) {
-                const drop = drops[i];
-                drop.speed += GRAVITY * dt;
-                drop.y -= drop.speed * dt;
-                if (drop.y > heightOf(drop.serving.cell) + 0.5) continue;
-                drops[i] = drops[drops.length - 1];
-                drops.pop();
-                onLand(drop.serving, drop.isPainting);
-            }
+        /** Lets the steam rise. */
+        update(dt: number) {
             for (let i = puffs.length - 1; i >= 0; i -= 1) {
                 puffs[i].age += dt;
                 if (puffs[i].age > STEAM_LIFE) puffs.splice(i, 1);
@@ -114,9 +83,8 @@ export function createDrops(heightOf: (cell: number) => number) {
             steam.flush();
         },
 
-        /** Takes everything out of the air. */
+        /** Forgets the steam. */
         clear() {
-            drops.length = 0;
             puffs.length = 0;
         },
     };

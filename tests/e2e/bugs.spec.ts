@@ -131,6 +131,7 @@ test.describe('dialogs', () => {
     test('Fly there waits until the camera is back from the city', async ({ page }) => {
         await openGalleryImage(page);
         await page.locator('#galleryViewer').getByRole('button', { name: 'I want one like this' }).click();
+        await page.locator('#galleryViewer').getByRole('button', { name: 'Commission (1)' }).click();
         await expect.poll(() => page.locator('#cityLabel').evaluate((node) => node.style.getPropertyValue('--shown')), { timeout: 30_000 }).toBe('1.000');
         await page.keyboard.press('Escape');
         await expect(page.locator('#commissionDialog')).toBeHidden();

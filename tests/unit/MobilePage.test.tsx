@@ -117,8 +117,10 @@ describe('open render', () => {
     it('goes to the brief as a reference, and stays there until it is removed', () => {
         fireEvent.click(button('Open Earth, render 3 of 8'));
         fireEvent.click(button('I want one like this'));
+        expect(openDialogWithHistory).toHaveBeenLastCalledWith('phoneViewer');
+        fireEvent.click(button('Commission (1)'));
         expect(openDialogWithHistory).toHaveBeenLastCalledWith('commissionDialog');
-        fireEvent.click(button('Commission a world'));
+        fireEvent.click(button('Commission a world (1)'));
         fireEvent.click(button('Remove Earth, render 3 of 8'));
         expect(screen.queryByText('Add another')).toBeNull();
     });

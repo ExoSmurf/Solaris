@@ -4,10 +4,11 @@ import { defineConfig } from 'vite';
 import { agentPagesPlugin } from './tools/agentPages.ts';
 import { seo } from './tools/seo.ts';
 import { devRedirects } from './tools/devRedirects.ts';
+import { devWorldPicture } from './tools/devWorldPicture.ts';
 
 export default defineConfig(({ command }) => ({
     base: '/',
-    plugins: [devRedirects(), react(), seo(), agentPagesPlugin()],
+    plugins: [devRedirects(), devWorldPicture(), react(), seo(), agentPagesPlugin()],
     esbuild: command === 'build'
         ? { pure: ['console.log', 'console.info', 'console.debug'], legalComments: 'none' }
         : {},

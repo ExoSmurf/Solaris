@@ -1,5 +1,5 @@
 import { bodyInfo } from '../../config/info.ts';
-import { isMoon, systems } from '../../config/systems.ts';
+import { isMoon, solarSystems, systems } from '../../config/systems.ts';
 import type { SolarSnapshot } from '../../scene/createSolarScene.ts';
 
 /** Address of the sky with reviews. */
@@ -55,6 +55,18 @@ export function placeOf({ mode, bodyId, targetIndex, solarNo, isVisitorShown }: 
     if (targetIndex === 0 && solarNo === 1) return '';
     const body = bodies.find(({ id }) => id === bodyId);
     return (isVisitorShown && body?.visitor?.model) || (body?.parent ?? bodyId ?? '');
+}
+
+/**
+ * Name of the whole system that the camera is in. Back from its planets and from the reviews leads there.
+ */
+export const homeOf = ({ solarNo }: Pick<SolarSnapshot, 'solarNo'>) => (solarNo === 1 ? '' : solarSystems[solarNo].bodies[0].id);
+
+/**
+ * Code of the cooked world to which the address leads: `/world/<code>`. Null when it leads somewhere else.
+ */
+export function linkedWorldCode() {
+    return currentAddress().match(/^world\/([\w-]+)$/)?.[1] ?? null;
 }
 
 /**

@@ -34,7 +34,26 @@
 }
 
 .commission {
+    position: relative;
     border-color: var(--accent);
+}
+
+.count {
+    position: absolute;
+    top: -1.2rem;
+    right: -1.2rem;
+    box-sizing: border-box;
+    min-width: 2.6rem;
+    padding: 0 0.4rem;
+    border-radius: var(--radius-sm);
+    background: #fff;
+    color: #1b1030;
+    font-size: var(--font-sm);
+    line-height: 2.6rem;
+}
+
+.bar > div {
+    text-shadow: 0 0 0.4rem #000, 0 0 1.2rem #000, 0 0 2.4rem #000;
 }
 
 .over {

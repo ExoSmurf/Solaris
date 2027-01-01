@@ -6,6 +6,7 @@ import { App } from './ui/App.tsx';
 import { showErrorScreen } from './ui/entry/ErrorScreen.tsx';
 import { Hud } from './ui/Hud.tsx';
 import { initDialogHistory } from './ui/dialog/dialogHistory.ts';
+import { linkedWorld } from './ui/kitchen/useKitchenLink.ts';
 
 /**
  * With `?test` in the address, exposes the scene state as `window.__solar`. The e2e tests use it.
@@ -31,7 +32,7 @@ function SolarPage() {
     const [scene, setScene] = useState<SolarScene | null>(null);
 
     useLayoutEffect(() => {
-        const newScene = createSolarScene(container.current!);
+        const newScene = createSolarScene(container.current!, linkedWorld);
         exposeForTests(newScene);
         setScene(newScene);
 

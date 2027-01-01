@@ -2,6 +2,7 @@ import { plate } from '../../config/kitchen.ts';
 import { OBSIDIAN, isLava } from './blocks.ts';
 import { CELLS, SIDES } from './ground.ts';
 import type { Ground } from './ground.ts';
+import type { Random } from './random.ts';
 
 interface Runner {
     cell: number;
@@ -15,6 +16,8 @@ export type Water = ReturnType<typeof createWater>;
 
 const RUNNER_SPEED = 200;
 const LONGEST_RUN = 1500;
+/** A hollow that needs more water than this does not fill at once. The water runs there as a stream. */
+const BIGGEST_HOLLOW = 12_000;
 
 function add(volumes: Volumes, cell: number, volume: number) {
     volumes.set(cell, (volumes.get(cell) ?? 0) + volume);
@@ -25,7 +28,7 @@ function add(volumes: Volumes, cell: number, volume: number) {
  * and a full pool spills over its lowest edge as a new stream.
  * @param onSteam - called with the cell where water meets lava
  */
-export function createWater(ground: Ground, onSteam: (cell: number) => void) {
+export function createWater(ground: Ground, onSteam: (cell: number) => void, random: Random = Math.random) {
     const { height, water, block, stream, next, isPlate, isRim, surface, mark } = ground;
     const seen = new Uint32Array(CELLS);
     const body = new Int32Array(CELLS);
@@ -34,18 +37,21 @@ export function createWater(ground: Ground, onSteam: (cell: number) => void) {
     const nextInList = new Int32Array(CELLS);
     const found = new Uint32Array(CELLS);
     const previous = new Int32Array(CELLS);
+    const rim = Array.from(isRim.keys()).filter((cell) => isRim[cell]);
     const runners: Runner[] = [];
     const splashes: Volumes = new Map();
     const leftovers: Volumes = new Map();
     let stamp = 0;
     let search = 0;
+    /** The sea as it came to rest the last time. Less water than it has cells cannot raise it, so it only waits in `cell` for more. */
+    let sea: { stamp: number; level: number; cells: number; cell: number } | null = null;
     let levels: number[] = [];
     let owners: number[] = [];
 
     function fill(cell: number, depth: number) {
         if (isLava(block[cell])) {
             block[cell] = OBSIDIAN;
-            if (Math.random() < 0.05) onSteam(cell);
+            if (random() < 0.05) onSteam(cell);
         }
         water[cell] = depth;
         stream[cell] = 0;
@@ -166,6 +172,7 @@ export function createWater(ground: Ground, onSteam: (cell: number) => void) {
             if (depth > 0 && depth !== water[body[i]]) fill(body[i], depth);
         }
         if (isAtEdge && level >= plate.seaLimit) left = 0;
+        if (isAtEdge && exit < 0) sea = { stamp, level, cells: count, cell };
         levels[stamp] = level;
         owners[stamp] = cell;
         return { exit, left };
@@ -176,6 +183,10 @@ export function createWater(ground: Ground, onSteam: (cell: number) => void) {
         let left = volume;
         for (let hop = 0; hop < 30; hop += 1) {
             cell = rollDown(cell);
+            if (sea && seen[cell] === sea.stamp && water[cell] && surface(cell) === sea.level && left < sea.cells) {
+                if (sea.level < plate.seaLimit) add(leftovers, sea.cell, left);
+                return;
+            }
             let exit = -1;
             if (water[cell] <= 1) ({ exit, left } = spread(cell, left));
             if (exit < 0) ({ exit, left } = raise(cell, left, isCalm));
@@ -225,7 +236,7 @@ export function createWater(ground: Ground, onSteam: (cell: number) => void) {
         for (const side of SIDES) {
             const other = cell + side;
             if (!isPlate[other] || water[other] || stream[other] || height[other] < height[cell] || height[other] - height[cell] >= 3) continue;
-            if (Math.random() >= chance) continue;
+            if (random() >= chance) continue;
             link(other, cell);
             if (share > 0) widen(other, share, 0);
         }
@@ -257,6 +268,48 @@ export function createWater(ground: Ground, onSteam: (cell: number) => void) {
         return true;
     }
 
+    /** Level of the water around the plate, or 0 when its edge is dry. */
+    function seaLevel() {
+        const counts = new Uint16Array(plate.seaLimit + 1);
+        for (const cell of rim) {
+            if (water[cell] && surface(cell) <= plate.seaLimit) counts[surface(cell)] += 1;
+        }
+        return counts.indexOf(Math.max(...counts));
+    }
+
+    /** The lowest place next to the cell, if it is lower. Over the edge of the plate it is the level that the sea may have. */
+    function wayDown(cell: number) {
+        const lowest = { cell: -1, level: surface(cell) };
+        for (const side of SIDES) {
+            const level = isPlate[cell + side] ? surface(cell + side) : plate.seaLimit;
+            if (level >= lowest.level) continue;
+            lowest.cell = cell + side;
+            lowest.level = level;
+        }
+        return lowest;
+    }
+
+    /** Fills the low ground at this cell up to the level of the water next to it, when something holds it there. The sea always gets in. */
+    function fillHollow(from: number, level: number, isSea: boolean) {
+        const hollow = [from];
+        let volume = 0;
+        search += 1;
+        found[from] = search;
+        for (let i = 0; i < hollow.length; i += 1) {
+            const cell = hollow[i];
+            volume += level - surface(cell);
+            if (!isSea && (volume > BIGGEST_HOLLOW || (isRim[cell] && level > plate.seaLimit))) return false;
+            for (const side of SIDES) {
+                const other = cell + side;
+                if (!isPlate[other] || found[other] === search || surface(other) >= level) continue;
+                found[other] = search;
+                hollow.push(other);
+            }
+        }
+        for (const cell of hollow) fill(cell, level - height[cell]);
+        return true;
+    }
+
     return {
         /** Puts still water of this depth on the cell. */
         fill,
@@ -272,6 +325,36 @@ export function createWater(ground: Ground, onSteam: (cell: number) => void) {
         /** Adds water that first runs down as a stream. */
         run(cell: number, volume: number) {
             runners.push({ cell, volume, age: 0 });
+        },
+
+        /**
+         * Lets the water out after the ground around these cells got lower, so it never stands higher than what holds it.
+         * A lake drops to its new edge, and what was over it runs away as a stream.
+         * @param allowed - how much higher than its neighbor the water may stand before it starts to run out
+         */
+        leak(cells: number[], allowed = 0) {
+            const queue = cells.filter((cell) => water[cell] && surface(cell) - wayDown(cell).level > allowed);
+            if (!queue.length) return;
+            const shore = seaLevel();
+            let outlet = -1;
+            let volume = 0;
+            for (let i = 0; i < queue.length; i += 1) {
+                const cell = queue[i];
+                const level = surface(cell);
+                const exit = wayDown(cell);
+                if (!water[cell] || exit.cell < 0) continue;
+                const isSea = level === shore;
+                if ((isSea || !volume) && isPlate[exit.cell] && fillHollow(exit.cell, level, isSea)) {
+                    queue.push(cell);
+                    continue;
+                }
+                if (!volume) outlet = exit.cell;
+                const left = Math.max(height[cell], exit.level);
+                volume += level - left;
+                fill(cell, left - height[cell]);
+                for (const side of SIDES) if (water[cell + side] && surface(cell + side) > left) queue.push(cell + side);
+            }
+            if (volume && isPlate[outlet]) runners.push({ cell: outlet, volume, age: 0 });
         },
 
         /** Whether some water still has to come to rest. */
@@ -334,6 +417,7 @@ export function createWater(ground: Ground, onSteam: (cell: number) => void) {
             runners.length = 0;
             splashes.clear();
             leftovers.clear();
+            sea = null;
         },
     };
 }

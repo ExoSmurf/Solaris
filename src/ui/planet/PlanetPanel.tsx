@@ -17,6 +17,7 @@ import { isShortcut, releaseFocus } from '../navigation/keyboard.ts';
 import { RenderViewer } from '../viewer/RenderViewer.tsx';
 import { coreLayout } from './coreLayout.ts';
 import { planetFacts } from './planetFacts.ts';
+import { LikeButton } from '../commission/LikeButton.tsx';
 import { StationPanel } from './StationPanel.tsx';
 import { SurveyMap } from './SurveyMap.tsx';
 import { useLinkedRender } from './useLinkedRender.ts';
@@ -43,6 +44,7 @@ function Story({ planet, children }: { planet: BodyInfo; children?: ReactNode })
         <div className={styles.story} tabIndex={0} role="region" aria-label={`Story of ${planet.name}`}>
             <p>{planet.text}</p>
             {children}
+            <button className="link" onClick={() => window.print()}>Print it as a paper cube</button>
         </div>
     );
 }
@@ -63,10 +65,12 @@ interface RendersProps {
     renders: Render[];
     /** The panel shows the ISS now, and only the spots on the planet stay. */
     isStationShown: boolean;
-    onCommission: (render: Render) => void;
+    references: Render[];
+    onLike: (render: Render) => void;
+    onCommission: () => void;
 }
 
-function RendersPanel({ scene, bodyId, planet, renders, isStationShown, onCommission }: RendersProps) {
+function RendersPanel({ scene, bodyId, planet, renders, isStationShown, ...likes }: RendersProps) {
     const [index, setIndex] = useState(0);
     const [isViewerOpen, setIsViewerOpen] = useState(false);
     const [isStoryOpen, setIsStoryOpen] = useState(false);
@@ -161,6 +165,7 @@ function RendersPanel({ scene, bodyId, planet, renders, isStationShown, onCommis
                     {isStoryOpen ? <Story planet={planet}><Facts planet={planet} /></Story> : (
                         <button
                             className={styles.photo}
+                            data-photo={render.src}
                             aria-label={`Open render ${render.number} of ${render.total} in full size`}
                             style={{ backgroundImage: `url("${photoSrc}")` }}
                             onClick={openViewer}
@@ -181,7 +186,7 @@ function RendersPanel({ scene, bodyId, planet, renders, isStationShown, onCommis
                         </button>
                     </div>
                     <div className={styles.actions}>
-                        <button className="btn btn-main" onClick={() => onCommission(render)}>I want one like this</button>
+                        <LikeButton render={render} references={likes.references} onToggle={likes.onLike} />
                         <button className="btn" onClick={openViewer}>Full size</button>
                     </div>
                 </div>
@@ -191,14 +196,14 @@ function RendersPanel({ scene, bodyId, planet, renders, isStationShown, onCommis
                 renders={renders}
                 index={isViewerOpen ? index : null}
                 onIndex={setIndex}
-                onCommission={onCommission}
+                {...likes}
                 onClose={() => setIsViewerOpen(false)}
             />
         </>
     );
 }
 
-function UnmappedPanel({ scene, planet, bodyId }: { scene: SolarScene; planet: BodyInfo; bodyId: string }) {
+function UnmappedPanel({ scene, planet, bodyId, onCook }: { scene: SolarScene; planet: BodyInfo; bodyId: string; onCook?: () => void }) {
     const [isStoryOpen, setIsStoryOpen] = useState(false);
     const mapped = useMappedPart(scene);
     const survey = surveys[bodyId];
@@ -226,6 +231,7 @@ function UnmappedPanel({ scene, planet, bodyId }: { scene: SolarScene; planet: B
                     {survey && <p className={styles.idea}>{survey.invite}</p>}
                     <div className={styles.actions}>
                         <button className="btn btn-main" onClick={() => openDialogWithHistory('commissionDialog')}>Commission a world</button>
+                        {onCook && <button className="btn" onClick={onCook}>Cook one yourself</button>}
                     </div>
                     <div>
                         <button className="link" aria-expanded={isStoryOpen} onClick={() => setIsStoryOpen(!isStoryOpen)}>
@@ -241,11 +247,15 @@ function UnmappedPanel({ scene, planet, bodyId }: { scene: SolarScene; planet: B
 
 interface Props {
     scene: SolarScene;
-    onCommission: (render: Render) => void;
+    references: Render[];
+    onLike: (render: Render) => void;
+    onCommission: () => void;
     onVisit: (place: string) => void;
+    /** Opens the kitchen. Missing when the city is not ready. */
+    onCook?: () => void;
 }
 
-export function PlanetPanel({ scene, onCommission, onVisit }: Props) {
+export function PlanetPanel({ scene, onVisit, onCook, ...likes }: Props) {
     const { bodyId, mode, isVisitorShown } = useSolar(scene);
     const visitor = bodies.find(({ id }) => id === bodyId)?.visitor?.model;
 
@@ -268,11 +278,11 @@ export function PlanetPanel({ scene, onCommission, onVisit }: Props) {
 
     const planet = bodyInfo[bodyId];
     const renders = rendersOf(bodyId);
-    if (renders.length === 0) return <UnmappedPanel scene={scene} planet={planet} bodyId={bodyId} />;
+    if (renders.length === 0) return <UnmappedPanel scene={scene} planet={planet} bodyId={bodyId} onCook={onCook} />;
     return (
         <>
             {spot}
-            <RendersPanel scene={scene} bodyId={bodyId} planet={planet} renders={renders} isStationShown={isVisitorShown} onCommission={onCommission} />
+            <RendersPanel scene={scene} bodyId={bodyId} planet={planet} renders={renders} isStationShown={isVisitorShown} {...likes} />
         </>
     );
 }

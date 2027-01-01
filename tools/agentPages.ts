@@ -38,7 +38,7 @@ ${reviewGroups.map((group) => `## ${group.title}\n\n${group.reviews.map(({ quote
 
     const commission = `# Commission a world from Exo
 
-> Commissions are open. The price is agreed on Discord.
+> Commissions are open, with about 300 done so far. The price is agreed on Discord.
 
 Page: ${link('commission')}
 

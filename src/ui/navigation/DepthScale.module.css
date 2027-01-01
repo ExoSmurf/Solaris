@@ -5,6 +5,17 @@
     z-index: var(--z-nav);
 }
 
+/* A planet can pass behind the words. */
+.scale::before {
+    content: '';
+    position: absolute;
+    inset: -4rem -5rem -4rem -3.2rem;
+    z-index: -1;
+    background: linear-gradient(90deg, rgb(0 0 0 / 0.85) 65%, transparent);
+    mask-image: linear-gradient(transparent, #000 4rem, #000 calc(100% - 4rem), transparent);
+    pointer-events: none;
+}
+
 .scale ol {
     margin: 0;
     padding: 0;

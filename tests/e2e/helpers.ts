@@ -61,8 +61,9 @@ export function otherSystemButton(page: Page) {
     return dock(page).getByRole('button', { name: /system$/ }).last();
 }
 
+/** Button of a level. The closest one has another name at planets without renders. */
 export function levelButton(page: Page, name: string) {
-    return page.getByRole('navigation', { name: 'Zoom level' }).getByRole('button', { name: new RegExp(`^${name}`) });
+    return page.getByRole('navigation', { name: 'Zoom level' }).getByRole('button', { name: name === 'Renders' ? /^(Renders|Close up)/ : new RegExp(`^${name}`) });
 }
 
 export async function flyTo(page: Page, name: string) {

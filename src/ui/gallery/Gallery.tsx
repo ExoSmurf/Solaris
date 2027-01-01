@@ -15,12 +15,14 @@ const worlds = Object.keys(bodyInfo)
     .filter(({ renders }) => renders.length > 0);
 
 interface Props {
-    onCommission: (render: Render) => void;
+    references: Render[];
+    onLike: (render: Render) => void;
+    onCommission: () => void;
     /** Missing before the start, when the camera cannot fly yet. */
     onFlyTo?: (bodyId: string) => void;
 }
 
-export function Gallery({ onCommission, onFlyTo }: Props) {
+export function Gallery({ onFlyTo, ...likes }: Props) {
     const [shown, setShown] = useState<{ renders: Render[]; index: number } | null>(null);
     const list = useRef<HTMLDivElement>(null);
 
@@ -83,7 +85,7 @@ export function Gallery({ onCommission, onFlyTo }: Props) {
                 renders={shown?.renders ?? []}
                 index={shown?.index ?? null}
                 onIndex={(index) => setShown((current) => current && { ...current, index })}
-                onCommission={onCommission}
+                {...likes}
                 onClose={() => setShown(null)}
             />
         </>

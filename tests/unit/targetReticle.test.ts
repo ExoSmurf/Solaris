@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { viewportSize } from '../../src/lib/viewport.ts';
 import type { Scrambler } from '../../src/lib/scrambleText.ts';
 import { pickOnScreen, isClickGesture, createTargetReticle, cursorAction } from '../../src/scene/input/targetReticle.ts';
 
@@ -49,15 +50,17 @@ describe('createTargetReticle', () => {
     let element: HTMLElement;
     let name: HTMLElement;
     let scrambler: Scrambler;
+    const hint = { offsetWidth: 100 } as HTMLElement;
 
     beforeEach(() => {
+        vi.stubGlobal('window', { innerWidth: 1000, innerHeight: 600 });
         element = { dataset: {}, style: {} } as HTMLElement;
         name = { textContent: '' } as HTMLElement;
         scrambler = { reveal: vi.fn(), cancel: vi.fn() };
     });
 
     it('shows the frame and scrambles a new name only once', () => {
-        const reticle = createTargetReticle(element, { name }, scrambler, config);
+        const reticle = createTargetReticle(element, { name, hint }, scrambler, config);
         reticle.hover(frame, 'Earth');
         reticle.hover(frame, 'Earth');
         expect(element.dataset.state).toBe('hover');
@@ -67,8 +70,16 @@ describe('createTargetReticle', () => {
         expect(scrambler.reveal).toHaveBeenCalledWith([name], 0.3, 0.5);
     });
 
+    it('moves the label to the left side only when it would not fit at the edge', () => {
+        const reticle = createTargetReticle(element, { name, hint }, scrambler, config);
+        reticle.hover({ ...frame, x: viewportSize().width - 200 }, 'Earth');
+        expect(element.dataset.side).toBe('right');
+        reticle.hover({ ...frame, x: viewportSize().width - 100 }, 'Earth');
+        expect(element.dataset.side).toBe('left');
+    });
+
     it('hides and cancels the scramble', () => {
-        const reticle = createTargetReticle(element, { name }, scrambler, config);
+        const reticle = createTargetReticle(element, { name, hint }, scrambler, config);
         reticle.hover(frame, 'Earth');
         reticle.hide();
         expect(element.dataset.state).toBe('hidden');

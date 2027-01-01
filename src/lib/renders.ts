@@ -19,7 +19,7 @@ export interface Render {
  * Renders of one planet, in the order from config/info.ts.
  */
 export function rendersOf(bodyId: string): Render[] {
-    const { name, images = [] } = bodyInfo[bodyId];
+    const { name, images = [] } = bodyInfo[bodyId] ?? {};
     return images.map((image, i) => {
         const { ratio, description } = renderPlaces[image];
         const address = `${bodyId}/${image}`;
@@ -31,6 +31,16 @@ export function rendersOf(bodyId: string): Render[] {
  * Renders of all planets.
  */
 export const allRenders = () => Object.keys(bodyInfo).flatMap(rendersOf);
+
+/**
+ * Render that has this address, or undefined when there is none any more.
+ */
+export const renderAt = (address: string) => rendersOf(address.split('/')[0]).find((render) => render.address === address);
+
+/**
+ * Name of a render in the brief.
+ */
+export const renderName = ({ planet, number, total }: Render) => `${planet}, render ${number} of ${total}`;
 
 /**
  * The list with this render at the end, or the same list when it is already there.

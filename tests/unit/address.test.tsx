@@ -10,7 +10,10 @@ import { fakeScene } from './fakeScene.ts';
 vi.mock('../../src/ui/dialog/dialogHistory.ts', () => ({
     openDialogWithHistory: vi.fn(),
     hasOpenDialog: vi.fn(() => false),
-    subscribeToDialogs: vi.fn(() => () => {}),
+    subscribeToDialogs: vi.fn((listener: () => void) => {
+        window.addEventListener('popstate', listener);
+        return () => window.removeEventListener('popstate', listener);
+    }),
 }));
 
 function Page({ scene, isStarted }: { scene: ReturnType<typeof fakeScene>['scene']; isStarted: boolean }) {
@@ -94,14 +97,28 @@ describe('placeOf', () => {
 });
 
 describe('useAddress', () => {
-    it('follows the camera without new entries in the history', () => {
-        const { change } = open('');
+    it('has one entry in the history over the system, also after many planets', async () => {
+        const { change, showOverview } = open('');
         const entries = history.length;
         change({ targetIndex: 2, bodyId: 'earth', mode: 'travel', isBusy: true });
         expect(location.pathname).toBe('/earth');
+        change({ targetIndex: 1, bodyId: 'venus' });
+        expect(location.pathname).toBe('/venus');
+        expect(history.length).toBe(entries + 1);
         change({ targetIndex: 0, bodyId: 'sun', mode: 'overview', isBusy: false });
-        expect(location.pathname + location.hash).toBe('/');
-        expect(history.length).toBe(entries);
+        await vi.waitFor(() => expect(location.pathname).toBe('/'));
+        change({ targetIndex: 2, bodyId: 'earth' });
+        expect(history.length).toBe(entries + 1);
+        expect(showOverview).not.toHaveBeenCalled();
+    });
+
+    it.each([['earth', 1, '/'], ['neptune', 2, '/blackhole']] as const)('Back from %s leads to its system', async (bodyId, solarNo, home) => {
+        const { change, showOverview, flyTo } = open('');
+        change({ targetIndex: 2, bodyId, solarNo, mode: 'follow' });
+        history.back();
+        await vi.waitFor(() => expect(location.pathname).toBe(home));
+        expect(showOverview).toHaveBeenCalledTimes(1);
+        expect(flyTo).not.toHaveBeenCalled();
     });
 
     it('a linked planet waits for the start and for the end of the intro', () => {
@@ -211,11 +228,11 @@ describe('useAddress', () => {
         expect(flyTo).not.toHaveBeenCalled();
     });
 
-    it('an older link with # gets the new address', () => {
+    it('an older link with # gets the new address', async () => {
         const { flyTo, change } = open('?test#earth');
         expect(flyTo).toHaveBeenCalledWith('earth');
         change({ targetIndex: 2, bodyId: 'earth', mode: 'travel', isBusy: true });
-        expect(location.pathname + location.search + location.hash).toBe('/earth?test');
+        await vi.waitFor(() => expect(location.pathname + location.search + location.hash).toBe('/earth?test'));
     });
 
     it('coming back from a dialog keeps the camera where it is', () => {

@@ -10,18 +10,18 @@ import { createBrushes } from '../../src/scene/kitchen/brushes.ts';
 import { describeDish, mainBlocks, takeCensus, ticketRows } from '../../src/scene/kitchen/census.ts';
 import { adaptRecipe, writeSteps } from '../../src/scene/kitchen/cook.ts';
 import type { Step } from '../../src/scene/kitchen/cook.ts';
-import { readHeights } from '../../src/scene/kitchen/files.ts';
+import { heightsOf, readHeights } from '../../src/scene/kitchen/heights.ts';
 import { CELLS, HALF, SIDES, SIZE, createGround } from '../../src/scene/kitchen/ground.ts';
 import type { Ground } from '../../src/scene/kitchen/ground.ts';
 import { soften } from '../../src/scene/city/flightPlan.ts';
 import { createHistory } from '../../src/scene/kitchen/history.ts';
 import { createKitchenJourney } from '../../src/scene/kitchen/kitchenJourney.ts';
-import { createProps, propGeometry, propKinds } from '../../src/scene/kitchen/props.ts';
-import type { PropModels } from '../../src/scene/kitchen/props.ts';
+import { createProps, propGeometry } from '../../src/scene/kitchen/props.ts';
 import { createBag, fitsShape, recipes } from '../../src/scene/kitchen/recipes.ts';
 import { findRivers } from '../../src/scene/kitchen/rivers.ts';
 import type { RiverSteps } from '../../src/scene/kitchen/rivers.ts';
-import { heightsOf } from '../../src/scene/kitchen/savedWorld.ts';
+import { createTrees, propKinds } from '../../src/scene/kitchen/trees.ts';
+import type { PropModels } from '../../src/scene/kitchen/trees.ts';
 import { createWater } from '../../src/scene/kitchen/water.ts';
 
 const file = (name: string) => readFileSync(new URL(`../../public/kitchen/${name}`, import.meta.url));
@@ -192,6 +192,60 @@ describe('water', () => {
         expect(water.isRunning).toBe(false);
     });
 
+    describe('after digging next to it', () => {
+        /** A lake 10 blocks deep on a hill of 40 blocks, which falls to the lower ground from the column `edge`. */
+        function lakeOn(low: number, edge: number) {
+            const ground = flatGround(40);
+            for (let cell = 0; cell < CELLS; cell += 1) if (ground.isPlate[cell] && cell % SIZE >= HALF + edge) ground.height[cell] = low;
+            for (let z = -8; z <= 8; z += 1) {
+                for (let x = -8; x <= 8; x += 1) {
+                    ground.height[CENTER + z * SIZE + x] = 30;
+                    ground.water[CENTER + z * SIZE + x] = 10;
+                }
+            }
+            return ground;
+        }
+        const wallsOf = ({ water, surface, isPlate }: Ground) => [...water.keys()].filter((cell) => water[cell] && SIDES.some((side) => isPlate[cell + side] && surface(cell + side) < surface(cell)));
+
+        it('runs out of a lake through the dug gap, and no wall of water stays in the air', () => {
+            const ground = lakeOn(5, 20);
+            const water = createWater(ground, () => {});
+            const brush = createBrushes(ground, water, () => {});
+            for (let n = 0; n < 40; n += 1) brush.shape(CENTER + 15, 1, 'dig', 1 / 60);
+            expect(wallsOf(ground)).toEqual([]);
+            expect(ground.surface(CENTER)).toBeLessThan(40);
+            expect(water.isRunning).toBe(true);
+            runOut(water);
+            expect(wallsOf(ground)).toEqual([]);
+            expect(ground.stream).toContain(1);
+        });
+
+        it('fills a hole that is closed on all sides, and the lake stays as it was', () => {
+            const ground = lakeOn(40, 90);
+            const brush = createBrushes(ground, createWater(ground, () => {}), () => {});
+            for (let n = 0; n < 40; n += 1) brush.shape(CENTER + 15, 0, 'dig', 1 / 60);
+            expect(ground.height[CENTER + 12]).toBeLessThan(40);
+            expect(ground.surface(CENTER + 12)).toBe(40);
+            expect(ground.surface(CENTER)).toBe(40);
+            expect(wallsOf(ground)).toEqual([]);
+        });
+
+        it('the sea gets into low ground and does not drop', () => {
+            const ground = flatGround(4);
+            const isLand = (cell: number) => cell % SIZE > HALF && cell % SIZE < HALF + 60 && Math.abs(Math.floor(cell / SIZE) - HALF) < 40;
+            for (let cell = 0; cell < CELLS; cell += 1) {
+                if (!ground.isPlate[cell]) continue;
+                if (isLand(cell)) ground.height[cell] = cell % SIZE < HALF + 12 || cell % SIZE > HALF + 50 || Math.abs(Math.floor(cell / SIZE) - HALF) > 30 ? 20 : 3;
+                else ground.water[cell] = 10;
+            }
+            const brush = createBrushes(ground, createWater(ground, () => {}), () => {});
+            for (let n = 0; n < 200; n += 1) brush.shape(CENTER + 6, 0, 'dig', 1 / 60);
+            expect(ground.surface(CENTER - 20)).toBe(14);
+            expect(ground.surface(CENTER + 30)).toBe(14);
+            expect(wallsOf(ground)).toEqual([]);
+        });
+    });
+
     it('cools lava down to obsidian', () => {
         const ground = flatGround(20);
         ground.block[CENTER] = blockNumber('lava');
@@ -253,16 +307,17 @@ describe('brushes', () => {
 describe('trees', () => {
     it('keep a distance, drown in deep water and burn on lava', async () => {
         const ground = flatGround(20);
-        const props = await createProps(models, new MeshLambertMaterial(), ground, () => {});
-        props.plant(CENTER, 'oak');
-        props.plant(CENTER + 2, 'oak');
-        props.plant(CENTER + 60, 'spruce');
-        expect(props.placed).toHaveLength(2);
+        const trees = createTrees(models, ground, () => {});
+        const props = await createProps(models, new MeshLambertMaterial(), trees);
+        trees.plant(CENTER, 'oak');
+        trees.plant(CENTER + 2, 'oak');
+        trees.plant(CENTER + 60, 'spruce');
+        expect(trees.placed).toHaveLength(2);
         ground.block[CENTER] = blockNumber('lava');
         ground.water[CENTER + 60] = 6;
-        for (let n = 0; n < 120; n += 1) props.update(1 / 60);
-        expect(props.placed).toHaveLength(1);
-        expect(props.placed[0]).toMatchObject({ kind: 'oak', isBurnt: true, fall: 0 });
+        for (let n = 0; n < 120; n += 1) trees.update(1 / 60);
+        expect(trees.placed).toHaveLength(1);
+        expect(trees.placed[0]).toMatchObject({ kind: 'oak', isBurnt: true, fall: 0 });
         expect(props.draw()).toBe(true);
         expect(props.draw()).toBe(false);
         const shown = props.group.children.filter(({ visible }) => visible) as InstancedMesh[];
@@ -274,26 +329,41 @@ describe('trees', () => {
 });
 
 describe('history', () => {
-    it('brings back the ground, the trees and the recipe, and forgets the oldest states', async () => {
+    it('brings back the ground, the trees and the recipe, and forgets the oldest states', () => {
         const ground = flatGround(20);
-        const props = await createProps(models, new MeshLambertMaterial(), ground, () => {});
-        const history = createHistory(ground, props);
+        const trees = createTrees(models, ground, () => {});
+        const history = createHistory(ground, trees);
         expect(history.undo()).toBeNull();
-        props.plant(CENTER, 'oak');
+        trees.plant(CENTER, 'oak');
         for (let n = 0; n < cooking.maxUndo + 3; n += 1) {
             ground.height[CENTER] = 20 + n;
-            history.remember({ shape: n, recipe: recipes[0] });
+            history.remember({ shape: n, recipe: recipes[0], log: null });
         }
         ground.height[CENTER] = 1;
-        props.replace([]);
+        trees.replace([]);
         ground.dirty.fill(0);
         expect(history.undo()).toMatchObject({ shape: cooking.maxUndo + 2, recipe: recipes[0] });
         expect(ground.height[CENTER]).toBe(22 + cooking.maxUndo);
         expect(ground.dirty.every(Boolean)).toBe(true);
-        expect(props.placed).toMatchObject([{ kind: 'oak', fall: 0 }]);
+        expect(trees.placed).toMatchObject([{ kind: 'oak', fall: 0 }]);
         for (let n = 1; n < cooking.maxUndo; n += 1) history.undo();
         expect(history.isEmpty).toBe(true);
         expect(ground.height[CENTER]).toBe(23);
+    });
+});
+
+describe('a stroke that changes nothing', () => {
+    it('leaves the log, and the others stay', () => {
+        const ground = flatGround(20);
+        const trees = createTrees(models, ground, () => {});
+        const history = createHistory(ground, trees);
+        const before = { shape: 0, recipe: -1, seed: 0, strokes: [] };
+        const log = { ...before, strokes: [{ brush: 3, size: 0, points: [[9, 9]] as [number, number][] }] };
+        expect(history.withoutEmptyStroke(log)).toBe(log);
+        history.remember({ shape: 0, recipe: null, log: before });
+        expect(history.withoutEmptyStroke(log)).toBe(before);
+        ground.height[CENTER] = 21;
+        expect(history.withoutEmptyStroke(log)).toBe(log);
     });
 });
 

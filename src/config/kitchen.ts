@@ -38,7 +38,7 @@ export const shapes: { name: string; top: number; sea?: number }[] = [
 
 export type ShapingTool = 'raise' | 'dig' | 'smooth';
 export type JarName = 'grass' | 'sand' | 'snow' | 'rock' | 'water' | 'lava' | 'trees';
-export type Tool = ShapingTool | JarName;
+export type Tool = ShapingTool | 'clear' | JarName;
 
 export interface Ingredient {
     name: string;
@@ -50,10 +50,12 @@ export interface Ingredient {
     deep?: string;
 }
 
-export const shapingTools: { tool: ShapingTool; label: string }[] = [
+/** Tools without a jar. */
+export const handTools: { tool: ShapingTool | 'clear'; label: string }[] = [
     { tool: 'raise', label: 'Raise' },
     { tool: 'dig', label: 'Dig' },
     { tool: 'smooth', label: 'Smooth' },
+    { tool: 'clear', label: 'Clear trees' },
 ];
 
 /** Every jar is a family of blocks. The first kind is the one chosen at the start. */
@@ -217,6 +219,12 @@ export const journey = {
     dockedBlock: 12,
     glow: '#8a4dff',
     edge: '#d9bcff',
+};
+
+/** Links to worlds. */
+export const link = {
+    /** Most letters in a code. A message on Discord has room for 2000, and the brief has to fit in it too. */
+    longest: 1500,
 };
 
 /** The picture of the world for the client. */

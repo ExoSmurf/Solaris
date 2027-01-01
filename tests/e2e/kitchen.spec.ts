@@ -42,7 +42,7 @@ test('cooks a world, orders it and takes it to the brief', async ({ page }) => {
     await dialog.getByRole('button', { name: 'Surprise me' }).click();
     const name = await dialog.getByRole('region', { name: 'Your world' }).getByRole('heading').innerText();
     await dialog.getByRole('button', { name: 'Serve' }).click();
-    await dialog.getByRole('button', { name: 'Order this world' }).click();
+    await dialog.getByRole('button', { name: 'Add to my brief' }).click();
     await expect(dialog).toBeHidden(slow);
 
     await expect(commission(page)).toContainText(name);
@@ -100,7 +100,7 @@ test('Escape closes the list of blocks first, then the kitchen, then the commiss
 
 test('coming back right after an order lets the visitor order again', async ({ page }) => {
     await openKitchen(page);
-    const order = kitchen(page).getByRole('button', { name: 'Order this world' });
+    const order = kitchen(page).getByRole('button', { name: 'Add to my brief' });
     await kitchen(page).getByRole('button', { name: 'Serve' }).click();
     await order.click();
     await page.keyboard.press('Escape');
@@ -127,4 +127,28 @@ test('Gallery can be opened from the commission window', async ({ page }) => {
     await page.keyboard.press('Escape');
     await expect(page.locator('#galleryDialog')).toBeHidden();
     await waitForIdle(page);
+});
+
+test('the city is drawn also when the commission opens over a full size render', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Gallery' }).click();
+    await page.getByRole('button', { name: 'Open Earth, render 3 of 8' }).click();
+    await page.locator('#galleryViewer').getByRole('button', { name: 'I want one like this' }).click();
+    await page.locator('#galleryViewer').getByRole('button', { name: 'Commission (1)' }).click();
+    await page.evaluate(() => {
+        const { scene } = window.__solar;
+        const counted = window as unknown as { drawn: number };
+        counted.drawn = 0;
+        scene.onAfterRender = () => { counted.drawn += 1; };
+    });
+    await expect.poll(() => page.evaluate(() => (window as unknown as { drawn: number }).drawn), slow).toBeGreaterThan(3);
+});
+
+test('Reviews leads to the stars, also from the commission window', async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Commission' }).click();
+    await commission(page).getByRole('button', { name: 'Reviews' }).click();
+    await expect(commission(page)).toBeHidden();
+    await expect.poll(() => page.evaluate(() => window.__solar.cameraMode), { timeout: 60_000 }).toBe('stars');
+    expect(new URL(page.url()).pathname).toBe('/reviews');
 });

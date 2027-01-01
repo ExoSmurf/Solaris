@@ -84,13 +84,13 @@ describe('coreLayout', () => {
 describe('PlanetPanel', () => {
     function renderPanel(bodyId = 'earth') {
         const fake = fakeScene({ mode: 'focused', bodyId, targetIndex: 2 });
-        const onCommission = vi.fn();
-        render(<PlanetPanel scene={fake.scene} onCommission={onCommission} onVisit={() => {}} />);
-        return { ...fake, onCommission };
+        const onLike = vi.fn();
+        render(<PlanetPanel scene={fake.scene} references={[]} onLike={onLike} onCommission={() => {}} onVisit={() => {}} />);
+        return { ...fake, onLike };
     }
 
     it('turns the planet to the render chosen in the core, on the planet or with the keyboard', () => {
-        const { showRender, onCommission } = renderPanel();
+        const { showRender, onLike } = renderPanel();
         expect(showRender).toHaveBeenLastCalledWith(0);
         fireEvent.click(button('Render 3'));
         expect(showRender).toHaveBeenLastCalledWith(2);
@@ -100,11 +100,11 @@ describe('PlanetPanel', () => {
         expect(showRender).toHaveBeenLastCalledWith(0);
         fireEvent.keyDown(document.body, { key: 'ArrowUp' });
         fireEvent.click(button('I want one like this'));
-        expect(onCommission).toHaveBeenCalledWith(earth[7]);
+        expect(onLike).toHaveBeenCalledWith(earth[7]);
     });
 
     it('leaves the shortcuts of the browser alone, also in the full size', () => {
-        render(<PlanetPanel scene={fakeScene({ targetIndex: 2, bodyId: 'earth', mode: 'focused' }).scene} onCommission={() => {}} onVisit={() => {}} />);
+        render(<PlanetPanel scene={fakeScene({ targetIndex: 2, bodyId: 'earth', mode: 'focused' }).scene} references={[]} onLike={() => {}} onCommission={() => {}} onVisit={() => {}} />);
         fireEvent.keyDown(document.body, { key: 'ArrowDown', altKey: true });
         fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true });
         expect(openDialogWithHistory).not.toHaveBeenCalled();
@@ -198,18 +198,18 @@ describe('PlanetPanel', () => {
 
 describe('Gallery', () => {
     it('groups all renders by world and opens one of them', () => {
-        const onCommission = vi.fn();
-        render(<Gallery onCommission={onCommission} />);
+        const onLike = vi.fn();
+        render(<Gallery references={[]} onLike={onLike} onCommission={() => {}} />);
         expect(screen.getAllByRole('button', { name: /^Open .+ render/, hidden: true })).toHaveLength(16);
         fireEvent.click(button('Open Earth, render 3 of 8'));
         expect(openDialogWithHistory).toHaveBeenCalledWith('galleryViewer');
         fireEvent.keyDown(button('Next render'), { key: 'ArrowRight' });
         fireEvent.click(button('I want one like this'));
-        expect(onCommission).toHaveBeenCalledWith(earth[3]);
+        expect(onLike).toHaveBeenCalledWith(earth[3]);
     });
 
     it('shows the high resolution version when it is ready, and never a late one of another render', () => {
-        render(<Gallery onCommission={() => {}} />);
+        render(<Gallery references={[]} onLike={() => {}} onCommission={() => {}} />);
         fireEvent.click(button('Open Earth, render 1 of 8'));
         const first = loading[0];
         fireEvent.click(button('Next render'));
@@ -222,9 +222,9 @@ describe('Gallery', () => {
 
     it('flies to a world only after the start', () => {
         const onFlyTo = vi.fn();
-        const { rerender } = render(<Gallery onCommission={() => {}} />);
+        const { rerender } = render(<Gallery references={[]} onLike={() => {}} onCommission={() => {}} />);
         expect(screen.queryByText('Fly there')).toBeNull();
-        rerender(<Gallery onCommission={() => {}} onFlyTo={onFlyTo} />);
+        rerender(<Gallery references={[]} onLike={() => {}} onCommission={() => {}} onFlyTo={onFlyTo} />);
         fireEvent.click(screen.getAllByText('Fly there')[3]);
         expect(closeTopDialog).toHaveBeenCalled();
         expect(onFlyTo).toHaveBeenCalledWith('pyrox');

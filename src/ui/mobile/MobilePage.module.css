@@ -88,3 +88,15 @@
         padding-bottom: 1.2rem;
     }
 }
+
+.linked {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+}
+
+.linked img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-sm);
+}

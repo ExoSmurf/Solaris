@@ -3,6 +3,7 @@ import type { ShapingTool } from '../../config/kitchen.ts';
 import { ASH, OBSIDIAN, blocks, isLava } from './blocks.ts';
 import { CELLS, SIDES, SIZE, columnOf, disc, hash, pick, rowOf } from './ground.ts';
 import type { Ground } from './ground.ts';
+import type { Random } from './random.ts';
 import type { Water } from './water.ts';
 
 const BLOB = disc(2);
@@ -19,7 +20,7 @@ function softness(far: number) {
  * Everything that changes the ground: painting, piling rocks, flowing lava and the brushes that raise, dig and smooth.
  * @param onSteam - called with the cell where something hot meets water or snow
  */
-export function createBrushes(ground: Ground, waterFlow: Water, onSteam: (cell: number) => void) {
+export function createBrushes(ground: Ground, waterFlow: Water, onSteam: (cell: number) => void, random: Random = Math.random) {
     const { height, water, block, stream, isPlate, surface, mark, steepness } = ground;
     /** Parts of a block that wait until they add up to a whole one, so the ground changes evenly. */
     const waiting = new Float32Array(CELLS);
@@ -39,8 +40,8 @@ export function createBrushes(ground: Ground, waterFlow: Water, onSteam: (cell: 
         } else if (isLava(block[cell])) {
             if (family === 'snow') {
                 block[cell] = OBSIDIAN;
-                if (Math.random() < 0.1) onSteam(cell);
-            } else if (Math.random() < 0.2) {
+                if (random() < 0.1) onSteam(cell);
+            } else if (random() < 0.2) {
                 block[cell] = ASH;
             } else {
                 return;
@@ -82,9 +83,9 @@ export function createBrushes(ground: Ground, waterFlow: Water, onSteam: (cell: 
             water[cell] = 0;
             stream[cell] = 0;
             block[cell] = OBSIDIAN;
-            if (Math.random() < 0.1) onSteam(cell);
+            if (random() < 0.1) onSteam(cell);
         } else {
-            if (blocks[block[cell]].family === 'snow' && Math.random() < 0.1) onSteam(cell);
+            if (blocks[block[cell]].family === 'snow' && random() < 0.1) onSteam(cell);
             block[cell] = lava;
         }
         mark(cell);
@@ -94,13 +95,13 @@ export function createBrushes(ground: Ground, waterFlow: Water, onSteam: (cell: 
         let cell = from;
         for (let n = 0; n < LAVA_RUN; n += 1) {
             for (const step of BLOB) {
-                if (isPlate[cell + step] && (!step || Math.random() >= 0.62)) burn(cell + step, lava);
+                if (isPlate[cell + step] && (!step || random() >= 0.62)) burn(cell + step, lava);
             }
             if (block[cell] === OBSIDIAN) return;
             const lower = SIDES.map((side) => cell + side).filter((other) => isPlate[other] && surface(other) < surface(cell));
             if (!lower.length) return;
             const lowest = lower.reduce((best, other) => (surface(other) < surface(best) ? other : best));
-            cell = Math.random() < 0.75 ? lowest : pick(lower);
+            cell = random() < 0.75 ? lowest : pick(lower, random);
         }
     }
 
@@ -139,11 +140,6 @@ export function createBrushes(ground: Ground, waterFlow: Water, onSteam: (cell: 
         if (water[cell]) water[cell] = Math.max(0, water[cell] - change);
         height[cell] = to;
         stream[cell] = 0;
-        if (!water[cell] && change < 0) {
-            for (const side of SIDES) {
-                if (water[cell + side] > 0 && surface(cell + side) > height[cell]) water[cell] = surface(cell + side) - height[cell];
-            }
-        }
         mark(cell);
     }
 
@@ -155,8 +151,8 @@ export function createBrushes(ground: Ground, waterFlow: Water, onSteam: (cell: 
             const isRock = blocks[paintedBlock].family === 'rock';
             eachUnder(middle, radius, (cell, far) => {
                 if (block[cell] === paintedBlock && !water[cell] && !stream[cell]) return;
-                if (far > 0.72 && Math.random() > 0.08) return;
-                if (water[cell] && Math.random() > 0.12) return;
+                if (far > 0.72 && random() > 0.08) return;
+                if (water[cell] && random() > 0.12) return;
                 if (!isRock || water[cell]) {
                     paint(cell, paintedBlock);
                     return;
@@ -173,10 +169,10 @@ export function createBrushes(ground: Ground, waterFlow: Water, onSteam: (cell: 
             if (family === 'lava') {
                 flow(cell, landed);
             } else if (family === 'rock' && !isPainting) {
-                for (let n = 0; n < 7; n += 1) pile(cell + pick(BLOB), landed);
+                for (let n = 0; n < 7; n += 1) pile(cell + pick(BLOB, random), landed);
             } else {
                 for (const step of BLOB) {
-                    if (Math.random() < 0.85) paint(cell + step, landed);
+                    if (random() < 0.85) paint(cell + step, landed);
                 }
             }
         },
@@ -195,6 +191,7 @@ export function createBrushes(ground: Ground, waterFlow: Water, onSteam: (cell: 
                 if (whole && to !== height[cell]) changes.push([cell, to]);
             });
             for (const [cell, to] of changes) setHeight(cell, to);
+            if (tool !== 'raise') waterFlow.leak(changes.flatMap(([cell]) => [cell, ...SIDES.map((side) => cell + side)]));
         },
 
         /** Forgets the parts of blocks that still wait. */

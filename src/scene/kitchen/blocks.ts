@@ -1,4 +1,3 @@
-import { Color } from 'three';
 import { jars, otherBlocks } from '../../config/kitchen.ts';
 import type { Ingredient, JarName } from '../../config/kitchen.ts';
 
@@ -13,9 +12,12 @@ export interface Block {
     bands?: Rgb[];
 }
 
-/** Color as three numbers, ready for the attributes of a geometry. */
+/** Color as three linear numbers, ready for the attributes of a geometry. */
 export function toRgb(color: string): Rgb {
-    const { r, g, b } = new Color(color);
+    const [r, g, b] = [1, 3, 5].map((i) => {
+        const part = parseInt(color.slice(i, i + 2), 16) / 255;
+        return part < 0.04045 ? part * 0.0773993808 : (part * 0.9478672986 + 0.0521327014) ** 2.4;
+    });
     return [r, g, b];
 }
 

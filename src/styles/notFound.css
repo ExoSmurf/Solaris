@@ -13,7 +13,6 @@ body {
 body {
     font-size: var(--font-md);
     line-height: 1.5;
-    user-select: auto;
 }
 
 main {

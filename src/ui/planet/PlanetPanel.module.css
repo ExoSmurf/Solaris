@@ -41,7 +41,7 @@
     margin: 0 0 0 -1.6rem;
     padding: 2px 2px 2px 1.6rem;
     list-style: none;
-    overflow-y: auto;
+    overflow: hidden auto;
     scrollbar-width: none;
 }
 
@@ -62,25 +62,34 @@
 }
 
 .core button {
+    --out: 0rem;
+    position: relative;
     flex: 1;
     padding: 0;
     border: 0;
     background: center / cover;
     box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 0 rgba(0, 0, 0, 0.45);
     cursor: pointer;
+    translate: calc(-1 * var(--out)) 0;
     transition: translate var(--time-normal) var(--ease-out);
 }
 
+/* Covers the place that the render has left. Without it the render runs from under the cursor and comes back, over and over. */
+.core button::after {
+    content: '';
+    position: absolute;
+    inset: 0 calc(-1 * var(--out)) 0 0;
+}
+
 .core button:hover {
-    translate: -0.6rem 0;
+    --out: 0.6rem;
 }
 
 .core button[aria-current] {
-    position: relative;
+    --out: 1.2rem;
     z-index: 1;
     outline: 2px solid var(--accent);
     outline-offset: -2px;
-    translate: -1.2rem 0;
 }
 
 .main {
@@ -244,6 +253,7 @@
 
 .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
 }
 

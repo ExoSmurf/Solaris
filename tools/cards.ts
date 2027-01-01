@@ -149,7 +149,7 @@ export const renderCards: Card[] = Object.entries(mapped).flatMap(([id, { color 
  * Address of a picture. It ends with a mark of the content, because Discord and others keep old pictures:
  * a changed one has to have a new address.
  */
-function pictureUrl(file: string, url: string) {
+export function pictureUrl(file: string, url: string) {
     const content = readFileSync(new URL(`../public/embeds/${file}`, import.meta.url));
     const mark = createHash('sha256').update(content).digest('hex').slice(0, 8);
     return new URL(`embeds/${file}?v=${mark}`, url).href;

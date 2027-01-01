@@ -1,3 +1,4 @@
+import { blockDragging } from './lib/dragging.ts';
 import { showErrorScreen } from './ui/entry/ErrorScreen.tsx';
 
 /**
@@ -28,7 +29,7 @@ function blockBrowserGestures() {
     document.addEventListener('contextmenu', (event) => {
         if (!(event.target as Element).closest?.('input, textarea')) event.preventDefault();
     });
-    document.addEventListener('dragstart', (event) => event.preventDefault());
+    blockDragging();
 }
 
 blockBrowserGestures();

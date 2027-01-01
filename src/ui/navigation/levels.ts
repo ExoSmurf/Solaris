@@ -28,10 +28,10 @@ interface KeyHint {
 export function keyHints(snapshot: Pick<SolarSnapshot, 'mode' | 'targetIndex' | 'bodyId' | 'isAway' | 'isVisitorShown'>): KeyHint[] {
     const level = levelOf(snapshot);
     const hasRenders = Boolean(snapshot.bodyId && bodyInfo[snapshot.bodyId].images?.length);
-    const sideways = { keys: ['<', '>'], action: level === 'stars' ? 'next review' : 'next world' };
+    const sideways = { keys: ['Left', 'Right'], action: level === 'stars' ? 'next review' : 'next world' };
     const back = { keys: ['Esc'], action: 'back' };
 
-    if (snapshot.isAway) return [back];
+    if (snapshot.isAway) return [{ keys: ['Esc'], action: 'close' }];
     if (level === 'system') return [sideways];
     if (level === 'stars') return [sideways, back];
     if (level === 'planet') return [sideways, { keys: ['Enter'], action: hasRenders ? 'view renders' : 'closer look' }, back];

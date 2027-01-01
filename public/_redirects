@@ -266,3 +266,5 @@
 /venus/:render /venus 302
 /pluto/:render /pluto 302
 /pyrox/:render /pyrox 302
+
+/world/:code /world.html 200

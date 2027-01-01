@@ -30,7 +30,7 @@ export function createPlanetPicker({ engine, cameraRig, getBodies, canInteract }
     const reticleElement = document.getElementById('targetReticle')!;
     const reticle = createTargetReticle(
         reticleElement,
-        { name: reticleElement.querySelector<HTMLElement>('.reticle-name')! },
+        { name: reticleElement.querySelector<HTMLElement>('.reticle-name')!, hint: reticleElement.querySelector<HTMLElement>('.reticle-hint')! },
         createScrambler(),
         hudConfig.hover,
     );

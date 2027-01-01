@@ -3,7 +3,7 @@
     flex-direction: column;
     box-sizing: border-box;
     width: max(83rem, min(640px, 94vw));
-    height: max(73rem, min(560px, 94vh));
+    height: max(80rem, min(560px, 94vh));
     padding: 4.2rem 5.2rem;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-lg);
@@ -17,9 +17,17 @@
 
 .beside {
     width: max(72rem, min(440px, 94vw));
-    height: max(74rem, min(560px, 88vh));
+    height: max(80rem, min(560px, 88vh));
     margin: 9.6rem 3.2rem auto auto;
-    padding: 3.4rem 4rem;
+    padding: 2.6rem 4rem;
+}
+
+.beside :is(.step, .footer) {
+    margin-top: var(--space-3);
+}
+
+.beside .lead {
+    margin-bottom: var(--space-3);
 }
 
 .beside::backdrop {
@@ -241,12 +249,25 @@
     padding: 0 1rem;
 }
 
-.picture :is(p, .again) {
+.picture p {
     grid-column: 1 / -1;
 }
 
-.picture .again {
-    justify-self: start;
+.dialog .kitchenNote {
+    margin-bottom: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-sm);
+}
+
+.again {
+    align-self: flex-start;
+}
+
+.dialog .status {
+    min-height: 1.4em;
+    margin-top: var(--space-1);
+    color: var(--accent-text);
+    font-size: var(--font-sm);
 }
 
 .picture ~ .list {
@@ -264,47 +285,25 @@
     font-size: var(--font-sm);
 }
 
-.step textarea {
-    flex: 1;
-    min-height: 0;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--control-border);
-    border-radius: var(--radius-md);
-    background: var(--well);
-    color: inherit;
-    font: inherit;
-    line-height: 1.5;
-    resize: none;
-}
-
-.step textarea:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 3px;
-}
-
 .dialog .list {
     display: grid;
     gap: var(--space-3);
     margin-bottom: var(--space-4);
+    counter-reset: step;
 }
 
 .list li {
-    position: relative;
-    padding-left: 2.6rem;
+    display: flex;
+    align-items: center;
+    gap: 1.6rem;
 }
 
 .list li::before {
-    content: '';
-    position: absolute;
-    top: 0.9rem;
-    left: 0;
-    width: 1rem;
-    height: 1rem;
-    background: var(--accent);
-}
-
-.server {
-    align-self: flex-start;
+    content: counter(step);
+    counter-increment: step;
+    flex: none;
+    width: 1.4rem;
+    color: var(--accent-text);
 }
 
 .direct {
@@ -342,6 +341,7 @@
     flex: 1 0 auto;
 }
 
-:global(.phone) .step textarea {
-    min-height: 16rem;
+/* Inside a sentence the link grows for a finger without moving the lines apart. */
+:global(.phone) .lead a {
+    padding: 16px 0;
 }

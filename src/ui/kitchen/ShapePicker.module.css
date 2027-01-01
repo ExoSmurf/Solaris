@@ -3,8 +3,8 @@
     top: 15rem;
     left: 3.2rem;
     display: grid;
-    grid-template-columns: repeat(4, max(7.8rem, 64px));
-    gap: 0.8rem;
+    grid-template-columns: repeat(4, max(8.4rem, 68px));
+    gap: 0.6rem;
 }
 
 .shape {

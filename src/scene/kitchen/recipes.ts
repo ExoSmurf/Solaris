@@ -1,7 +1,8 @@
 import { cooking } from '../../config/kitchen.ts';
 import { hash } from './ground.ts';
-import type { PropKind } from './props.ts';
+import type { PropKind } from './trees.ts';
 import type { RiverPlan } from './rivers.ts';
+import { lengthOf } from './steadyMath.ts';
 
 /** What a recipe knows about one cell. Places are counted from the middle of the plate, and lengths in units of the recipes. */
 export interface Spot {
@@ -317,7 +318,7 @@ export const recipes: Recipe[] = [
             return y > 24 ? 'Forest floor' : 'Meadow';
         },
         tree: ({ x, z, y, cell }) => {
-            if (Math.hypot(x + 2, z - 22) < 42 && y < 16) return 'cherry';
+            if (lengthOf(x + 2, z - 22) < 42 && y < 16) return 'cherry';
             return y > 14 || hash(cell, 6, 6) > 0.5 ? oneOf(cell, ['spruce', 'autumn']) : oneOf(cell, ['oak', 'birch', 'bush', 'log']);
         },
     },

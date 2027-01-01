@@ -290,6 +290,12 @@
     white-space: nowrap;
 }
 
+#targetReticle[data-side="left"] :is(.reticle-name, .reticle-hint) {
+    right: 100%;
+    left: auto;
+    margin-right: calc(0.5 * 12 * var(--u));
+}
+
 #targetReticle .reticle-name {
     bottom: 100%;
     margin-bottom: calc(0.1667 * 12 * var(--u));
@@ -408,5 +414,17 @@
 }
 
 #eggToast[data-state="hidden"] {
+    opacity: 0;
+}
+
+#courier {
+    position: fixed;
+    z-index: calc(var(--z-nav) + 1);
+    pointer-events: none;
+    transition: opacity var(--time-fast);
+}
+
+/* The cards under the Commission button would look cut off at the edge of its window. */
+body:is([data-away], :has(#commissionDialog[open])) #courier {
     opacity: 0;
 }
