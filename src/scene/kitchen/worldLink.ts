@@ -6,8 +6,7 @@ import type { Dish } from './history.ts';
 import { createPlateWorld } from './plateWorld.ts';
 import type { PlateWorld } from './plateWorld.ts';
 import { mix } from './random.ts';
-import { SQUARES, applySimple, simplify } from './simpleWorld.ts';
-import { findStillRivers } from './stillRivers.ts';
+import { SQUARES, layGround, plantSimple, simplify } from './simpleWorld.ts';
 import type { Curves } from './strokeCoder.ts';
 import type { PropModels } from './trees.ts';
 import { CHECKS, readWorld, writeWorld } from './worldCode.ts';
@@ -41,7 +40,10 @@ const ATTEMPTS = [
     ...thriftsFrom(0.02, 21).map((thrift) => ({ grid: 0, thrift })),
     ...thriftsFrom(0.15, 38).map((thrift) => ({ grid: 1, thrift })),
 ];
-const RIVERS = { grid: 1, thrift: 3 };
+/** Parts of the trees that stay when a world is too long also in its biggest squares. */
+const TREE_SHARES = [1, 2, 4, Infinity];
+/** Missing water changes a world more than another color of the ground. */
+const WATER_WEIGHT = 5;
 
 /** Short sum of everything that one can see on the plate. */
 function checkOf({ ground, trees }: PlateWorld) {
@@ -52,15 +54,17 @@ function checkOf({ ground, trees }: PlateWorld) {
     return mix(sum) % CHECKS;
 }
 
-/** How different two worlds look: the average difference of heights, and one more block for every cell with other ground or water. */
+/** How different two worlds look: the average difference of heights, and more for every cell with other ground or water. */
 export function differenceOf({ ground: a }: PlateWorld, { ground: b }: PlateWorld) {
-    const coverOf = ({ water, stream, block }: PlateWorld['ground'], cell: number) => (water[cell] || stream[cell] ? -1 : block[cell]);
+    const isWet = ({ water, stream }: PlateWorld['ground'], cell: number) => water[cell] > 0 || stream[cell] > 0;
     let sum = 0;
     let land = 0;
     for (let cell = 0; cell < CELLS; cell += 1) {
         if (!a.isPlate[cell]) continue;
         land += 1;
-        sum += Math.abs(a.height[cell] - b.height[cell]) + Number(coverOf(a, cell) !== coverOf(b, cell));
+        sum += Math.abs(a.height[cell] - b.height[cell]);
+        if (isWet(a, cell) !== isWet(b, cell)) sum += WATER_WEIGHT;
+        else if (!isWet(a, cell) && a.block[cell] !== b.block[cell]) sum += 1;
     }
     return sum / land;
 }
@@ -90,14 +94,14 @@ async function findLowest<Result>(count: number, attempt: (i: number) => Result 
     return best;
 }
 
-function toCurves(strokes: Stroke[], { grid, thrift }: typeof RIVERS): Curves {
+function toCurves(strokes: Stroke[], { grid, thrift }: (typeof ATTEMPTS)[number]): Curves {
     return { grid, list: strokes.map((stroke) => fitCurve(stroke, GRIDS[grid], thrift)) };
 }
 
-/** The most exact curves that fit in a link. When they are too long also in their roughest form, the water goes away. */
+/** The most exact curves that fit in a link. When they are too long also in their roughest form, every stroke of water stays in the place where it started, and the water finds its way down itself. */
 async function writeCurves({ ground }: PlateWorld, log: WorldLog, pause: Pause) {
-    const dry = log.strokes.filter(({ brush }) => readBrush(brush).tool !== 'water');
-    for (const strokes of [log.strokes, dry]) {
+    const springs = log.strokes.map((stroke) => (readBrush(stroke.brush).tool === 'water' ? { ...stroke, points: stroke.points.map(() => stroke.points[0]) } : stroke));
+    for (const strokes of [log.strokes, springs]) {
         const world = { type: 'curves', log: { ...log, strokes }, waterKind: ground.waterKind, isExact: false, check: 0 } as const;
         const found = await findLowest(ATTEMPTS.length, (i) => {
             const curves = toCurves(strokes, ATTEMPTS[i]);
@@ -109,7 +113,7 @@ async function writeCurves({ ground }: PlateWorld, log: WorldLog, pause: Pause) 
     return null;
 }
 
-/** The world in big squares, in the shortest way: compared with its recipe, with the clean shape or with nothing. Rivers take what is left of the link. */
+/** The world in the smallest squares that fit in a link, compared with its recipe, with the clean shape or with nothing, whichever is the shortest. */
 async function writeSquares({ ground, trees }: PlateWorld, log: WorldLog, files: LinkFiles, pause: Pause) {
     const { waterKind } = ground;
     const bases = (['recipe', 'shape', 'empty'] as const).filter((base) => base !== 'recipe' || log.recipe >= 0);
@@ -119,25 +123,19 @@ async function writeSquares({ ground, trees }: PlateWorld, log: WorldLog, files:
         await makeBase(plate, base, log, waterKind, pause);
         plates.set(base, plate);
     }
-    let best: { code: string; world: Extract<WorldCode, { type: 'squares' }> } | null = null;
-    for (let square = 0; square < SQUARES.length; square += 1) {
-        best = null;
+    let shortest = '';
+    for (const [square, share] of [...SQUARES.map((_, i) => [i, 1]), ...TREE_SHARES.map((part) => [SQUARES.length - 1, part])]) {
+        shortest = '';
         for (const [base, plate] of plates) {
-            const world = { type: 'squares' as const, log: { ...log, strokes: [] }, waterKind, base, world: simplify(ground, trees.placed, plate.ground, plate.trees.placed, square) };
-            const code = writeWorld(world)!;
-            if (!best || code.length < best.code.length) best = { code, world };
+            const world = simplify(ground, trees.placed, plate.ground, plate.trees.placed, square);
+            world.trees = world.trees.filter((_, i) => i % share === share - 1 || share === 1);
+            const code = writeWorld({ type: 'squares', log: { ...log, strokes: [] }, waterKind, base, world })!;
+            if (!shortest || code.length < shortest.length) shortest = code;
             await pause();
         }
-        if (best!.code.length <= link.longest) break;
+        if (shortest.length <= link.longest) break;
     }
-    const { code, world } = best!;
-    const rivers = findStillRivers(ground);
-    const curves = toCurves(rivers, RIVERS);
-    const withRivers = await findLowest(rivers.length, (without) => {
-        const count = rivers.length - without;
-        return writeWorld({ ...world, world: { ...world.world, rivers: rivers.slice(0, count) }, curves }, link.longest);
-    }, pause);
-    return withRivers ?? code;
+    return shortest;
 }
 
 /**
@@ -178,7 +176,11 @@ export async function openWorld(plate: PlateWorld, code: WorldCode, pause: Pause
     const recipe = recipeFor(log.recipe, log.shape);
     if (code.type === 'squares') {
         await makeBase(plate, code.base, log, waterKind, pause);
-        trees.replace(applySimple(code.world, ground, trees.placed));
+        const before = [...trees.placed];
+        trees.replace([]);
+        layGround(code.world, ground);
+        plate.drain();
+        trees.replace(plantSimple(code.world, ground, before, trees.countOf));
         ground.waterKind = waterKind;
         ground.dirty.fill(1);
         return { shape: log.shape, recipe, log: null, accuracy: 'simple' };

@@ -9,6 +9,8 @@ export interface RiverPlan {
     thin?: number;
     /** The streams come out of one place instead, like from under a tree. */
     isSpring?: boolean;
+    /** Places where the rivers start instead, and the most water that each of them carries. */
+    springs?: { cell: number; most: number }[];
 }
 
 export interface RiverSearch {
@@ -60,7 +62,8 @@ export function findRivers({ plan, sea, isSea, height, site }: RiverSearch, isPl
     }
 
     const isRiver = new Uint8Array(CELLS);
-    if (plan.isSpring) startAtSpring();
+    if (plan.springs) startAtSprings(plan.springs);
+    else if (plan.isSpring) startAtSpring();
     else startAtMouths();
 
     /** Distance to the mouth, along the river. */
@@ -70,7 +73,7 @@ export function findRivers({ plan, sea, isSea, height, site }: RiverSearch, isPl
     for (const cell of order) {
         if (!isDry(cell)) continue;
         const to = down[cell];
-        if (!plan.isSpring && !isRiver[cell] && to >= 0 && isRiver[to] && amount[cell] > thin) isRiver[cell] = 1;
+        if (!plan.isSpring && !plan.springs && !isRiver[cell] && to >= 0 && isRiver[to] && amount[cell] > thin) isRiver[cell] = 1;
         if (!isRiver[cell]) continue;
         way[cell] = to >= 0 ? way[to] + 1 : 1;
         line.push(cell);
@@ -92,6 +95,17 @@ export function findRivers({ plan, sea, isSea, height, site }: RiverSearch, isPl
                 amount[cell] = 2500;
             }
         }
+    }
+
+    function startAtSprings(springs: { cell: number; most: number }[]) {
+        const carried = new Float32Array(CELLS);
+        for (const { cell: start, most } of springs) {
+            for (let cell = start; isDry(cell); cell = down[cell]) {
+                isRiver[cell] = 1;
+                carried[cell] = Math.max(carried[cell], Math.min(most, amount[cell]));
+            }
+        }
+        amount.set(carried);
     }
 
     function startAtMouths() {

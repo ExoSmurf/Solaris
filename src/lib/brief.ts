@@ -13,6 +13,8 @@ const COLORS: Record<string, { heading: string; name: string }> = {
     details: { heading: '1;30;47', name: '1;34' },
 };
 const paint = (color: string, text: string) => `\u001b[${color}m${text}\u001b[0m`;
+/** What a colored brief leaves out when the message would be too long: first the colors of the names, then also the links to the renders. */
+const SAVINGS = [{}, { hasPlainNames: true }, { hasPlainNames: true, hasNoLinks: true }] as { hasPlainNames?: boolean; hasNoLinks?: boolean }[];
 
 /** Finds the label at the beginning of a line of the brief, with the name of its group. Both are empty when there is none. */
 export function findLabel(line: string) {
@@ -42,15 +44,16 @@ function linkReferences(brief: string, references: Render[]) {
 /**
  * The brief as a colored block for Discord. Links do not work inside of it, so they stand under it, and Discord shows their cards.
  * Without any answer the questions stand there too, because a block is hard to fill in.
- * Gives null when there is nothing to show in the block, and when Discord would not take the message.
+ * Gives null when there is nothing to show in the block
+ * @param saving - what to leave out, so the message is shorter
  * @param brief - with full links to the world, but only the names of the renders
  */
-function colorBrief(brief: string, references: Render[]) {
+function colorBrief(brief: string, references: Render[], { hasPlainNames = false, hasNoLinks = false }: (typeof SAVINGS)[number]) {
     const block: string[] = [];
     const links = references
         .filter((render) => brief.includes(`Reference: ${renderName(render)}`))
         .map((render) => `[${render.planet} ${render.number}/${render.total}](${linkTo(render)})`);
-    const under = links.length ? [`**References:** ${links.join(', ')}`] : [];
+    const under = links.length && !hasNoLinks ? [`**References:** ${links.join(', ')}`] : [];
     let lastGroup = '';
     const questions: string[] = [];
     let hasAnswer = false;
@@ -73,21 +76,21 @@ function colorBrief(brief: string, references: Render[]) {
             lastGroup = group;
         }
         const name = coloredBrief.names[label] ?? label.replace(':', '');
-        block.push(group ? `${paint(COLORS[group].name, name.padEnd(NAME_WIDTH))}${answer}` : line);
+        const column = name.padEnd(NAME_WIDTH);
+        block.push(group ? `${hasPlainNames ? column : paint(COLORS[group].name, column)}${answer}` : line);
     }
 
     if (!hasAnswer) under.push('', ...questions);
     const message = [`\`\`\`ansi\n${block.join('\n')}\n\`\`\``, ...under].join('\n');
-    return block.length && message.length <= LONGEST_MESSAGE ? message : null;
+    return block.length ? message : null;
 }
 
 /**
- * The whole brief as it goes to Discord: a colored block when that is possible, and otherwise the same lines with bold labels.
+ * The whole brief as it goes to Discord: a colored block when there is anything in it. Only when the block alone makes the message too long, the same lines have bold labels.
  * @param brief - with full links to the world, but only the names of the renders
  */
 export function readyBrief(brief: string, references: Render[]) {
-    const colored = colorBrief(brief, references);
-    if (colored) return colored;
-    const linked = boldLabels(linkReferences(brief, references));
-    return linked.length <= LONGEST_MESSAGE ? linked : boldLabels(brief);
+    const colored = SAVINGS.map((saving) => colorBrief(brief, references, saving));
+    const plain = [boldLabels(linkReferences(brief, references)), boldLabels(brief)];
+    return [...colored, ...plain].find((message) => message && message.length <= LONGEST_MESSAGE) ?? colored[0] ?? plain[1];
 }

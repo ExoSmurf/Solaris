@@ -1,28 +1,30 @@
 import { plate } from '../../config/kitchen.ts';
 import { blocks, isLava } from './blocks.ts';
-import { CELLS, HALF, SIZE, columnOf, hash, rowOf } from './ground.ts';
+import { CELLS, HALF, SIDES, SIZE, columnOf, hash, rowOf } from './ground.ts';
 import type { Ground } from './ground.ts';
 import { createModel } from './rangeCoder.ts';
 import type { Coder, Model } from './rangeCoder.ts';
 import { lengthOf } from './steadyMath.ts';
-import { layRivers } from './stillRivers.ts';
-import { codeCurves } from './strokeCoder.ts';
-import type { Curves } from './strokeCoder.ts';
+import { codeSprings, findSprings, openSprings } from './springs.ts';
+import type { Springs } from './springs.ts';
 import { propKinds } from './trees.ts';
 import type { Prop } from './trees.ts';
-import type { Stroke } from './worldLog.ts';
 
 /** Widths of the big squares, from the most exact. Every one divides the plate evenly. */
 export const SQUARES = [6, 8, 9, 12, 18, 24, 36];
 const HEIGHT_STEP = 2;
-const TREE_STEP = 6;
+/** Trees only remember in which square of this width they stood. */
+const TREE_STEP = 12;
+const TREE_SIDE = SIZE / TREE_STEP;
+const MOST_IN_SQUARE = 7;
+const TREE_TRIES = 8;
 const HIGHEST_CHANGE = 140;
 const FAR = 12;
 const MOST_TREES = 512;
 /** Water that covers fewer cells on one level is not a sea. */
 const SMALLEST_SEA = 250;
 
-type Plate = Pick<Ground, 'height' | 'water' | 'block' | 'stream' | 'next' | 'isPlate'>;
+type Plate = Pick<Ground, 'height' | 'water' | 'block' | 'stream' | 'next' | 'isPlate' | 'isRim'>;
 
 /** What differs from another world, in big squares. */
 export interface SimpleWorld {
@@ -36,9 +38,9 @@ export interface SimpleWorld {
     sea: number;
     /** Whether every tree of the other world still stands. */
     kept: boolean[];
-    trees: { kind: number; x: number; z: number }[];
-    /** Rivers that only lie on the ground, the biggest first. */
-    rivers: Stroke[];
+    /** New trees by their squares. */
+    trees: { kind: number; square: number }[];
+    springs: Springs;
 }
 
 /** Big squares on the plate, by row, with their cells. */
@@ -61,20 +63,25 @@ function mostCommon(cells: number[], block: Uint8Array) {
     return counts.indexOf(Math.max(...counts));
 }
 
-/** The low level on which most of the water stands. Rivers, lakes in the mountains and water lifted by the brush are higher. */
-function findSea({ height, water }: Plate) {
+/** The low level on which most of the water at the edge of the plate stands. Any other water is a river or a lake. */
+function findSea({ height, water, isRim }: Plate) {
     const counts = new Uint32Array(plate.seaLimit + 1);
+    const isAtEdge = new Set<number>();
     for (let cell = 0; cell < CELLS; cell += 1) {
         const level = height[cell] + water[cell];
-        if (water[cell] && level <= plate.seaLimit) counts[level] += 1;
+        if (!water[cell] || level > plate.seaLimit) continue;
+        counts[level] += 1;
+        if (isRim[cell]) isAtEdge.add(level);
     }
+    for (let level = 0; level < counts.length; level += 1) if (!isAtEdge.has(level)) counts[level] = 0;
     const most = Math.max(...counts);
     return most < SMALLEST_SEA ? 0 : counts.indexOf(most);
 }
 
-function measure(cells: number[], { height, block }: Plate) {
+/** What is in the square. Dry ground counts as at least as high as the sea, or the sea would cover it. */
+function measure(cells: number[], { height, water, block }: Plate, sea = 0) {
     return {
-        height: cells.reduce((sum, cell) => sum + height[cell], 0) / cells.length,
+        height: cells.reduce((sum, cell) => sum + (water[cell] ? height[cell] : Math.max(sea, height[cell])), 0) / cells.length,
         block: mostCommon(cells, block),
     };
 }
@@ -83,7 +90,8 @@ const nameOf = ({ kind, model, cell, turn }: Prop) => [kind, model, cell, turn].
 
 /** Describes the world as changes of another one. */
 export function simplify(now: Plate, trees: readonly Prop[], before: Plate, treesBefore: readonly Prop[], square: number): SimpleWorld {
-    const simple: SimpleWorld = { square, heights: [], blocks: [], sea: findSea(now), kept: [], trees: [], rivers: [] };
+    const sea = findSea(now);
+    const simple: SimpleWorld = { square, heights: [], blocks: [], sea, kept: [], trees: [], springs: findSprings(now, sea) };
     for (const cells of squaresOf(SQUARES[square], now.isPlate)) {
         if (!cells.length) {
             simple.heights.push(0);
@@ -91,7 +99,7 @@ export function simplify(now: Plate, trees: readonly Prop[], before: Plate, tree
             continue;
         }
         const a = measure(cells, before);
-        const b = measure(cells, now);
+        const b = measure(cells, now, sea);
         const change = Math.round((b.height - a.height) / HEIGHT_STEP);
         simple.heights.push(Math.max(-HIGHEST_CHANGE, Math.min(HIGHEST_CHANGE, change)));
         simple.blocks.push(b.block === a.block ? -1 : b.block);
@@ -99,9 +107,11 @@ export function simplify(now: Plate, trees: readonly Prop[], before: Plate, tree
     const standing = new Set(trees.map(nameOf));
     const old = new Set(treesBefore.map(nameOf));
     simple.kept = treesBefore.map((tree) => standing.has(nameOf(tree)));
-    simple.trees = trees.filter((tree) => !old.has(nameOf(tree))).slice(0, MOST_TREES - 1).map(({ kind, cell }) => ({
-        kind: propKinds.indexOf(kind), x: Math.floor(columnOf(cell) / TREE_STEP), z: Math.floor(rowOf(cell) / TREE_STEP),
-    }));
+    const crowds = new Uint8Array(TREE_SIDE * TREE_SIDE);
+    simple.trees = trees.filter((tree) => !old.has(nameOf(tree)))
+        .map(({ kind, cell }) => ({ kind: propKinds.indexOf(kind), square: Math.floor(rowOf(cell) / TREE_STEP) * TREE_SIDE + Math.floor(columnOf(cell) / TREE_STEP) }))
+        .filter(({ square: place }) => (crowds[place] += 1) <= MOST_IN_SQUARE)
+        .sort((a, b) => a.square - b.square);
     return simple;
 }
 
@@ -124,8 +134,21 @@ function looseSquare(cell: number, step: number) {
     return Math.floor(z / step) * (SIZE / step) + Math.floor(x / step);
 }
 
-/** Changes the world on the plate into the simplified one, with one level of water at the bottom and rivers that lie on the ground. Returns its trees. */
-export function applySimple(simple: SimpleWorld, world: Plate, treesBefore: readonly Prop[]): Prop[] {
+/** The sea comes from the edge of the plate, so low ground behind a hill stays dry. */
+function letSeaIn(sea: number, { height, water, isPlate, isRim }: Plate) {
+    const isLow = (cell: number) => isPlate[cell] === 1 && height[cell] < sea && !water[cell];
+    const covered: number[] = [];
+    const cover = (cell: number) => {
+        if (!isLow(cell)) return;
+        water[cell] = sea - height[cell];
+        covered.push(cell);
+    };
+    for (let cell = 0; cell < CELLS; cell += 1) if (isRim[cell]) cover(cell);
+    for (let i = 0; i < covered.length; i += 1) for (const side of SIDES) cover(covered[i] + side);
+}
+
+/** Changes the ground on the plate into the simplified one, and lets the sea, the rivers and the lakes in. */
+export function layGround(simple: SimpleWorld, world: Plate) {
     const { height, water, block, stream, isPlate } = world;
     const step = SQUARES[simple.square];
     stream.fill(0);
@@ -133,24 +156,55 @@ export function applySimple(simple: SimpleWorld, world: Plate, treesBefore: read
         if (!isPlate[cell]) continue;
         const change = Math.round(blend(simple.heights, step, cell) * HEIGHT_STEP);
         height[cell] = Math.max(0, height[cell] + change);
-        water[cell] = Math.max(0, simple.sea - height[cell]);
+        water[cell] = 0;
         const painted = simple.blocks[looseSquare(cell, step)];
         if (painted >= 0) block[cell] = painted;
     }
-    layRivers(world, simple.rivers);
-    const added = simple.trees.map(({ kind, x, z }, i): Prop => ({
-        kind: propKinds[kind], model: 0, cell: (z * TREE_STEP + TREE_STEP / 2) * SIZE + x * TREE_STEP + TREE_STEP / 2, y: 0, fall: 0, speed: 0, turn: i % 4, isBurnt: false,
+    letSeaIn(simple.sea, world);
+    openSprings(simple.springs, simple.sea, world);
+}
+
+/** Trees of the simplified world. They stand where there is no water. */
+export function plantSimple(simple: SimpleWorld, { height, water, block, stream, isPlate }: Plate, treesBefore: readonly Prop[], countOf: (kind: Prop['kind']) => number): Prop[] {
+    const isFree = (cell: number) => isPlate[cell] && water[cell] < 5 && !stream[cell];
+    const placeFor = (square: number, i: number) => {
+        const corner = (Math.floor(square / TREE_SIDE) * SIZE + (square % TREE_SIDE)) * TREE_STEP;
+        const spots = Array.from({ length: TREE_TRIES }, (_, n) => corner + Math.floor(hash(i, n, 1) * TREE_STEP) * SIZE + Math.floor(hash(i, n, 2) * TREE_STEP));
+        return spots.find(isFree) ?? corner;
+    };
+    const added = simple.trees.map(({ kind, square }, i): Prop => ({
+        kind: propKinds[kind], model: i % countOf(propKinds[kind]), cell: placeFor(square, i), y: 0, fall: 0, speed: 0, turn: i % 4, isBurnt: false,
     }));
     return [...treesBefore.filter((_, i) => simple.kept[i]), ...added]
-        .filter(({ cell }) => isPlate[cell] && water[cell] < 5 && !stream[cell])
+        .filter(({ cell }) => isFree(cell))
         .map((tree) => ({ ...tree, y: height[tree.cell], isBurnt: tree.isBurnt || (isLava(block[tree.cell]) && tree.kind !== 'strange') }));
 }
 
-/** Writes or reads the big squares. What a neighbor has is the best guess, so only the surprises take space. `curves` are the rivers as curves. */
-export function codeSimple(coder: Coder, given: SimpleWorld | null, curves?: Curves): SimpleWorld {
+/** Writes or reads how many trees stand in every square, and their kinds. A tree is often of the same kind as the last one. */
+function codeTrees(coder: Coder, trees: SimpleWorld['trees'], given?: SimpleWorld['trees']) {
+    const counts = [0, 1, 2].map((near) => createModel(Array.from({ length: MOST_IN_SQUARE + 1 }, (_, n) => Math.max(1, (n ? 4 + near * 3 : 16) >> Math.max(0, n - 1)))));
+    const kinds = [...propKinds, null].map(() => createModel(propKinds.map(() => 1)));
+    const crowds = new Uint8Array(TREE_SIDE * TREE_SIDE);
+    for (const { square } of given ?? []) crowds[square] += 1;
+    let last: number = propKinds.length;
+    for (let square = 0; square < crowds.length; square += 1) {
+        const x = (square % TREE_SIDE) + 0.5;
+        const z = Math.floor(square / TREE_SIDE) + 0.5;
+        if (lengthOf(x * TREE_STEP - HALF, z * TREE_STEP - HALF) > HALF + TREE_STEP) continue;
+        const near = (square ? crowds[square - 1] : 0) + (square >= TREE_SIDE ? crowds[square - TREE_SIDE] : 0);
+        crowds[square] = coder.learn(counts[Math.min(near, 2)], crowds[square]);
+        for (let n = 0; n < crowds[square]; n += 1) {
+            last = coder.learn(kinds[last], given?.[trees.length].kind ?? 0);
+            trees.push({ kind: last, square });
+        }
+    }
+}
+
+/** Writes or reads the big squares. What a neighbor has is the best guess, so only the surprises take space. */
+export function codeSimple(coder: Coder, given: SimpleWorld | null): SimpleWorld {
     const square = coder.pick(SQUARES.length, given?.square ?? 0);
     const side = SIZE / SQUARES[square];
-    const simple: SimpleWorld = { square, heights: [], blocks: [], sea: coder.pick(plate.seaLimit + 1, given?.sea ?? 0), kept: [], trees: [], rivers: [] };
+    const simple: SimpleWorld = { square, heights: [], blocks: [], sea: coder.pick(plate.seaLimit + 1, given?.sea ?? 0), kept: [], trees: [], springs: codeSprings(coder, given?.springs) };
     const around = Array.from({ length: 4 }, (_, i) => createModel(Array.from({ length: FAR * 2 + 2 }, (__, n) => (n === FAR ? 60 : Math.max(1, [0, 2, 8, 20][i] - Math.abs(n - FAR) * 2)))));
     const isNew = [0, 1, 2].map(() => createModel([8, 8]));
     const isSame = createModel([20, 4]);
@@ -195,12 +249,6 @@ export function codeSimple(coder: Coder, given: SimpleWorld | null, curves?: Cur
     const stays = createModel([4, 12]);
     const old = coder.pick(MOST_TREES, given?.kept.length ?? 0);
     for (let i = 0; i < old; i += 1) simple.kept.push(coder.learn(stays, Number(given?.kept[i] ?? false)) === 1);
-    const count = coder.pick(MOST_TREES, given?.trees.length ?? 0);
-    const kinds = createModel(propKinds.map(() => 4));
-    for (let i = 0; i < count; i += 1) {
-        const tree = given?.trees[i];
-        simple.trees.push({ kind: coder.learn(kinds, tree?.kind ?? 0), x: coder.pick(SIZE / TREE_STEP, tree?.x ?? 0), z: coder.pick(SIZE / TREE_STEP, tree?.z ?? 0) });
-    }
-    simple.rivers = codeCurves(coder, given?.rivers, curves);
+    if (coder.pick(2, Number(given !== null && given.trees.length > 0))) codeTrees(coder, simple.trees, given?.trees);
     return simple;
 }

@@ -159,6 +159,9 @@ export function createTrees(models: PropModels, ground: Ground, onBurn: (cell: n
             return { color: prop.isBurnt ? '#211c1c' : colors[counts.indexOf(Math.max(...counts))], height: size[1] - sink };
         },
 
+        /** How many different models there are of this kind. */
+        countOf: (kind: Prop['kind']) => models[kind].length,
+
         /** Height of the highest block of this tree. */
         topOf: (prop: Prop) => prop.y + modelOf(prop).size[1],
     };

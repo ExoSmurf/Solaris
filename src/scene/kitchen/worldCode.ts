@@ -9,8 +9,10 @@ import type { Curves } from './strokeCoder.ts';
 import { SEEDS } from './worldLog.ts';
 import type { WorldLog } from './worldLog.ts';
 
-/** Changes when the shapes, the recipes, the brushes or the format change, because an old code would make another world then. */
+/** Changes when the shapes, the recipes, the brushes or the format of the strokes change, because an old code would make another world then. */
 export const VERSION = 2;
+/** The same for a world in big squares. */
+const SQUARES_VERSION = 3;
 /** How many different sums of a world there are. */
 export const CHECKS = 1024;
 /** What a simplified world is compared with. */
@@ -28,19 +30,25 @@ export type WorldCode =
     | (Cooked & { type: 'strokes' | 'curves'; /** Whether the strokes make exactly the world of the author. */ isExact: boolean; /** Short sum of the world that they make. */ check: number })
     | (Cooked & { type: 'squares'; base: Base; world: SimpleWorld });
 
-/** What has to be written: a world, and how its strokes or its still rivers became curves. */
+/** What has to be written: a world, and how its strokes became curves. */
 type Written = WorldCode & { curves?: Curves };
 
 const usualWater = (recipe: number) => Math.max(0, jars.water.kinds.findIndex(({ name }) => name === recipes[recipe]?.water));
 
 /** Writes or reads what every code starts with. */
 function codeHead(coder: Coder, given: WorldCode | null) {
-    if (coder.pick(16, VERSION) !== VERSION) throw new Error('The code of the world is from another version of the kitchen.');
+    const version = coder.pick(16, given?.type === 'squares' ? SQUARES_VERSION : VERSION);
+    const check = (known: number) => {
+        if (version !== known) throw new Error('The code of the world is from another version of the kitchen.');
+    };
+    if (version !== SQUARES_VERSION) check(VERSION);
     const shape = coder.pick(shapes.length, given?.log.shape ?? 0);
     const recipe = coder.pick(recipes.length + 1, (given?.log.recipe ?? -1) + 1) - 1;
     const flag = (value: boolean) => coder.pick(2, Number(value)) === 1;
-    if (!flag(given !== null && given.type !== 'strokes')) return { shape, recipe, type: 'strokes' as const, isExact: true };
-    if (flag(given?.type === 'squares')) return { shape, recipe, type: 'squares' as const, isExact: false };
+    if (!flag(given !== null && given.type !== 'strokes') && version === VERSION) return { shape, recipe, type: 'strokes' as const, isExact: true };
+    const isSquares = flag(given?.type === 'squares');
+    check(isSquares ? SQUARES_VERSION : VERSION);
+    if (isSquares) return { shape, recipe, type: 'squares' as const, isExact: false };
     return { shape, recipe, type: 'curves' as const, isExact: flag(given?.type === 'curves' && given.isExact) };
 }
 
@@ -55,7 +63,7 @@ function codeWorld(coder: Coder, given: Written | null): WorldCode {
     if (type === 'squares') {
         const simple = given?.type === 'squares' ? given : null;
         const base = BASES[coder.pick(BASES.length, simple ? BASES.indexOf(simple.base) : 0)];
-        return { type, log, waterKind, base, world: codeSimple(coder, simple?.world ?? null, given?.curves) };
+        return { type, log, waterKind, base, world: codeSimple(coder, simple?.world ?? null) };
     }
     const check = coder.pick(CHECKS, given && given.type !== 'squares' ? given.check : 0);
     log.strokes = type === 'strokes' ? codeExactly(coder, given?.log.strokes) : codeCurves(coder, given?.log.strokes, given?.curves);

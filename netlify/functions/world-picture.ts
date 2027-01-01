@@ -35,7 +35,7 @@ async function loadFiles(site: string): Promise<Files> {
 export default async function worldPicture(request: Request) {
     const { origin, pathname } = new URL(request.url);
     const code = pathname.split('/')[2];
-    if (code.length > link.longest) return new Response('The code is too long', { status: 400 });
+    if (code.length > link.longestOpened) return new Response('The code is too long', { status: 400 });
     files ??= loadFiles(origin).catch((error) => {
         files = null;
         throw error;

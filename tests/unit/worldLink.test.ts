@@ -12,7 +12,7 @@ import { createRandom } from '../../src/scene/kitchen/random.ts';
 import { recipes } from '../../src/scene/kitchen/recipes.ts';
 import { VERSION, peekWorld, readWorld, writeWorld } from '../../src/scene/kitchen/worldCode.ts';
 import { differenceOf, openLink, packLink } from '../../src/scene/kitchen/worldLink.ts';
-import { findStillRivers, layRivers } from '../../src/scene/kitchen/stillRivers.ts';
+import { findSprings, openSprings } from '../../src/scene/kitchen/springs.ts';
 import { brushNumber } from '../../src/scene/kitchen/worldLog.ts';
 import type { Point, Stroke, WorldLog } from '../../src/scene/kitchen/worldLog.ts';
 
@@ -190,32 +190,30 @@ describe('strokes as curves', () => {
     });
 });
 
-describe('still rivers', () => {
-    const slope = () => {
-        const ground = createGround();
-        for (let cell = 0; cell < CELLS; cell += 1) ground.height[cell] = ground.isPlate[cell] ? 20 + Math.floor((cell % SIZE) / 4) : 0;
-        return ground;
-    };
-
-    it('are found as strokes and lie on the ground again, and they never run up', () => {
+describe('springs', () => {
+    it('keep only where a river starts and where a lake is, and the ground leads the water down', () => {
+        const slope = () => {
+            const ground = createGround();
+            for (let cell = 0; cell < CELLS; cell += 1) ground.height[cell] = ground.isPlate[cell] ? 20 + Math.floor((cell % SIZE) / 4) : 0;
+            for (let z = 90; z < 110; z += 1) for (let x = 200; x < 220; x += 1) ground.height[z * SIZE + x] = 50;
+            return ground;
+        };
         const ground = slope();
         for (let x = 300; x > 150; x -= 1) {
-            const cell = 216 * SIZE + x;
-            ground.stream[cell] = 1;
-            ground.next[cell] = cell - 1;
+            ground.stream[216 * SIZE + x] = 1;
+            ground.next[216 * SIZE + x] = 216 * SIZE + x - 1;
         }
-        const rivers = findStillRivers(ground);
-        expect(rivers).toHaveLength(1);
+        for (let z = 90; z < 110; z += 1) for (let x = 200; x < 220; x += 1) ground.water[z * SIZE + x] = 10;
+        const springs = findSprings(ground, 0);
+        expect(springs.rivers).toHaveLength(1);
+        expect(springs.lakes).toMatchObject([{ level: 60 }]);
+
         const other = slope();
-        for (let cell = 0; cell < CELLS; cell += 1) if (cell % SIZE > 200 && cell % SIZE < 205) other.height[cell] += 9;
-        layRivers(other, rivers);
+        openSprings(springs, 0, other);
         const wet = [...other.stream.keys()].filter((cell) => other.stream[cell]);
         expect(wet.length).toBeGreaterThan(140);
-        for (const cell of wet) {
-            expect(SIDES).toContain(other.next[cell] - cell);
-            expect(other.height[other.next[cell]]).toBeLessThanOrEqual(other.height[cell]);
-        }
-        expect(other.water.every((depth) => depth === 0)).toBe(true);
+        for (const cell of wet) if (other.isPlate[other.next[cell]]) expect(other.height[other.next[cell]]).toBeLessThanOrEqual(other.height[cell] + 1);
+        expect(other.water[100 * SIZE + 210]).toBeGreaterThan(5);
     });
 });
 
@@ -276,7 +274,7 @@ describe('link to a world', () => {
         expect(await openLink(createPlateWorld(files), code)).toMatchObject({ accuracy: 'exact' });
     });
 
-    it('when curves are too far from the world, keeps big squares with one level of water and shallow rivers', async () => {
+    it('when curves are too far from the world, keeps big squares', async () => {
         const wild = Array.from({ length: 90 }, (_, n): Stroke => ({
             brush: strokes[1 + (n % 7)].brush, size: n % 3,
             points: Array.from({ length: 30 }, (__, i): Point => [60 + ((n * 37 + i * 3) % 90), 60 + ((n * 53 + ((i * i) % 11) * 2) % 90)]),
@@ -290,30 +288,21 @@ describe('link to a world', () => {
         if (back.type !== 'squares') throw new Error('The test needs a world that is better in squares.');
         const other = createPlateWorld(files);
         expect(await openLink(other, code)).toMatchObject({ accuracy: 'simple', log: null });
-        expect(other.ground.stream.includes(1)).toBe(back.world.rivers.length > 0);
-        const levels = [...other.ground.water].flatMap((depth, cell) => (depth ? [depth + other.ground.height[cell]] : []));
-        expect(new Set(levels).size).toBe(1);
-        expect(levels[0]).toBeLessThanOrEqual(15);
+        expect(other.ground.stream.includes(1)).toBe(back.world.springs.rivers.length > 0);
         expect(tallestWall(plate)).toBeLessThan(4);
         expect(differenceOf(plate, other)).toBeLessThan(5);
     });
 
-    it('leaves out rivers that do not fit', async () => {
-        const plate = make({ shape: 1, recipe: -1, seed: 0, strokes: [] });
-        const { ground } = plate;
-        for (let cell = 0; cell < CELLS; cell += 1) {
-            const [x, z] = [cell % SIZE, Math.floor(cell / SIZE)];
-            ground.height[cell] = ground.isPlate[cell] ? 20 + Math.floor(z / 4) + (Math.imul(Math.floor(x / 20) * 31 + Math.floor(z / 20) * 17, 2654435761) >>> 27) : 0;
-            if (x % 12 !== 0 || z < 60 || z > 370 || !ground.isPlate[cell]) continue;
-            ground.stream[cell] = 1;
-            ground.next[cell] = cell - SIZE;
-        }
-        const all = findStillRivers(ground).length;
-        const { code } = await packLink(plate, { shape: 1, log: null }, files);
+    it.each(['Roof of the world', 'The long way down', 'The last oasis'])('keeps the water of "%s" also without its log', async (name) => {
+        const shape = shapes.findIndex((known) => known.name === recipes[recipeOf(name)].shape);
+        const plate = make({ shape, recipe: recipeOf(name), seed: 5, strokes: [] });
+        const { code } = await packLink(plate, { shape, log: null }, files);
         expect(code.length).toBeLessThanOrEqual(link.longest);
-        const back = readWorld(code);
-        expect(all).toBeGreaterThan(20);
-        expect(back.type === 'squares' && back.world.rivers.length).toBeLessThan(all);
+        const other = createPlateWorld(files);
+        await openLink(other, code);
+        const countWet = ({ ground: { water, stream } }: PlateWorld) => water.reduce((sum, depth, cell) => sum + Number(depth > 0 || stream[cell] > 0), 0);
+        expect(Math.abs(countWet(other) / countWet(plate) - 1)).toBeLessThan(0.15);
+        expect(tallestWall(other)).toBeLessThan(4);
     });
 
     it('a world without a log is simplified too, and a broken code leaves the plate alone', async () => {

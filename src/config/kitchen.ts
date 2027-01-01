@@ -223,8 +223,10 @@ export const journey = {
 
 /** Links to worlds. */
 export const link = {
-    /** Most letters in a code. A message on Discord has room for 2000, and the brief has to fit in it too. */
-    longest: 1500,
+    /** Most letters in a code. A message on Discord has room for 2000, and the colored brief with three references has to fit in it too. */
+    longest: 1050,
+    /** Most letters in a code that still opens. Older links are longer. */
+    longestOpened: 1500,
 };
 
 /** The picture of the world for the client. */

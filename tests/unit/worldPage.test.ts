@@ -12,7 +12,7 @@ vi.setConfig({ testTimeout: 30_000 });
 const site = 'https://solaris.test/';
 const log = { shape: 9, recipe: recipes.findIndex(({ name }) => name === 'Winter won'), seed: 5, strokes: [] };
 const exact = writeWorld({ type: 'strokes', log, waterKind: 0, isExact: true, check: 0 })!;
-const empty = { square: 4, heights: Array(144).fill(1), blocks: Array(144).fill(-1), sea: 4, kept: [], trees: [], rivers: [] };
+const empty = { square: 4, heights: Array(144).fill(1), blocks: Array(144).fill(-1), sea: 4, kept: [], trees: [], springs: { rivers: [], lakes: [] } };
 const simple = writeWorld({ type: 'squares', log, waterKind: 0, base: 'recipe', world: empty })!;
 const curvedCode = (isExact: boolean) => writeWorld({
     type: 'curves', log: { ...log, strokes: [{ brush: 1, size: 1, points: [[90, 90]] }] }, waterKind: 0, check: 0, isExact, curves: { grid: 0, list: [{ piece: 0, knots: [[90, 90]] }] },
