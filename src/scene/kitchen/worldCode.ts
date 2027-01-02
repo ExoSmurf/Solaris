@@ -10,7 +10,7 @@ import { SEEDS } from './worldLog.ts';
 import type { WorldLog } from './worldLog.ts';
 
 /** Changes when the shapes, the recipes, the brushes or the format of the strokes change, because an old code would make another world then. */
-export const VERSION = 2;
+export const VERSION = 3;
 /** The same for a world in big squares. */
 const SQUARES_VERSION = 3;
 /** How many different sums of a world there are. */

@@ -1,4 +1,12 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
+import { shapes } from '../../src/config/kitchen.ts';
+import { readHeights } from '../../src/scene/kitchen/heights.ts';
+import { createPlateWorld } from '../../src/scene/kitchen/plateWorld.ts';
+import { recipes } from '../../src/scene/kitchen/recipes.ts';
+import { packLink } from '../../src/scene/kitchen/worldLink.ts';
+import type { WorldLog } from '../../src/scene/kitchen/worldLog.ts';
 import { boxOf, openApp, waitForIdle } from './helpers.ts';
 
 const slow = { timeout: 60_000 };
@@ -6,9 +14,20 @@ const slow = { timeout: 60_000 };
 test.use({ viewport: { width: 1200, height: 675 } });
 test.setTimeout(240_000);
 
+async function cherryLink() {
+    const read = (name: string) => readFileSync(new URL(`../../public/kitchen/${name}`, import.meta.url));
+    const files = { heights: readHeights(gunzipSync(read('shapes.dat'))), models: JSON.parse(read('props.json').toString()) };
+    const recipe = recipes.findIndex(({ name }) => name === 'Cherry season');
+    const shape = shapes.findIndex(({ name }) => name === 'Volcano');
+    const log: WorldLog = { shape, recipe, seed: 77, strokes: [] };
+    const plate = createPlateWorld(files);
+    for (const _ of plate.remake(log)) void _;
+    return (await packLink(plate, { shape, log }, files)).code;
+}
+
 test('a link to a cooked world opens it in the kitchen, and Undo brings back what was there', async ({ page }) => {
     const kitchen = page.locator('#kitchenDialog');
-    await page.goto('/world/IHdKD-fxjSUxV47RtrDeAhBePciG8m8XzJkLyVbPQBYWYjVt8HiKT8fXOGNmJTvxRhzkkMo-oKB-TBC8VHeH8tDOghvObDmWdZhArZFQ?test');
+    await page.goto(`/world/${await cherryLink()}?test`);
     await expect(kitchen.getByText('Cherry season, Volcano style')).toBeVisible(slow);
     await expect(page).toHaveURL(/\/commission\?test&kitchen$/);
     await kitchen.getByRole('button', { name: 'Undo' }).click();

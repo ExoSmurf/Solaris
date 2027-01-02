@@ -246,6 +246,74 @@ describe('water', () => {
         });
     });
 
+    it('raising the sea bed keeps the surface level and makes an island when it reaches it', () => {
+        const ground = flatGround(20);
+        for (let z = -40; z <= 40; z += 1) {
+            for (let x = -40; x <= 40; x += 1) {
+                ground.height[CENTER + z * SIZE + x] = 10;
+                ground.water[CENTER + z * SIZE + x] = 10;
+            }
+        }
+        const water = createWater(ground, () => {});
+        const brush = createBrushes(ground, water, () => {});
+        for (let n = 0; n < 20; n += 1) brush.shape(CENTER, 1, 'raise', 1 / 60);
+        expect(ground.surface(CENTER)).toBe(20);
+        expect(ground.height[CENTER]).toBeGreaterThan(10);
+        expect(ground.water[CENTER]).toBeLessThan(10);
+        let wall = 0;
+        for (let cell = 0; cell < CELLS; cell += 1) {
+            if (!ground.water[cell]) continue;
+            for (const side of SIDES) if (ground.isPlate[cell + side]) wall = Math.max(wall, ground.surface(cell) - ground.surface(cell + side));
+        }
+        expect(wall).toBe(0);
+        for (let n = 0; n < 80; n += 1) brush.shape(CENTER, 1, 'raise', 1 / 60);
+        expect(ground.height[CENTER]).toBeGreaterThanOrEqual(20);
+        expect(ground.water[CENTER]).toBe(0);
+        expect(ground.surface(CENTER + 35 * SIZE)).toBe(20);
+        expect(ground.water[CENTER + 35 * SIZE]).toBe(10);
+    });
+
+    it('never raises the surface of standing water, also when the brush moves more than its depth', () => {
+        const ground = flatGround(20);
+        for (let z = -12; z <= 12; z += 1) {
+            for (let x = -12; x <= 12; x += 1) {
+                ground.height[CENTER + z * SIZE + x] = 19;
+                ground.water[CENTER + z * SIZE + x] = 1;
+            }
+        }
+        const brush = createBrushes(ground, createWater(ground, () => {}), () => {});
+        brush.shape(CENTER, 0, 'raise', 0.2);
+        expect(ground.height[CENTER]).toBe(20);
+        expect(ground.water[CENTER]).toBe(0);
+        expect(ground.surface(CENTER)).toBe(20);
+        expect(ground.surface(CENTER + 10)).toBe(20);
+        expect(ground.water[CENTER + 10]).toBe(1);
+    });
+
+    it('raising the ground clears streams that would run uphill into it', () => {
+        const ground = flatGround(10);
+        const end = CENTER + 100;
+        ground.height[end] = 1;
+        ground.water[end] = 2;
+        for (let x = 1; x <= 60; x += 1) {
+            const cell = end + x;
+            ground.height[cell] = 2 + x;
+            ground.stream[cell] = 1;
+            ground.next[cell] = cell - 1;
+        }
+        const brush = createBrushes(ground, createWater(ground, () => {}), () => {});
+        const raised = end + 30;
+        for (let n = 0; n < 6; n += 1) brush.shape(raised, 0, 'raise', 1 / 60);
+        expect(ground.stream[raised]).toBe(0);
+        for (let cell = 0; cell < CELLS; cell += 1) {
+            if (!ground.stream[cell]) continue;
+            const to = ground.next[cell];
+            const drops = ground.surface(to) < ground.surface(cell)
+                || (ground.surface(to) === ground.surface(cell) && (ground.stream[to] > 0 || ground.water[to] > 0));
+            expect(drops, `stream at ${cell}`).toBe(true);
+        }
+    });
+
     it('cools lava down to obsidian', () => {
         const ground = flatGround(20);
         ground.block[CENTER] = blockNumber('lava');

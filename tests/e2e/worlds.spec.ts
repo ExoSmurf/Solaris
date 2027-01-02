@@ -107,8 +107,6 @@ async function buildWorldCases(): Promise<WorldCase[]> {
         cases.push({ name: `recipe:${recipe.name}`, code: packed.code, expectedType: 'strokes' });
     }
 
-    cases.push({ name: 'exact-old-code', code: OLD_CODE, expectedType: 'strokes' });
-
     const strokes: Stroke[] = [
         { brush: brushNumber('clear', 0), size: 2, points: line([138, 138], [168, 118], 16) },
         { brush: brushNumber('raise', 0), size: 1, points: line([148, 143], [163, 128], 24) },
@@ -150,6 +148,7 @@ async function buildWorldCases(): Promise<WorldCase[]> {
 }
 
 test('world link codes rebuild identically in the browser and Node', async ({ page }) => {
+    expect(() => readWorld(OLD_CODE)).toThrow('another version');
     const cases = await buildWorldCases();
     const expected = new Map<string, WorldDigest>();
 
@@ -162,7 +161,7 @@ test('world link codes rebuild identically in the browser and Node', async ({ pa
             expect(decoded.type === 'squares' && decoded.world.springs.rivers.length > 0, worldCase.name).toBe(true);
             expect(plate.ground.stream.includes(1), worldCase.name).toBe(true);
         }
-        if (worldCase.name === 'exact-old-code' || worldCase.name === 'exact-strokes-acid') {
+        if (worldCase.name === 'exact-strokes-acid') {
             expect(opened.accuracy, worldCase.name).toBe('exact');
         }
         if (worldCase.name === 'curves-strokes') {

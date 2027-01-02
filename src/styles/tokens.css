@@ -1,5 +1,6 @@
 :root {
     --u: calc(min(100vw, 177.7778vh) / 1666.67);
+    --u: calc(min(100dvw, 177.7778dvh) / 1666.67);
 
     --panel-bg: rgba(18, 18, 24, 0.88);
     --panel-solid: #121218;

@@ -2,8 +2,10 @@
     --closed-scale: none;
     display: none;
     width: 100vw;
+    width: 100dvw;
     max-width: none;
     height: 100vh;
+    height: 100dvh;
     max-height: none;
     margin: 0;
     padding: 0;
@@ -102,6 +104,7 @@
     bottom: 0;
     left: 0;
     display: flex;
+    flex-wrap: wrap;
     gap: 1.2rem;
     align-items: center;
     padding: 1.6rem 1.6rem 2rem 17.6rem;
@@ -225,5 +228,78 @@
     .kitchen > :not(.surface) {
         translate: none;
         transition: opacity var(--time-normal);
+    }
+}
+
+@media (max-width: 900px), (orientation: portrait) and (max-width: 1024px) {
+    .kitchen {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+        padding: 2.6rem 4.4rem 0 3.2rem;
+    }
+
+    .title {
+        position: relative;
+        inset: auto;
+        grid-column: 1;
+        grid-row: 1;
+        width: auto;
+        max-width: 44rem;
+    }
+
+    .speech {
+        position: relative;
+        inset: auto;
+        grid-column: 1;
+        grid-row: 4;
+        align-self: center;
+        justify-self: start;
+        max-width: 44rem;
+        margin-right: 1.2rem;
+    }
+
+    .leave {
+        position: relative;
+        inset: auto;
+        grid-column: 2;
+        grid-row: 4;
+        align-self: center;
+        justify-self: end;
+    }
+
+    .counter {
+        position: relative;
+        inset: auto;
+        display: grid;
+        grid-column: 1 / -1;
+        grid-row: 5;
+        grid-template-areas: 'surprise back . sizes' 'jars jars jars jars';
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
+        gap: 0.8rem 0.6rem;
+        margin: 1rem -4.4rem 0 -3.2rem;
+        padding: 1.2rem 1.6rem 1.6rem 20.4rem;
+    }
+
+    .counter :global(.btn) {
+        padding: 0 0.5rem;
+    }
+
+    .surprise {
+        grid-area: surprise;
+    }
+
+    .back {
+        grid-area: back;
+    }
+
+    .counter [data-lesson='jars'] {
+        grid-area: jars;
+    }
+
+    .sizes {
+        grid-area: sizes;
+        grid-template-columns: repeat(3, auto);
+        align-self: center;
     }
 }

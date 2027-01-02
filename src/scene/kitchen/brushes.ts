@@ -21,10 +21,11 @@ function softness(far: number) {
  * @param onSteam - called with the cell where something hot meets water or snow
  */
 export function createBrushes(ground: Ground, waterFlow: Water, onSteam: (cell: number) => void, random: Random = Math.random) {
-    const { height, water, block, stream, isPlate, surface, mark, steepness } = ground;
+    const { height, water, block, stream, next, isPlate, surface, mark, steepness } = ground;
     /** Parts of a block that wait until they add up to a whole one, so the ground changes evenly. */
     const waiting = new Float32Array(CELLS);
 
+    /** Paints one cell with this block, unless the water or lava there takes it away. */
     function paint(cell: number, paintedBlock: number) {
         if (!isPlate[cell]) return;
         const { family } = blocks[paintedBlock];
@@ -136,11 +137,31 @@ export function createBrushes(ground: Ground, waterFlow: Water, onSteam: (cell: 
     }
 
     function setHeight(cell: number, to: number) {
+        if (water[cell] && to > height[cell]) to = Math.min(to, height[cell] + water[cell]);
         const change = to - height[cell];
         if (water[cell]) water[cell] = Math.max(0, water[cell] - change);
         height[cell] = to;
         stream[cell] = 0;
         mark(cell);
+    }
+
+    /** Clears the streams that would now run uphill or into dry ground, and the ones that feed them. */
+    function mendStreams(cells: number[]) {
+        const queue = [...cells];
+        for (let i = 0; i < queue.length; i += 1) {
+            const cell = queue[i];
+            for (const side of SIDES) {
+                const up = cell + side;
+                if (!isPlate[up] || !stream[up] || next[up] !== cell) continue;
+                const level = surface(up);
+                const below = surface(cell);
+                if (below < level || (below === level && (stream[cell] > 0 || water[cell] > 0))) continue;
+                stream[up] = 0;
+                next[up] = -1;
+                mark(up);
+                queue.push(up);
+            }
+        }
     }
 
     return {
@@ -191,6 +212,7 @@ export function createBrushes(ground: Ground, waterFlow: Water, onSteam: (cell: 
                 if (whole && to !== height[cell]) changes.push([cell, to]);
             });
             for (const [cell, to] of changes) setHeight(cell, to);
+            mendStreams(changes.map(([cell]) => cell));
             if (tool !== 'raise') waterFlow.leak(changes.flatMap(([cell]) => [cell, ...SIDES.map((side) => cell + side)]));
         },
 

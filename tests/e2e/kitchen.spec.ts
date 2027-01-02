@@ -152,3 +152,68 @@ test('Reviews leads to the stars, also from the commission window', async ({ pag
     await expect.poll(() => page.evaluate(() => window.__solar.cameraMode), { timeout: 60_000 }).toBe('stars');
     expect(new URL(page.url()).pathname).toBe('/reviews');
 });
+
+test('the kitchen fits a tablet and a screen shortened by browser bars, and the plate still takes a press', async ({ page }) => {
+    await openKitchen(page);
+    const dialog = kitchen(page);
+    for (const [width, height] of [[1180, 820], [1180, 700], [820, 1180], [820, 1060]]) {
+        await page.setViewportSize({ width, height });
+        await expect.poll(async () => {
+            const box = await boxOf(dialog);
+            return [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)];
+        }).toEqual([0, 0, width, height]);
+        const outside = await dialog.evaluate((node) => {
+            const screen = { width: innerWidth, height: innerHeight };
+            return [...node.querySelectorAll('button')].filter((button) => {
+                const { left, top, right, bottom, width: w, height: h } = button.getBoundingClientRect();
+                return w > 0 && h > 0 && (left < -0.5 || top < -0.5 || right > screen.width + 0.5 || bottom > screen.height + 0.5);
+            }).map((button) => button.getAttribute('aria-label') ?? button.textContent ?? '');
+        });
+        expect(outside, `${width}x${height}`).toEqual([]);
+        if (width <= 900) {
+            const covered = await dialog.evaluate((node) => {
+                const buttons = [...node.querySelectorAll('button')].filter((button) => {
+                    const { width: w, height: h } = button.getBoundingClientRect();
+                    return w > 0 && h > 0;
+                });
+                return buttons.flatMap((button) => {
+                    const r = button.getBoundingClientRect();
+                    const inset = Math.min(3, r.width / 4, r.height / 4);
+                    const points = [
+                        [r.left + r.width / 2, r.top + r.height / 2],
+                        [r.left + inset, r.top + inset],
+                        [r.right - inset, r.top + inset],
+                        [r.left + inset, r.bottom - inset],
+                        [r.right - inset, r.bottom - inset],
+                    ];
+                    const blocked = points.some(([x, y]) => {
+                        const hit = document.elementFromPoint(x, y);
+                        return !hit || (hit !== button && !button.contains(hit) && !hit.contains(button));
+                    });
+                    return blocked ? [button.getAttribute('aria-label') ?? button.textContent ?? ''] : [];
+                });
+            });
+            expect(covered, `${width}x${height}`).toEqual([]);
+        }
+        await expect.poll(async () => {
+            const state = await page.evaluate(async () => {
+                const path = '/src/lib/uiScale.ts';
+                const { uiScale } = await import(path) as { uiScale: () => number };
+                const container = document.getElementById('container3D');
+                return {
+                    css: parseFloat(getComputedStyle(document.documentElement).fontSize) / 10,
+                    js: uiScale(),
+                    container: [container?.clientWidth ?? 0, container?.clientHeight ?? 0],
+                };
+            });
+            return { matches: Math.abs(state.css - state.js) < 1e-5, container: state.container };
+        }, `${width}x${height}`).toEqual({ matches: true, container: [width, height] });
+    }
+    await page.setViewportSize({ width: 1180, height: 700 });
+    await page.waitForTimeout(500);
+    const { width, height } = await boxOf(dialog);
+    await page.mouse.move(width / 2, height / 2);
+    await page.mouse.down();
+    await expect(dialog.getByRole('region', { name: 'Your world' })).toContainText('meadow', slow);
+    await page.mouse.up();
+});

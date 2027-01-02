@@ -335,13 +335,12 @@ describe('link to a world', () => {
             }
         }
         for (const code of [broken[3], OLD_CODE.slice(0, 20), OLD_CODE + 'zzzz']) await openLink(createPlateWorld(files), code).catch((error) => expect(error).toBeInstanceOf(Error));
-        expect(VERSION).toBe(2);
+        expect(VERSION).toBe(3);
         expect(() => readWorld('EHfZifZFtlVhtkKA7S6rXPsTic5QtT-4G82E3X7J9XPttQehTOR3N5Kvip3Eg')).toThrow('another version');
     });
 
-    it('old codes still make the same worlds. When this fails, the version in worldCode.ts has to change', async () => {
-        const opened = await openLink(createPlateWorld(files), OLD_CODE);
-        expect(opened.accuracy).toBe('exact');
+    it('old codes are refused, because the kitchen would make another world now', async () => {
+        await expect(openLink(createPlateWorld(files), OLD_CODE)).rejects.toThrow('another version');
     });
 });
 
