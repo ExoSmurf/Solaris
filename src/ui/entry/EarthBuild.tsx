@@ -10,7 +10,6 @@ const flights = {
     ground: { reach: 5.6, hover: 1, turn: 24, duration: 1150, pause: 90 },
     cloud: { reach: 2.7, hover: 0.5, turn: 0, duration: 900, pause: 35 },
 };
-const FADE = 300;
 
 const flying = earthPieces.flatMap((piece, index) => (piece.kind === 'ground' || piece.kind === 'cloud' ? { ...piece, kind: piece.kind, index } : []));
 
@@ -61,9 +60,6 @@ export function EarthBuild({ progress }: Props) {
             const start = Math.max(now, nextStart.current);
             play(piece.index, landing(piece), start, duration);
             nextStart.current = start + pause;
-        }
-        if (due === flying.length && landed.current < due) {
-            play(earthPieces.length - 1, [{ opacity: 0 }, { opacity: 1 }], nextStart.current + flights.cloud.duration, FADE);
         }
         landed.current = Math.max(landed.current, due);
     }, [progress]);

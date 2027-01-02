@@ -1,5 +1,5 @@
 export interface EarthPiece {
-    kind: 'core' | 'ground' | 'cloud' | 'whole';
+    kind: 'core' | 'ground' | 'cloud';
     /** Pieces with a higher layer cover the lower ones. */
     layer: number;
     /** Corner of the piece in `sprites/earth-pieces.webp`, in pixels. */
@@ -16,7 +16,7 @@ export interface EarthPiece {
 export const pictureSize = 512;
 export const sheetSize = { width: 1024, height: 599 };
 
-/** Earth cut into pieces, in the order in which they land. The core waits for them, and the whole planet covers them at the end. */
+/** Earth cut into pieces, in the order in which they land. The core waits for them. */
 export const earthPieces: EarthPiece[] = [
     { kind: 'core', layer: 14, at: [529, 0], box: [181, 173, 150, 166], middle: [0.5, 0.5], way: [0, 0] },
     { kind: 'ground', layer: 5, at: [664, 295], box: [165, 231, 135, 131], middle: [0.4755, 0.5796], way: [-0.0082, 0.0266] },
@@ -47,5 +47,4 @@ export const earthPieces: EarthPiece[] = [
     { kind: 'cloud', layer: 6, at: [102, 569], box: [386, 278, 21, 30], middle: [0.7739, 0.5726], way: [0.0363, -0.0182] },
     { kind: 'cloud', layer: 2, at: [481, 441], box: [296, 167, 66, 56], middle: [0.6439, 0.381], way: [0.0363, -0.0182] },
     { kind: 'cloud', layer: 12, at: [862, 441], box: [386, 178, 21, 39], middle: [0.7753, 0.382], way: [0.0363, -0.0182] },
-    { kind: 'whole', layer: 29, at: [0, 0], box: [118, 105, 289, 293], middle: [0.5, 0.5], way: [0, 0] },
 ];
