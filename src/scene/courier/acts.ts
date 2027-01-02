@@ -30,7 +30,7 @@ export interface Pose {
 }
 
 /** What an act knows: seconds from the start of the peeling, seconds from the arrival of the ship, the card and the shoulder. */
-export interface Moment {
+interface Moment {
     early: number;
     time: number;
     card: Card;

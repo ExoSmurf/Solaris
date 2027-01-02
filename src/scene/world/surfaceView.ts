@@ -55,7 +55,7 @@ export function turnTowards(direction: THREE.Vector3) {
  * The planet seen from close: it turns to the chosen render, and every render has its spot on the surface.
  * The system never stops. The planet keeps its own rotation underneath. After zooming out it only straightens up
  * and spins on from the side that was seen last, together with everything around it.
- * Spots and the line to the panel are elements of ui/planet/PlanetPanel.tsx, moved here on every frame.
+ * Spots and the line to the panel are elements of ui/planet/RendersPanel.tsx, moved here on every frame.
  */
 export function createSurfaceView({ camera, cameraRig, scene, getBodies }: Deps) {
     const light = new THREE.DirectionalLight(0xffffff, 0);

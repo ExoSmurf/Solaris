@@ -19,7 +19,7 @@ export const CHECKS = 1024;
 export type Base = 'recipe' | 'shape' | 'empty';
 const BASES: Base[] = ['recipe', 'shape', 'empty'];
 
-export interface Cooked {
+interface Cooked {
     log: WorldLog;
     /** Kind of the water on the whole plate. */
     waterKind: number;

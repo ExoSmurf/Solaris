@@ -36,7 +36,6 @@ export interface VisitorConfig {
 
 export interface BodyConfig {
     id: string;
-    /** Path to the .gltf file. */
     /** File with the model. Bodies without it are built in code. */
     model?: string;
     /** Width, height and depth of a body built in code. */

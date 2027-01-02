@@ -30,7 +30,7 @@ interface Held {
 }
 
 /** A short mark at the place where something was caught or torn off. */
-export interface Mark {
+interface Mark {
     x: number;
     y: number;
     time: number;

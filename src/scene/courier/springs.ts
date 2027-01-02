@@ -1,5 +1,3 @@
-export type Spring = ReturnType<typeof createSpring>;
-
 /**
  * A number on a spring: it chases its goal, arrives a bit too far and settles.
  * @param ratio - 1 stops without swinging, a smaller number swings longer
@@ -33,9 +31,6 @@ export function createSpring(value: number, stiffness: number, ratio: number) {
         },
     };
 }
-
-/** Turns an angle so that it lies between -PI and PI. */
-export const wrapAngle = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** Keeps the number between two others. */
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));

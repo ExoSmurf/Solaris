@@ -3,7 +3,7 @@ import { randomFrom } from '../math.ts';
 /** How long each part of a shift takes, in seconds. */
 const WORK = { min: 40, max: 90 };
 const DOCKED = { min: 3, max: 9 };
-export const FLIGHT_TIME = 8;
+const FLIGHT_TIME = 8;
 
 type Phase = 'launch' | 'work' | 'return' | 'docked';
 

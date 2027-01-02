@@ -6,7 +6,7 @@ import type { Card } from './card.ts';
 const NOWHERE = 1e5;
 
 /** Cuts the middle of a picture so that it fills a box of other proportions. */
-export function cropTo(texture: THREE.Texture, ratio: number, boxRatio: number) {
+function cropTo(texture: THREE.Texture, ratio: number, boxRatio: number) {
     const part = boxRatio / ratio;
     texture.repeat.set(Math.min(1, part), Math.min(1, 1 / part));
     texture.offset.set((1 - texture.repeat.x) / 2, (1 - texture.repeat.y) / 2);

@@ -53,7 +53,7 @@ const along = (from: Place, way: Place, far: number): Place => [from[0] + way[0]
 /**
  * Color from the sRGB hex number to linear light, multiplied by `power`.
  */
-export function toLinear(hex: number, power = 1) {
+function toLinear(hex: number, power = 1) {
     return [hex >> 16, hex >> 8, hex].map((value) => {
         const c = (value & 255) / 255;
         return (c < 0.04045 ? c * 0.0773993808 : (c * 0.9478672986 + 0.0521327014) ** 2.4) * power;
