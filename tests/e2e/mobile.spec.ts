@@ -16,7 +16,7 @@ function recordRequests(page: Page) {
 }
 
 async function openPage(page: Page) {
-    await page.goto('/mobile.html');
+    await page.goto('/mobile');
     await expect(page.getByRole('heading', { name: 'SOLARIS' })).toBeVisible();
 }
 
@@ -109,7 +109,7 @@ test('Back, X and Escape close only the top window', async ({ page }) => {
     }
     await page.goBack();
     await expect(viewer).toBeHidden();
-    await expect(page).toHaveURL(/mobile\.html$/);
+    await expect(page).toHaveURL(/mobile$/);
     expect(await page.evaluate(() => history.state)).toEqual({ dialogDepth: 0 });
 });
 
@@ -167,10 +167,10 @@ test('everything fits in landscape', async ({ page }) => {
 });
 
 test('links lead to a world and to the brief', async ({ page }) => {
-    await page.goto('/mobile.html#pyrox');
+    await page.goto('/mobile#pyrox');
     await expect(page.getByRole('heading', { name: 'Pyrox' })).toBeInViewport();
     await page.goto('about:blank');
-    await page.goto('/mobile.html#commission');
+    await page.goto('/mobile#commission');
     await expect(page.getByRole('heading', { name: 'What do you need?' })).toBeVisible();
     await page.goBack();
     await expect(page.locator('#commissionDialog')).toBeHidden();
@@ -182,9 +182,9 @@ test('a phone that opens the address of a planet lands on that planet', async ({
     const context = await browser.newContext({ userAgent, viewport, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     await page.goto('/pyrox');
-    await expect(page).toHaveURL(/\/mobile\.html#pyrox$/);
+    await expect(page).toHaveURL(/\/mobile#pyrox$/);
     await expect(page.getByRole('heading', { name: 'Pyrox' })).toBeInViewport();
     await page.goto('/');
-    await expect(page).toHaveURL(/\/mobile\.html$/);
+    await expect(page).toHaveURL(/\/mobile$/);
     await context.close();
 });

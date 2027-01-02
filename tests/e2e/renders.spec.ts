@@ -44,7 +44,7 @@ test('a phone opens the same render from the same link', async ({ browser }) => 
     await expect(page).toHaveURL(/\/pyrox\/lava-lake-crater$/);
     await page.goBack();
     await expect(viewer).toBeHidden();
-    await expect(page).toHaveURL(/\/mobile\.html#pyrox$/);
+    await expect(page).toHaveURL(/\/mobile#pyrox$/);
     await expect(page.getByRole('heading', { name: 'Pyrox' })).toBeInViewport();
     await context.close();
 });

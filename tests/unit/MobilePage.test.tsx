@@ -63,11 +63,11 @@ describe('open render', () => {
     it('opens from a link, over its world', () => {
         cleanup();
         HTMLElement.prototype.scrollIntoView = vi.fn();
-        history.replaceState(null, '', '/mobile.html#earth/forest-cliffs-fallen-trunks');
+        history.replaceState(null, '', '/mobile#earth/forest-cliffs-fallen-trunks');
         render(<MobilePage />);
         expect(imageOf('Earth, render 3 of 8')).toBeTruthy();
         expect(openDialogWithHistory).toHaveBeenCalledWith('phoneViewer');
-        expect(location.pathname + location.hash).toBe('/mobile.html#earth');
+        expect(location.pathname + location.hash).toBe('/mobile#earth');
         history.replaceState(null, '', '/');
     });
 

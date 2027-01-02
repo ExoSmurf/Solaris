@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-EemeAMXlpbHAFuQFPk23dgJXu0FgwbDgOeV1aScxdvI=' 'sha256-rU5NrxkwdAU8OApr/NkmkFwYVLjJatb+ESr1meuyvSM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images-assets.nasa.gov; connect-src 'self' data: blob: https://images-api.nasa.gov; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-d7Tg0/7PUsGoIP28Hy/b5f5xfAiq62MH3yM07DSx36g=' 'sha256-rU5NrxkwdAU8OApr/NkmkFwYVLjJatb+ESr1meuyvSM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images-assets.nasa.gov; connect-src 'self' data: blob: https://images-api.nasa.gov; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin

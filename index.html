@@ -4,7 +4,7 @@
 <head>
 	<meta charset="UTF-8" />
 	<script>
-		if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) location.replace("/mobile.html" + location.search + (location.hash || location.pathname.replace(/^\/(index\.html)?$/, "").replace("/", "#")));
+		if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) location.replace("/mobile" + location.search + (location.hash || location.pathname.replace(/^\/(index\.html)?$/, "").replace("/", "#")));
 	</script>
 	<script>
 		document.addEventListener('error', function (event) {
