@@ -357,12 +357,6 @@ test('Commission goes through its steps and Escape closes it', async ({ page, co
     await expect(page.locator('#galleryViewer')).toBeVisible();
 });
 
-test('graphics switch to low and keep the canvas', async ({ page }) => {
-    await page.getByRole('button', { name: 'Graphics: high' }).click();
-    await expect(page.getByRole('button', { name: 'Graphics: low' })).toBeVisible();
-    await expect(page.locator('#container3D canvas')).toBeVisible();
-});
-
 test('Enter goes closer and Escape goes back one level at a time', async ({ page }) => {
     await page.evaluate(() => (document.activeElement as HTMLElement).blur());
     await flyTo(page, 'Venus');

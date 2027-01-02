@@ -245,6 +245,9 @@ test('Enter views the renders after a mouse click on a planet in the dock, and a
 
 test('the picture gets sharper when the window moves to a denser screen, up to the limit', async ({ page }) => {
     await openApp(page);
+    const low = page.getByRole('button', { name: 'Graphics: low' });
+    if (await low.isVisible()) await low.click();
+    await expect(page.getByRole('button', { name: 'Graphics: high' })).toBeVisible();
     const session = await page.context().newCDPSession(page);
     const width = () => page.evaluate(() => window.__solar.renderer.domElement.width);
     for (const [density, expected] of [[1.25, 2000], [2, 2400], [1, 1600]]) {

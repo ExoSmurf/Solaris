@@ -22,6 +22,8 @@ function exposeForTests(scene: SolarScene) {
             get cameraMode() { return scene.getSnapshot().mode; },
             get warping() { return scene.getSnapshot().isWarping; },
             get loaded() { return scene.getSnapshot().isLoaded; },
+            get hasCity() { return scene.getSnapshot().hasCity; },
+            get hasCourier() { return scene.getSnapshot().hasCourier; },
             ...scene.debug,
         },
     });

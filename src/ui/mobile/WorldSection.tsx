@@ -10,7 +10,7 @@ export function WorldSection({ world: { id, name, story, preview, renders }, onO
     return (
         <section id={id} className={styles.world} aria-label={name}>
             <header className={styles.header}>
-                <img src={preview} alt="" />
+                <img src={preview} alt="" loading="lazy" decoding="async" />
                 <h2>{name}</h2>
                 <p>{renders.length} {renders.length === 1 ? 'render' : 'renders'}</p>
             </header>

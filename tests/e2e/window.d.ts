@@ -13,6 +13,8 @@ declare global {
             cameraMode: Snapshot['mode'];
             warping: boolean;
             loaded: boolean;
+            hasCity: boolean;
+            hasCourier: boolean;
         };
         /** What the tests write down on the page. */
         __statusLog: string[];

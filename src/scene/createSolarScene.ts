@@ -1,7 +1,6 @@
 import { Light, Line, Points } from 'three';
 import type { Material, PointsMaterial } from 'three';
 import { camera as cameraConfig, easterEggs, warp as warpConfig } from '../config/settings.ts';
-import { spacecraftModel } from '../config/surveys.ts';
 import type { SolarNo } from '../config/systems.ts';
 import { createCameraRig, nextPlanetIndex } from './camera/cameraRig.ts';
 import type { CameraMode } from './camera/cameraRig.ts';
@@ -22,8 +21,7 @@ import { addLights } from './backdrop.ts';
 import { createRenderLoop } from './loop.ts';
 import { createConstellations } from './world/constellation.ts';
 import { createStationLine } from './hud/stationLine.ts';
-import { loadModel } from './world/solarSystem.ts';
-import { readSpacecraft } from './world/spacecraft.ts';
+import { loadSpacecraft } from './world/solarSystem.ts';
 import { createSurfaceView } from './world/surfaceView.ts';
 import { createStarfield } from './backdrop.ts';
 import { createSystemLoader } from './systemLoader.ts';
@@ -72,6 +70,7 @@ export type SolarScene = ReturnType<typeof createSolarScene>;
  * @param linkedWorld - code of a world from a link, which waits in the kitchen
  */
 export function createSolarScene(container: HTMLElement, linkedWorld: string | null = null) {
+    const engine = createEngine(container);
     const store = createStore<SolarSnapshot>({
         solarNo: 1,
         targetIndex: 0,
@@ -81,7 +80,7 @@ export function createSolarScene(container: HTMLElement, linkedWorld: string | n
         isWarping: false,
         isBetweenSystems: false,
         skyIndex: 0,
-        lowQuality: false,
+        lowQuality: engine.isLowQuality,
         isVisitorShown: false,
         isAway: false,
         hasCity: false,
@@ -99,7 +98,6 @@ export function createSolarScene(container: HTMLElement, linkedWorld: string | n
     let kitchen: Promise<Kitchen> | null = null;
     let courier: Courier | null = null;
 
-    const engine = createEngine(container);
     const { scene, camera, renderer } = engine;
     addLights(scene);
     const starfield = createStarfield();
@@ -143,7 +141,6 @@ export function createSolarScene(container: HTMLElement, linkedWorld: string | n
         cityVisit,
         getCourier: () => courier,
         getSystem: () => activeSystem,
-        isLowQuality: () => store.getSnapshot().lowQuality,
     });
 
     /**
@@ -186,8 +183,8 @@ export function createSolarScene(container: HTMLElement, linkedWorld: string | n
      * Adds the city when both systems are ready. Without it the commission window stays over the system.
      */
     async function addCity(building: ReturnType<typeof cityVisit.build>) {
-        const [blocks, spacecraft] = await Promise.all([building, loadModel(spacecraftModel)]);
-        const model = createCityModel(blocks, readSpacecraft(spacecraft));
+        const [blocks, spacecraft] = await Promise.all([building, loadSpacecraft()]);
+        const model = createCityModel(blocks, spacecraft);
         if (disposed) return;
         cityVisit.use(model);
         scene.add(model.root);
@@ -200,8 +197,13 @@ export function createSolarScene(container: HTMLElement, linkedWorld: string | n
      * Prepares the ships for chosen renders. Nothing else waits for them, and without them the number on the button grows at once.
      */
     async function addCourier() {
-        const [{ loadCourier }, spacecraft] = await Promise.all([import('./courier/createCourier.ts'), loadModel(spacecraftModel)]);
-        const ready = await loadCourier({ renderer, spacecraft: readSpacecraft(spacecraft) });
+        const [{ loadCourier }, spacecraft] = await Promise.all([import('./courier/createCourier.ts'), loadSpacecraft()]);
+        const ready = await loadCourier({ renderer, spacecraft });
+        if (disposed) {
+            ready.dispose();
+            return;
+        }
+        if (!engine.isSoftware) await ready.warm();
         if (disposed) {
             ready.dispose();
             return;
@@ -246,7 +248,7 @@ export function createSolarScene(container: HTMLElement, linkedWorld: string | n
             if (disposed) return;
             await loader.warm(system);
             if (disposed) return;
-            engine.render(false);
+            engine.render();
             scene.remove(system.root);
         }
         await showSystem(1);
@@ -416,9 +418,10 @@ export function createSolarScene(container: HTMLElement, linkedWorld: string | n
             constellations.showReview(index);
         },
 
-        /** The low quality mode turns the effects (bloom) off. */
+        /** The low quality mode turns the effects (bloom) off and lowers the resolution of the scene. */
         setLowQuality(lowQuality: boolean) {
-            store.update({ lowQuality });
+            engine.setLowQuality(lowQuality);
+            store.update({ lowQuality: engine.isLowQuality });
         },
 
         /** A short flash of the stars (easter egg after visiting all planets). */

@@ -27,7 +27,6 @@ interface Deps {
     cityVisit: CityVisit;
     getCourier: () => Courier | null;
     getSystem: () => LoadedSystem | null;
-    isLowQuality: () => boolean;
 }
 
 /**
@@ -41,13 +40,15 @@ function isMobile() {
  * The main animation loop: camera, HUD, planet movement, aiming and render with the warp.
  * While the camera turns away to the city, the system slows down, and it stands still until the camera is back.
  * With reduced motion the planets stand still all the time.
+ * Without a graphics card, the entry screen under the intro is drawn only once.
  */
-export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, stationLine, constellations, warp, warpStars, starfield, cityVisit, getCourier, getSystem, isLowQuality }: Deps) {
+export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, stationLine, constellations, warp, warpStars, starfield, cityVisit, getCourier, getSystem }: Deps) {
     const vignette = document.getElementById('warpVignette')!;
     const warpShift = new Vector3();
     let lastFrameTime = 0;
     let request: number | null = null;
     let isCovered = false;
+    let hasDrawnIntro = false;
 
     /** Goes before the scene, because it uses the same canvas for a moment. */
     function drawCourier(dt: number) {
@@ -72,7 +73,7 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
         drawCourier(dt);
         cityVisit.apply();
         starfield.setFov(camera.fov);
-        if (!isCovered) engine.render(isLowQuality() || cityVisit.isAtKitchen, cityVisit.glow);
+        if (!isCovered) engine.render({ glow: cityVisit.glow, direct: cityVisit.isAtKitchen });
         cityVisit.restore();
         camera.position.sub(warpShift);
     }
@@ -81,6 +82,11 @@ export function createRenderLoop({ engine, cameraRig, hud, picker, surfaceView, 
         request = null;
         if (!getSystem() && !warp.active) return;
         request = requestAnimationFrame(animate);
+        if (engine.isSoftware && cameraRig.mode === 'intro') {
+            lastFrameTime = time;
+            if (hasDrawnIntro) return;
+            hasDrawnIntro = true;
+        }
 
         const frames = framesBetween(time - lastFrameTime, motionConfig.maxFrames, motionConfig.fps);
         const dt = frames / motionConfig.fps;

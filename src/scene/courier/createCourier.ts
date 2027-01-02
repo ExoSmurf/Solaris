@@ -60,7 +60,7 @@ async function loadTexture(src: string) {
  * Small ships that carry liked renders to the Commission button, where Exo hides them.
  * It uses the renderer of the page and draws on its own canvas over the interface, only while something moves.
  */
-export function createCourier({ renderer, guide, spacecraft }: Options) {
+function createCourier({ renderer, guide, spacecraft }: Options) {
     let stage: Stage | null = null;
     let origin = { x: 0, y: 0 };
     let scale = 1;
@@ -247,9 +247,8 @@ export function createCourier({ renderer, guide, spacecraft }: Options) {
 
 /**
  * Downloads the character and prepares the courier. Call it after the page has started, because nobody needs it earlier.
+ * Call `warm()` before the first flight to compile its shaders.
  */
 export async function loadCourier({ renderer, spacecraft }: Omit<Options, 'guide'>) {
-    const courierReady = createCourier({ renderer, spacecraft, guide: await loadModel(kitchenFiles.guide) });
-    await courierReady.warm();
-    return courierReady;
+    return createCourier({ renderer, spacecraft, guide: await loadModel(kitchenFiles.guide) });
 }

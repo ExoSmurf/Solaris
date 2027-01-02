@@ -320,7 +320,8 @@ export function createGuide(body: THREE.Object3D) {
         /**
          * Draws the guide on its own canvas. The canvas of the page is used for a moment, and the next frame covers it
          * before the browser shows anything. The guide is drawn aside first: with only a part of the page cleared for it,
-         * some graphics cards lost its body in one frame out of ten.
+         * some graphics cards lost its body in one frame out of ten. When the canvas of the page is smaller than the
+         * guide, the copied part is scaled down to fit.
          */
         draw(renderer: THREE.WebGLRenderer, canvas: HTMLCanvasElement) {
             const context = canvas.getContext('2d');
@@ -335,12 +336,17 @@ export function createGuide(body: THREE.Object3D) {
             renderer.setClearAlpha(alpha);
 
             renderer.autoClear = false;
-            renderer.setViewport(0, 0, width / ratio, height / ratio);
+            const page = renderer.domElement;
+            const scale = Math.min(1, page.width / width, page.height / height);
+            const copyWidth = Math.floor(width * scale);
+            const copyHeight = Math.floor(height * scale);
+            renderer.setViewport(0, 0, copyWidth / ratio, copyHeight / ratio);
             renderer.render(copier, camera);
             renderer.setViewport(0, 0, viewportSize().width, viewportSize().height);
             renderer.autoClear = true;
+            context.imageSmoothingQuality = 'high';
             context.clearRect(0, 0, width, height);
-            context.drawImage(renderer.domElement, 0, renderer.domElement.height - height, width, height, 0, 0, width, height);
+            context.drawImage(page, 0, page.height - copyHeight, copyWidth, copyHeight, 0, 0, width, height);
         },
 
         /** Makes the guide look at these places, one after another. */

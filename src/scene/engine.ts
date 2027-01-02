@@ -6,10 +6,9 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { camera as cameraConfig, render as renderConfig } from '../config/settings.ts';
 import { measureViewport } from '../lib/viewport.ts';
+import { isSoftwareRendering } from './softwareRenderer.ts';
 
 export type Engine = ReturnType<typeof createEngine>;
-
-const pixelRatio = () => Math.min(window.devicePixelRatio, renderConfig.maxPixelRatio);
 
 /**
  * Creates the renderer, scene, camera, orbit controls and the chain of effects (bloom).
@@ -17,6 +16,12 @@ const pixelRatio = () => Math.min(window.devicePixelRatio, renderConfig.maxPixel
 export function createEngine(container: HTMLElement) {
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.debug.checkShaderErrors = import.meta.env.DEV;
+    const isSoftware = isSoftwareRendering(renderer.getContext());
+    let lowQuality = isSoftware;
+    const pixelRatio = () => {
+        const scale = lowQuality ? (isSoftware ? renderConfig.lowQuality.software : renderConfig.lowQuality.hardware) : 1;
+        return Math.min(window.devicePixelRatio, renderConfig.maxPixelRatio) * scale;
+    };
     renderer.setPixelRatio(pixelRatio());
     container.appendChild(renderer.domElement);
     let size = measureViewport(container);
@@ -64,9 +69,10 @@ export function createEngine(container: HTMLElement) {
         size = measureViewport(container);
         camera.aspect = size.width / size.height;
         camera.updateProjectionMatrix();
-        renderer.setPixelRatio(pixelRatio());
+        const ratio = pixelRatio();
+        renderer.setPixelRatio(ratio);
         renderer.setSize(size.width, size.height);
-        composer.setPixelRatio(pixelRatio());
+        composer.setPixelRatio(ratio);
         composer.setSize(size.width, size.height);
     };
     window.addEventListener('resize', resize);
@@ -81,10 +87,26 @@ export function createEngine(container: HTMLElement) {
         scene,
         camera,
         orbit,
+        isSoftware,
 
-        /** Renders a frame: with effects or, in the low quality mode, directly. `glow` makes the bloom weaker, from 1 to 0. */
-        render(lowQuality: boolean, glow = 1) {
-            if (!lowQuality) {
+        /** Whether the low quality mode is on. */
+        get isLowQuality() {
+            return lowQuality;
+        },
+
+        /** Switches the low quality mode: draws directly and at a lower pixel ratio. */
+        setLowQuality(low: boolean) {
+            if (lowQuality === low) return;
+            lowQuality = low;
+            resize();
+        },
+
+        /**
+         * Renders a frame: with effects, or directly in the low quality mode or with `direct`.
+         * `glow` makes the bloom weaker, from 1 to 0.
+         */
+        render({ glow = 1, direct = false }: { glow?: number; direct?: boolean } = {}) {
+            if (!lowQuality && !direct) {
                 bloomPass.strength = renderConfig.bloom.strength * glow;
                 composer.render();
                 return;

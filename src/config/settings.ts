@@ -63,6 +63,11 @@ export const render = {
     exposure: 1,
     /** Very dense screens are drawn a bit less sharp, because every pixel costs time on the GPU. */
     maxPixelRatio: 1.5,
+    /** Share of the full pixel ratio in the low quality mode: a little lower on a graphics card, much lower on the processor. */
+    lowQuality: {
+        hardware: 0.85,
+        software: 0.4,
+    },
     bloom: {
         strength: 0.55,
         radius: 0.6,

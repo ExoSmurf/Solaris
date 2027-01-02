@@ -10,22 +10,39 @@ import { CelestialBody } from './body.ts';
 import { createDebris } from './debris.ts';
 import { applyWobbles } from './motion.ts';
 import { readSpacecraft } from './spacecraft.ts';
+import type { Spacecraft } from './spacecraft.ts';
 import { buildStar } from './stars.ts';
 import { createSurvey } from './survey.ts';
 import { buildTerrain } from './terrain.ts';
 import { createVisitor } from './visitor.ts';
 
 const gltfLoader = new GLTFLoader();
+let spacecraftFile: Promise<Spacecraft> | null = null;
 
 /**
  * Loads a GLTF model.
  * @param url - path to the .gltf file (e.g. from config/systems.ts)
- * @param loader - loader to use; by default the shared GLTFLoader (tests can pass a fake)
+ * @param loader - loader to use; by default the shared GLTFLoader
  * @returns root of the loaded scene of the model
  */
 export async function loadModel(url: string, loader: Pick<GLTFLoader, 'loadAsync'> = gltfLoader): Promise<Object3D> {
     const gltf = await loader.loadAsync(url);
     return gltf.scene;
+}
+
+/**
+ * Loads the spacecraft file once and gives a reader that makes fresh geometries for every caller.
+ * After a failure the next call tries again.
+ * @param load - loader to use; by default the shared GLTFLoader (tests can pass their own)
+ * @returns reader of the models in the spacecraft file
+ */
+export function loadSpacecraft(load: (url: string) => Promise<Object3D> = loadModel): Promise<Spacecraft> {
+    if (load !== loadModel) return load(spacecraftModel).then(readSpacecraft);
+    spacecraftFile ??= loadModel(spacecraftModel).then(readSpacecraft, (error) => {
+        spacecraftFile = null;
+        throw error;
+    });
+    return spacecraftFile;
 }
 
 /**
@@ -116,7 +133,7 @@ export async function loadSolarSystem(config: SystemConfig, { scene, load = load
 
     const unexplored = bodies.filter(({ id }) => surveyConfigs[id] && !bodyInfo[id].images?.length);
     const visited = config.bodies.filter(({ visitor }) => visitor);
-    const spacecraft = unexplored.length || visited.length ? readSpacecraft(await load(spacecraftModel)) : null;
+    const spacecraft = unexplored.length || visited.length ? await loadSpacecraft(load) : null;
     const visitors = visited.map(({ id, visitor, position }) => {
         const { object, radius, companions } = byId.get(id)!;
         const craft = createVisitor(visitor!, id, radius, spacecraft!);
