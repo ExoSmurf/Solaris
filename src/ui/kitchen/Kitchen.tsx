@@ -100,6 +100,9 @@ export function Kitchen({ kitchen, onOrder }: Props) {
             if (!world) return;
             onOrder(world);
             if (isDialogOpen('kitchenDialog')) closeTopDialog();
+        } catch (error) {
+            console.error(error);
+            setLinkNote('Could not add the world. Try again.');
         } finally {
             setIsOrdering(false);
         }

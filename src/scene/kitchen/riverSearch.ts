@@ -1,4 +1,5 @@
 import type { Ground } from './ground.ts';
+import { makeWorker } from '../worker.ts';
 import { findRivers } from './rivers.ts';
 import type { RiverSearch, RiverSteps } from './rivers.ts';
 
@@ -29,17 +30,19 @@ export const searchNow = ({ isPlate }: Pick<Ground, 'isPlate'>): FindRivers => (
  * Looks for rivers in a worker, so the page never waits for them. When the browser blocks workers, it looks for them here.
  */
 export function createRiverSearch({ isPlate }: Pick<Ground, 'isPlate'>) {
-    let worker: Worker | null = new Worker(new URL('./riversWorker.ts', import.meta.url), { type: 'module' });
+    let worker: Worker | null = makeWorker(new URL('./riversWorker.ts', import.meta.url));
     let id = 0;
     let found: FoundRivers | null = null;
 
-    worker.onmessage = ({ data }: MessageEvent<FoundRivers & { id: number }>) => {
-        if (data.id === id) found = data;
-    };
-    worker.onerror = () => {
-        worker?.terminate();
-        worker = null;
-    };
+    if (worker) {
+        worker.onmessage = ({ data }: MessageEvent<FoundRivers & { id: number }>) => {
+            if (data.id === id) found = data;
+        };
+        worker.onerror = () => {
+            worker?.terminate();
+            worker = null;
+        };
+    }
 
     return {
         /** Starts the search and forgets the last one. */

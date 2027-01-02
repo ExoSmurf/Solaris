@@ -53,12 +53,20 @@ export function createDish({ simulation, drops, linkDesk, store }: DishDeps) {
     let isUnsaved = false;
     /** The link to the world on the plate, or null when it has to be packed again. */
     let packing: Promise<PackedWorld> | null = null;
+    let hasPackFailed = false;
+    let saveNumber = 0;
+
+    /** Forgets the old link, because the world has changed. */
+    function forgetPacking() {
+        packing = null;
+        hasPackFailed = false;
+    }
 
     /** Puts a clean shape on the plate, and with a recipe starts to cook it. */
     function begin(shape: number, drawn: Recipe | null) {
         const seed = drawn ? Math.floor(Math.random() * SEEDS) : 0;
         log = { shape, recipe: drawn ? recipes.indexOf(drawn) : -1, seed, strokes: [] };
-        packing = null;
+        forgetPacking();
         drops.clear();
         recipe = simulation.start(log, store.getSnapshot().kinds.water);
         store.update({ shape, isServed: false, accuracy: null });
@@ -84,7 +92,7 @@ export function createDish({ simulation, drops, linkDesk, store }: DishDeps) {
     function remember(isReplaced = false) {
         const isCooking = isReplaced && simulation.isCooking;
         if (!isCooking) settle();
-        packing = null;
+        forgetPacking();
         history.remember({ shape: store.getSnapshot().shape, recipe, log }, isCooking);
         store.update({ canUndo: true });
         isUnsaved = true;
@@ -93,7 +101,10 @@ export function createDish({ simulation, drops, linkDesk, store }: DishDeps) {
     /** Remembers the plate for the next visit. */
     function save() {
         isUnsaved = false;
-        packWorld({ shape: store.getSnapshot().shape, recipe, log }, plateState).then((text) => memorize(MEMORY_KEY, text), console.error);
+        const own = ++saveNumber;
+        packWorld({ shape: store.getSnapshot().shape, recipe, log }, plateState).then((text) => {
+            if (own === saveNumber) memorize(MEMORY_KEY, text);
+        }, console.error);
     }
 
     /** Saves the plate when it changed. */
@@ -122,7 +133,7 @@ export function createDish({ simulation, drops, linkDesk, store }: DishDeps) {
         if (store.getSnapshot().isServed) return false;
         const dish = history.undo();
         if (!dish) return false;
-        packing = null;
+        forgetPacking();
         simulation.stop();
         drops.clear();
         ({ recipe, log } = dish);
@@ -150,6 +161,7 @@ export function createDish({ simulation, drops, linkDesk, store }: DishDeps) {
     async function openLinked(code: string) {
         const before = { shape: store.getSnapshot().shape, recipe, log };
         const { accuracy, ...opened } = await linkDesk.open(code, simulation, () => history.remember(before));
+        forgetPacking();
         ({ recipe, log } = opened);
         store.update({ shape: opened.shape, accuracy, canUndo: true, kinds: { ...store.getSnapshot().kinds, water: ground.waterKind } });
         writeTicket();
@@ -158,18 +170,27 @@ export function createDish({ simulation, drops, linkDesk, store }: DishDeps) {
     /** Finishes everything on the plate and packs it for a link, once for every world. A served world is packed ahead, because a big one takes a few seconds. */
     function packed() {
         settle();
-        packing ??= linkDesk.pack({ shape: store.getSnapshot().shape, log }, simulation);
+        if (packing) return packing;
+        const attempt = linkDesk.pack({ shape: store.getSnapshot().shape, log }, simulation).catch((error) => {
+            if (packing === attempt) {
+                packing = null;
+                hasPackFailed = true;
+            }
+            throw error;
+        });
+        packing = attempt;
         return packing;
     }
 
-    /** Packs a served world ahead when it is still and no packing runs yet. */
+    /** Packs a served world ahead when it is still and no packing runs yet, and does not repeat after a failure. */
     function packIfReady() {
-        if (!packing && !simulation.isMoving && store.getSnapshot().isServed) packed().catch(console.error);
+        if (hasPackFailed || packing || simulation.isMoving || !store.getSnapshot().isServed) return;
+        packed().catch(console.error);
     }
 
     /** Notes that the plate changed, so its link and saved copy are old. */
     function markChanged() {
-        packing = null;
+        forgetPacking();
         isUnsaved = true;
     }
 

@@ -1,4 +1,5 @@
 import { createBreaks } from '../breaks.ts';
+import { makeWorker } from '../worker.ts';
 import { recipeFor } from './cook.ts';
 import type { Dish } from './history.ts';
 import { copyPlate, putPlate } from './plateCopy.ts';
@@ -37,22 +38,24 @@ interface Waiting {
  */
 export function createLinkDesk(files: LinkFiles) {
     const waiting = new Map<number, Waiting>();
-    let worker: Worker | null = new Worker(new URL('./linkWorker.ts', import.meta.url), { type: 'module' });
+    let worker: Worker | null = makeWorker(new URL('./linkWorker.ts', import.meta.url));
     let id = 0;
-    worker.postMessage({ type: 'files', files } satisfies LinkTask);
+    if (worker) {
+        worker.postMessage({ type: 'files', files } satisfies LinkTask);
 
-    worker.onmessage = ({ data }: MessageEvent<Answer>) => {
-        const task = waiting.get(data.id);
-        waiting.delete(data.id);
-        if (data.error === undefined) task?.resolve(data.result);
-        else task?.reject(new Error(data.error));
-    };
-    worker.onerror = () => {
-        worker?.terminate();
-        worker = null;
-        for (const { resolve, reject, doHere } of waiting.values()) doHere().then(resolve, reject);
-        waiting.clear();
-    };
+        worker.onmessage = ({ data }: MessageEvent<Answer>) => {
+            const task = waiting.get(data.id);
+            waiting.delete(data.id);
+            if (data.error === undefined) task?.resolve(data.result);
+            else task?.reject(new Error(data.error));
+        };
+        worker.onerror = () => {
+            worker?.terminate();
+            worker = null;
+            for (const { resolve, reject, doHere } of waiting.values()) doHere().then(resolve, reject);
+            waiting.clear();
+        };
+    }
 
     function ask<Result>(task: (id: number) => LinkTask, doHere: () => Promise<Result>) {
         if (!worker) return doHere();

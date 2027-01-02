@@ -140,8 +140,12 @@ export function createKitchenShow({
         const wasVisible = hidden.map(({ visible }) => visible);
         for (const node of hidden) node.visible = false;
         const caption = { name, shape: shapes[shape].name };
-        const taken = takePicture({ renderer, root, from: camera.camera.position, middle: camera.middle, ground, trees }, caption, CITY_LAYER);
-        hidden.forEach((node, i) => { node.visible = wasVisible[i]; });
+        let taken: Promise<Blob>;
+        try {
+            taken = takePicture({ renderer, root, from: camera.camera.position, middle: camera.middle, ground, trees }, caption, CITY_LAYER);
+        } finally {
+            hidden.forEach((node, i) => { node.visible = wasVisible[i]; });
+        }
         const scanned = new Promise<boolean>((resolve) => { endOrder = resolve; });
         await nextFrame();
         await nextFrame();

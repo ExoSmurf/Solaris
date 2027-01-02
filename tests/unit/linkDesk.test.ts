@@ -35,6 +35,12 @@ class BlockedWorker extends WorkerHere {
     }
 }
 
+class ThrowingWorker {
+    constructor() {
+        throw new DOMException('blocked', 'SecurityError');
+    }
+}
+
 beforeEach(async () => {
     vi.stubGlobal('self', { postMessage: vi.fn(), onmessage: null });
     vi.stubGlobal('requestAnimationFrame', (draw: () => void) => setTimeout(draw));
@@ -43,7 +49,7 @@ beforeEach(async () => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-it.each([['in a worker', WorkerHere], ['on the page, when workers are blocked', BlockedWorker]])('packs and opens the same world %s, and a broken code leaves the plate alone', async (_, FakeWorker) => {
+it.each([['in a worker', WorkerHere], ['on the page, when workers are blocked', BlockedWorker], ['on the page, when the browser refuses to make a worker', ThrowingWorker]])('packs and opens the same world %s, and a broken code leaves the plate alone', async (_, FakeWorker) => {
     vi.stubGlobal('Worker', FakeWorker);
     const desk = createLinkDesk(files);
     const plate = createPlateWorld(files);
