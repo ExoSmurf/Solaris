@@ -66,7 +66,7 @@ export function EarthBuild({ progress }: Props) {
 
     return (
         <div className={styles.frame}>
-            <div ref={planet} className={styles.planet}>
+            <div ref={planet} className={styles.planet} data-earth>
                 {earthPieces.map((piece, index) => <div key={index} className={`${styles.piece} ${styles[piece.kind] ?? ''}`} style={pieceStyle(piece)} />)}
             </div>
         </div>
