@@ -3,6 +3,20 @@
 
 <head>
 	<meta charset="UTF-8" />
+	<script>
+		document.addEventListener('error', function (event) {
+			var target = event.target;
+			if (!(target instanceof HTMLScriptElement) || target.type !== 'module') return;
+			function show() {
+				var error = document.getElementById('scriptError');
+				if (!error) return;
+				error.hidden = false;
+				var entry = document.getElementById('entryScreen');
+				if (entry) entry.style.display = 'none';
+			}
+			if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
+		}, true);
+	</script>
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<!-- card -->
 	<title>Exo - Minecraft terrain and render artist | Solaris</title>
@@ -22,15 +36,17 @@
 	<noscript>
 		<main class="no-script">
 			<h1>SOLARIS</h1>
-			<p>Exo - Minecraft terrain &amp; renders</p>
-			<h2>Commission a world</h2>
-			<p>Say what you need: the purpose, the size, the terrain, the Minecraft version, the deadline and the budget.
-				<a href="https://discord.gg/ATgG96j2z6">Open a ticket on the Discord server</a>.</p>
-			<h2>Renders</h2>
-			<!-- renders -->
-			<p>Not an official Minecraft product.</p>
+			<!-- no-script -->
+			<!-- /no-script -->
 		</main>
 	</noscript>
+	<div id="scriptError" class="script-error" role="alert" hidden>
+		<div class="script-error-panel">
+			<p class="script-error-title">Solaris did not load</p>
+			<p>Some files did not load. Check your connection, then reload the page. If it still fails, ask for help on Discord.</p>
+			<p><a href="">Reload the page</a> <a href="https://discord.gg/ATgG96j2z6">Ask for help on Discord</a></p>
+		</div>
+	</div>
 	<script src="/src/mobile.tsx" type="module"></script>
 </body>
 

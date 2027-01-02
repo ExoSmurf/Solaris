@@ -2,6 +2,7 @@
 @import './base.css';
 @import './controls.css';
 @import './dialogs.css';
+@import './error.css';
 
 :root {
     --u: 0.1rem;
@@ -43,6 +44,8 @@ textarea {
 }
 
 .no-script {
+    max-width: 70rem;
+    margin: 0 auto;
     padding: 1.6rem;
 }
 
@@ -55,6 +58,45 @@ textarea {
     list-style: none;
 }
 
+.no-script li {
+    margin: 0.4rem 0;
+}
+
+.no-script nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem 1.6rem;
+}
+
+.no-script figure {
+    margin: 0;
+}
+
 .no-script img {
+    display: block;
     width: 100%;
+    height: auto;
+}
+
+.no-script blockquote {
+    margin: 0;
+}
+
+.no-script blockquote p {
+    margin: 0;
+}
+
+.no-script .reviews li {
+    margin: 0 0 2.4rem;
+}
+
+.no-script .review-author {
+    margin: 0.3rem 0 0;
+    font-size: max(14px, 0.85em);
+    color: #b9b9c4;
+}
+
+.no-script pre {
+    white-space: pre-wrap;
+    font-family: inherit;
 }

@@ -6,6 +6,20 @@
 	<script>
 		if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) location.replace("/mobile.html" + location.search + (location.hash || location.pathname.replace(/^\/(index\.html)?$/, "").replace("/", "#")));
 	</script>
+	<script>
+		document.addEventListener('error', function (event) {
+			var target = event.target;
+			if (!(target instanceof HTMLScriptElement) || target.type !== 'module') return;
+			function show() {
+				var error = document.getElementById('scriptError');
+				if (!error) return;
+				error.hidden = false;
+				var entry = document.getElementById('entryScreen');
+				if (entry) entry.style.display = 'none';
+			}
+			if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
+		}, true);
+	</script>
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<!-- card -->
 	<title>Exo - Minecraft terrain and render artist | Solaris</title>
@@ -20,13 +34,22 @@
 	<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 	<noscript>
 		<style>
-			html, html body { overflow: auto; }
+			html:root, html:root body { overflow: auto; }
 			html #entryScreen { position: static; }
 			html #entryScreen .entry-panel { height: auto; padding: 6rem 2rem 2rem; }
-			.no-script { max-width: 100rem; margin: 0 auto; padding: 2rem; font-size: max(16px, 2.1rem); line-height: 1.5; }
+			.no-script { box-sizing: border-box; max-width: max(360px, 100rem); margin: 0 auto; padding: max(16px, 2rem); font-size: max(16px, 2.1rem); line-height: 1.5; }
 			.no-script a { color: #c79bff; }
 			.no-script ul { padding: 0; list-style: none; }
-			.no-script img { width: 100%; }
+			.no-script li { margin: 0.4rem 0; }
+			.no-script nav ul { display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; }
+			.no-script .render-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(240px, 28rem)), 1fr)); gap: 1.6rem; }
+			.no-script figure { margin: 0; }
+			.no-script img { display: block; width: 100%; height: auto; }
+			.no-script blockquote { margin: 0; }
+			.no-script blockquote p { margin: 0; }
+			.no-script .reviews li { margin: 0 0 2.4rem; }
+			.no-script .review-author { margin: 0.3rem 0 0; font-size: max(14px, 0.85em); color: #b9b9c4; }
+			.no-script pre { white-space: pre-wrap; font-family: inherit; }
 		</style>
 	</noscript>
 </head>
@@ -44,15 +67,18 @@
 
 	<noscript>
 		<main class="no-script">
-			<p>The 3D solar system needs JavaScript. You can still look through the renders here.</p>
-			<h2>Commission a world</h2>
-			<p>Say what you need: the purpose, the size, the terrain, the Minecraft version, the deadline and the budget.
-				<a href="https://discord.gg/ATgG96j2z6">Open a ticket on the Discord server</a>.</p>
-			<h2>Renders</h2>
-			<!-- renders -->
-			<p>Not an official Minecraft product.</p>
+			<!-- no-script -->
+			<!-- /no-script -->
 		</main>
 	</noscript>
+
+	<div id="scriptError" class="script-error" role="alert" hidden>
+		<div class="script-error-panel">
+			<p class="script-error-title">Solaris did not load</p>
+			<p>Some files did not load. Check your connection, then reload the page. If it still fails, ask for help on Discord.</p>
+			<p><a href="">Reload the page</a> <a href="https://discord.gg/ATgG96j2z6">Ask for help on Discord</a></p>
+		</div>
+	</div>
 
 	<div id="errorRoot"></div>
 	<script src="/src/main.ts" type="module"></script>

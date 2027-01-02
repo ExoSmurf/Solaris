@@ -61,3 +61,45 @@
     color: #a259ff;
     font-size: 1.2rem;
 }
+
+.script-error {
+    position: fixed;
+    inset: 0;
+    z-index: 10001;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(16px, 2rem);
+    background: #000;
+    color: #fff;
+    text-align: center;
+}
+
+.script-error[hidden] {
+    display: none;
+}
+
+.script-error .script-error-panel {
+    width: 100%;
+    max-width: max(320px, 56rem);
+}
+
+.script-error .script-error-title {
+    margin: 0 0 1.2rem;
+    font-size: max(24px, 3.2rem);
+    line-height: 1.2;
+    color: var(--accent-text);
+}
+
+.script-error p {
+    margin: 0.8rem 0;
+    font-size: var(--font-md);
+    line-height: 1.5;
+    color: var(--text-soft);
+}
+
+.script-error a {
+    display: inline-block;
+    margin: 0.4rem 0.8rem;
+    color: var(--accent-text);
+}

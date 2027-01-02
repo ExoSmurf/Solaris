@@ -9,6 +9,37 @@ import { placeCards } from './cards.ts';
 
 const INDEX = 'llms.txt';
 
+/** A piece of shared text: a plain string, or a link with its own words. */
+export type TextPart = string | { text: string; href: string };
+
+/** First line of the commission page, shared by the Markdown page and the page without JavaScript. */
+export const commissionIntro = 'Commissions are open, with about 300 done so far. The price is agreed on Discord.';
+
+/** Steps of ordering a commission, shared by the Markdown page and the page without JavaScript. */
+export const commissionSteps: TextPart[][] = [
+    ['Write a brief. Fill in what is known and skip the rest.'],
+    ['Open a ticket on the ', { text: 'Discord server', href: discord.server }, ` in #ticket-creation, or write to ${discord.nick}.`],
+    ['Agree on the scope, the price and the deadline. Nothing is built before that.'],
+    ['See a preview and ask for changes.'],
+    ['Get the world files or renders.'],
+];
+
+/** Mention of the terrain kitchen, shared by the Markdown page and the page without JavaScript. */
+export const kitchenNote: TextPart[] = [
+    'A world that is hard to describe can be cooked as a rough sketch in the ',
+    { text: 'terrain kitchen', href: 'commission?kitchen' },
+    '. It needs a computer with a mouse.',
+];
+
+/**
+ * Renders one shared piece of text as Markdown links.
+ */
+export function textPartsToMarkdown(parts: TextPart[], absolute: (path: string) => string) {
+    return parts.map((part) => (
+        typeof part === 'string' ? part : `[${part.text}](${/^https?:/.test(part.href) ? part.href : absolute(part.href)})`
+    )).join('');
+}
+
 /**
  * The site as Markdown, for AI agents, so they do not have to read the 3D page: an index and one file for each subject.
  * @returns text of every file, by its name
@@ -38,17 +69,13 @@ ${reviewGroups.map((group) => `## ${group.title}\n\n${group.reviews.map(({ quote
 
     const commission = `# Commission a world from Exo
 
-> Commissions are open, with about 300 done so far. The price is agreed on Discord.
+> ${commissionIntro}
 
 Page: ${link('commission')}
 
 ## How to order
 
-1. Write a brief. Fill in what is known and skip the rest.
-2. Open a ticket on the [Discord server](${discord.server}) in #ticket-creation, or write to ${discord.nick}.
-3. Agree on the scope, the price and the deadline. Nothing is built before that.
-4. See a preview and ask for changes.
-5. Get the world files or renders.
+${commissionSteps.map((step, number) => `${number + 1}. ${textPartsToMarkdown(step, link)}`).join('\n')}
 
 ## Brief
 
@@ -56,7 +83,7 @@ Page: ${link('commission')}
 ${briefTemplate}
 \`\`\`
 
-A world that is hard to describe can be cooked as a rough sketch in the [terrain kitchen](${link('commission?kitchen')}). It needs a computer with a mouse.
+${textPartsToMarkdown(kitchenNote, link)}
 `;
 
     const index = `# Solaris: portfolio of Exo

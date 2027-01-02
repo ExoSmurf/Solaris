@@ -1,11 +1,16 @@
 import type { HtmlTagDescriptor, IndexHtmlTransformContext, Plugin } from 'vite';
+import { briefTemplate } from '../src/config/commission.ts';
 import { bodyInfo } from '../src/config/info.ts';
+import { reviewGroups } from '../src/config/reviews.ts';
 import { siteUrl } from '../src/config/site.ts';
 import { spacecraftModel } from '../src/config/surveys.ts';
 import { solarSystems } from '../src/config/systems.ts';
 import { highResUrl } from '../src/lib/images.ts';
 import { rendersOf } from '../src/lib/renders.ts';
+import type { Render } from '../src/lib/renders.ts';
 import { cover } from '../src/ui/mobile/worlds.ts';
+import { commissionIntro, commissionSteps, kitchenNote } from './agentPages.ts';
+import type { TextPart } from './agentPages.ts';
 import { cardTags, homeCard, placeCards, renderCards } from './cards.ts';
 import type { Card } from './cards.ts';
 import { worldPage } from './worldPage.ts';
@@ -15,7 +20,8 @@ const MAIN_PAGE = 'index.html';
 const CARD_MARKS = ['<!-- card -->', '<!-- /card -->'];
 /** Netlify shows it at addresses that lead nowhere. */
 const NOT_FOUND_PAGE = '404.html';
-const RENDERS_MARK = '<!-- renders -->';
+const NO_SCRIPT_START = '<!-- no-script -->';
+const NO_SCRIPT_END = '<!-- /no-script -->';
 /** Phones and tablets leave for the phone page, so they should not load the scene. */
 const WIDE_SCREEN = '(min-width: 1000px)';
 
@@ -75,14 +81,134 @@ ${pageCards.filter(({ hasRenders }) => hasRenders).map(({ path }) => `<url><loc>
 `;
 }
 
+function escapeHtml(text: string) {
+    return text
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
+}
+
+function htmlHref(path: string) {
+    return /^https?:/.test(path) ? path : `/${path}`;
+}
+
+function partsToHtml(parts: TextPart[]) {
+    return parts.map((part) => (
+        typeof part === 'string' ? escapeHtml(part) : `<a href="${escapeHtml(htmlHref(part.href))}">${escapeHtml(part.text)}</a>`
+    )).join('');
+}
+
 /**
- * List of all renders for visitors and crawlers without JavaScript.
+ * Renders the items of one planet as pictures that lead to their own pages. Only the first picture loads at once.
+ */
+function renderItems(list: Render[], seen: { count: number }) {
+    return `<ul class="render-list">${list.map((render) => {
+        const { title } = renderCards.find(({ path }) => path === render.address)!;
+        const loading = seen.count++ > 0 ? ' loading="lazy"' : '';
+        const alt = escapeHtml(`${render.description}, ${render.planet}`);
+        return `<li><a href="/${render.address}"><img src="${render.src}" alt="${alt}"${loading}></a><p><a href="/${render.address}">${escapeHtml(title)}</a><br>${escapeHtml(render.description)}</p></li>`;
+    }).join('')}</ul>`;
+}
+
+/**
+ * List of all renders for visitors and crawlers without JavaScript, grouped by planet.
  */
 export function renderList() {
-    const items = renders.map(({ src, description }) => (
-        `<li><a href="${highResUrl(src)}"><img src="${src}" alt="${description}" loading="lazy"></a></li>`
-    ));
-    return `<ul>${items.join('')}</ul>`;
+    const seen = { count: 0 };
+    return Object.keys(bodyInfo)
+        .filter((id) => rendersOf(id).length > 0)
+        .map((id) => `<h3>${escapeHtml(bodyInfo[id].name)}</h3>${renderItems(rendersOf(id), seen)}`)
+        .join('');
+}
+
+function placeLinks(path: string) {
+    const places = [{ path: '', title: 'Home' }, ...placeCards].filter(({ path: target }) => target !== path);
+    return `<nav aria-label="Pages"><ul>${places.map(({ path: target, title }) => (
+        `<li><a href="${target ? `/${target}` : '/'}">${escapeHtml(title)}</a></li>`
+    )).join('')}</ul></nav>`;
+}
+
+function placeDirectory(path: string) {
+    const places = placeCards.filter(({ path: target }) => target !== path);
+    return `<nav aria-label="Pages"><ul class="places">${places.map(({ path: target, title, description }) => (
+        `<li><a href="/${target}">${escapeHtml(title)}</a>: ${escapeHtml(description)}</li>`
+    )).join('')}</ul></nav>`;
+}
+
+function reviewsHtml() {
+    return `<h2>Reviews</h2>${reviewGroups.map(({ title, reviews }) => (
+        `<h3>${escapeHtml(title)}</h3><ul class="reviews">${reviews.map(({ quote, author, year }) => (
+            `<li class="review"><blockquote><p>${escapeHtml(quote)}</p></blockquote><p class="review-author">${escapeHtml(author)}, ${year}</p></li>`
+        )).join('')}</ul>`
+    )).join('')}`;
+}
+
+function commissionHtml() {
+    return `<h2>Commission a world</h2>
+<p>${escapeHtml(commissionIntro)}</p>
+<h3>How to order</h3>
+<ol>${commissionSteps.map((step) => `<li>${partsToHtml(step)}</li>`).join('')}</ol>
+<h3>Brief</h3>
+<pre>${escapeHtml(briefTemplate)}</pre>
+<p>${partsToHtml(kitchenNote)}</p>`;
+}
+
+function galleryHtml() {
+    const card = placeCards.find(({ path }) => path === 'gallery')!;
+    return `<h2>${escapeHtml(card.title)}</h2><p>${escapeHtml(card.description)}</p>${renderList()}`;
+}
+
+function renderHtml(render: Render) {
+    const card = renderCards.find(({ path }) => path === render.address)!;
+    const planet = render.address.split('/')[0];
+    const alt = escapeHtml(`${render.description}, ${render.planet}`);
+    const full = highResUrl(render.src);
+    return `<h2>${escapeHtml(card.title)}</h2>
+<figure><a href="${full}"><img src="${render.src}" alt="${alt}"></a></figure>
+<p><a href="${full}">Full size</a></p>
+<p>${escapeHtml(render.description)}</p>
+<p><a href="/${planet}">See ${escapeHtml(render.planet)}</a></p>`;
+}
+
+function worldHtml(id: string) {
+    const { name, text } = bodyInfo[id];
+    const list = rendersOf(id);
+    const more = list.length > 0
+        ? `<h3>Renders</h3>${renderItems(list, { count: 0 })}`
+        : '<p>This world is not explored yet.</p>';
+    return `<h2>${escapeHtml(name)}</h2><p>${escapeHtml(text!)}</p>${more}`;
+}
+
+function homeHtml(isPhonePage: boolean) {
+    const intro = `<h2>Explore the solar system</h2>
+<p>${escapeHtml(homeCard.description)}</p>
+<p>The 3D solar system needs JavaScript. You can still read about every world, look through the renders and commission your own.</p>
+<h2>Places</h2>${placeDirectory('')}`;
+    return isPhonePage ? `${intro}<h2>Renders</h2>${renderList()}` : intro;
+}
+
+function noScriptContent(path: string, isPhonePage: boolean) {
+    if (path === '') return homeHtml(isPhonePage);
+    if (path === 'reviews') return `${reviewsHtml()}${placeLinks(path)}`;
+    if (path === 'commission') return `${commissionHtml()}${placeLinks(path)}`;
+    if (path === 'gallery') return `${galleryHtml()}${placeLinks(path)}`;
+    const render = renders.find(({ address }) => address === path);
+    if (render) return `${renderHtml(render)}${placeLinks(path)}`;
+    if (bodyInfo[path]?.text) return `${worldHtml(path)}${placeLinks(path)}`;
+    const card = placeCards.find(({ path: target }) => target === path);
+    if (card) return `<h2>${escapeHtml(card.title)}</h2><p>${escapeHtml(card.description)}</p>${placeLinks(path)}`;
+    return homeHtml(false);
+}
+
+/**
+ * Replaces the markers in the noscript block with the content of the address, from the configs.
+ */
+export function withNoScript(html: string, path: string, isPhonePage = false) {
+    const pattern = new RegExp(`${NO_SCRIPT_START}[^]*${NO_SCRIPT_END}`);
+    if (!pattern.test(html)) return html;
+    const content = `${noScriptContent(path, isPhonePage)}\n<p>Not an official Minecraft product.</p>`;
+    return html.replace(pattern, () => `${NO_SCRIPT_START}\n${content}\n${NO_SCRIPT_END}`);
 }
 
 /**
@@ -127,8 +253,9 @@ export function seo(): Plugin {
         transformIndexHtml(html, { path, bundle }) {
             if (path.endsWith(NOT_FOUND_PAGE)) return html;
             const isPhonePage = path.endsWith(PHONE_PAGE);
+            const pagePath = isPhonePage || path.endsWith(MAIN_PAGE) || path === '/' ? '' : path.replace(/^\//, '').replace(/\.html$/, '');
             return {
-                html: withHomeCard(html.replace(RENDERS_MARK, renderList), isPhonePage),
+                html: withHomeCard(withNoScript(html, pagePath, isPhonePage), isPhonePage),
                 tags: [
                     ...isPhonePage ? [link({ rel: 'preload', as: 'image', fetchpriority: 'high', href: cover })] : earlyLoading(bundle),
                 ],
@@ -139,7 +266,8 @@ export function seo(): Plugin {
             if (main?.type !== 'asset') this.error(`${MAIN_PAGE} is missing, so places like /earth would have no pages.`);
             const html = String(main.source);
             for (const card of pageCards) {
-                this.emitFile({ type: 'asset', fileName: `${card.path}.html`, source: siteUrl ? withCard(html, card, siteUrl) : html });
+                const page = siteUrl ? withCard(html, card, siteUrl) : html;
+                this.emitFile({ type: 'asset', fileName: `${card.path}.html`, source: withNoScript(page, card.path) });
             }
             this.emitFile({ type: 'asset', fileName: 'world.html', source: siteUrl ? worldPage(html, siteUrl) : html });
             if (!siteUrl) {
