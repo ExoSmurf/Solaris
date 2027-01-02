@@ -305,6 +305,7 @@ test.describe('touch', () => {
 test('keyboard hints show only without a touch screen', async ({ page, browser }) => {
     await openApp(page);
     await expect(page.locator('footer kbd').first()).toBeVisible();
+    await page.close();
 
     const tablet = await browser.newPage({ viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true });
     await openApp(tablet);

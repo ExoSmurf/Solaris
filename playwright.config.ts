@@ -14,9 +14,6 @@ export default defineConfig({
         baseURL: `http://localhost:${PORT}`,
         viewport: { width: 1600, height: 900 },
         trace: 'retain-on-failure',
-        launchOptions: {
-            args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-        },
     },
     webServer: {
         command: `npx vite --port ${PORT} --strictPort`,
@@ -25,6 +22,19 @@ export default defineConfig({
         timeout: 60_000,
     },
     projects: [
-        { name: 'chromium', use: { browserName: 'chromium' } },
+        {
+            name: 'chromium',
+            use: {
+                browserName: 'chromium',
+                launchOptions: {
+                    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+                },
+            },
+        },
+        ...(process.env.CI ? [{
+            name: 'webkit',
+            testMatch: '**/worlds.spec.ts',
+            use: { browserName: 'webkit' as const },
+        }] : []),
     ],
 });

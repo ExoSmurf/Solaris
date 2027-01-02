@@ -340,7 +340,16 @@ test('Commission goes through its steps and Escape closes it', async ({ page, co
     await expect(dialog).toContainText('Earth, render 3 of 8');
     await dialog.getByRole('button', { name: 'Copy and continue' }).click();
     await expect(dialog).toContainText('Your brief is copied');
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^\*\*Reference:\*\* \[Earth, render 3 of 8\]\(http\S+\/earth\/\S+\)\n\n\*\*Purpose/);
+    const brief = await page.evaluate(() => navigator.clipboard.readText());
+    const plainBrief = brief.replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'), '');
+    expect(plainBrief).toContain('```ansi');
+    expect(plainBrief).toContain('REFERENCES');
+    expect(plainBrief).toMatch(/Like\s+Earth, render 3 of 8/);
+    const blockEnd = brief.indexOf('```', 3);
+    const referenceLink = brief.indexOf('**References:** [Earth 3/8](http');
+    expect(referenceLink).toBeGreaterThan(blockEnd);
+    expect(brief.slice(referenceLink)).toMatch(/^\*\*References:\*\* \[Earth 3\/8\]\(http\S+\/earth\/\S+\)/);
+    expect(brief.slice(referenceLink)).toMatch(/\*\*Purpose \(server, map, video\):\*\*[\s\S]*\*\*Size in blocks:\*\*[\s\S]*\*\*Terrain and biomes:\*\*[\s\S]*\*\*Minecraft version:\*\*[\s\S]*\*\*Deadline and budget:\*\*/);
     await dialog.getByRole('button', { name: 'Next' }).click();
     await expect(dialog.getByRole('heading', { name: 'What happens next' })).toBeFocused();
     await page.keyboard.press('Escape');
