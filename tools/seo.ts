@@ -18,8 +18,6 @@ import { worldPage } from './worldPage.ts';
 const PHONE_PAGE = 'mobile.html';
 const MAIN_PAGE = 'index.html';
 const CARD_MARKS = ['<!-- card -->', '<!-- /card -->'];
-/** Netlify shows it at addresses that lead nowhere. */
-const NOT_FOUND_PAGE = '404.html';
 const NO_SCRIPT_START = '<!-- no-script -->';
 const NO_SCRIPT_END = '<!-- /no-script -->';
 /** Phones and tablets leave for the phone page, so they should not load the scene. */
@@ -251,11 +249,10 @@ export function seo(): Plugin {
         name: 'solaris-seo',
         enforce: 'post',
         transformIndexHtml(html, { path, bundle }) {
-            if (path.endsWith(NOT_FOUND_PAGE)) return html;
             const isPhonePage = path.endsWith(PHONE_PAGE);
-            const pagePath = isPhonePage || path.endsWith(MAIN_PAGE) || path === '/' ? '' : path.replace(/^\//, '').replace(/\.html$/, '');
+            if (!isPhonePage && !path.endsWith(MAIN_PAGE) && path !== '/') return html;
             return {
-                html: withHomeCard(withNoScript(html, pagePath, isPhonePage), isPhonePage),
+                html: withHomeCard(withNoScript(html, '', isPhonePage), isPhonePage),
                 tags: [
                     ...isPhonePage ? [link({ rel: 'preload', as: 'image', fetchpriority: 'high', href: cover })] : earlyLoading(bundle),
                 ],

@@ -5,7 +5,7 @@ import { bodyInfo } from '../../src/config/info.ts';
 import { isMoon, systems } from '../../src/config/systems.ts';
 import { dialogAddresses, readAddress } from '../../src/ui/navigation/address.ts';
 import { cardTags, discordCard, homeCard, placeCards, renderCards } from '../../tools/cards.ts';
-import { renderList, sitemap, structuredData, withCard } from '../../tools/seo.ts';
+import { renderList, seo, sitemap, structuredData, withCard } from '../../tools/seo.ts';
 
 const url = 'https://example.com/';
 const filesIn = (text: string) => [...text.matchAll(/https:\/\/example\.com\/([^"<]+\.(?:webp|jpg|gif|png|html))/g)].map(([, file]) => file);
@@ -69,6 +69,34 @@ describe('cards of links', () => {
         expect(html.match(/og:title/g)).toHaveLength(1);
         expect(html).toContain('<title>Earth - Minecraft terrain by Exo | Solaris</title>');
         expect(html).toContain('property="og:url" content="https://example.com/earth"');
+    });
+});
+
+describe('early loading', () => {
+    const bundle = {
+        'index.html': { type: 'asset', fileName: 'index.html', source: '<html></html>' },
+        'assets/app.js': {
+            type: 'chunk',
+            fileName: 'assets/app.js',
+            isEntry: true,
+            imports: [],
+            moduleIds: ['/repo/src/app.tsx'],
+            viteMetadata: { importedCss: ['assets/app.css'] },
+        },
+    };
+    const tagsFor = (path: string) => {
+        const transform = seo().transformIndexHtml as unknown as (
+            html: string,
+            context: { path: string; bundle: Record<string, unknown> },
+        ) => { tags?: { attrs?: Record<string, string> }[] } | string;
+        const result = transform('<html></html>', { path, bundle });
+        return typeof result === 'string' ? [] : result.tags ?? [];
+    };
+
+    it('loads the app early on its pages, but not on the teapot or 404 page', () => {
+        expect(tagsFor('/index.html').some(({ attrs }) => attrs?.rel === 'modulepreload')).toBe(true);
+        expect(tagsFor('/teapot.html')).toEqual([]);
+        expect(tagsFor('/404.html')).toEqual([]);
     });
 });
 

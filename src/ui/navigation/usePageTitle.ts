@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { bodyInfo } from '../../config/info.ts';
 import { pageTitle } from '../../config/site.ts';
 import { useSolar } from '../../hooks/useSolar.ts';
@@ -14,6 +14,7 @@ const PLAIN_ICON = '/icons/white-cube.png';
  */
 export function usePageTitle(scene: SolarScene, isStarted: boolean) {
     const place = placeOf(useSolar(scene));
+    const [entryTitle] = useState(() => document.title);
     const isGalleryOpen = useDialogOpen('galleryDialog');
     const isCommissionOpen = useDialogOpen('commissionDialog');
     const isKitchenOpen = useDialogOpen('kitchenDialog');
@@ -25,9 +26,12 @@ export function usePageTitle(scene: SolarScene, isStarted: boolean) {
     const world = isAtWorld ? host?.id ?? (place || 'sun') : null;
 
     useEffect(() => {
-        if (!isStarted && !windowName) return;
+        if (!isStarted && !windowName) {
+            document.title = entryTitle;
+            return;
+        }
         document.title = pageTitle(windowName || planetName || (place && 'Reviews'));
-    }, [isStarted, windowName, planetName, place]);
+    }, [isStarted, windowName, planetName, place, entryTitle]);
 
     useEffect(() => {
         const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
