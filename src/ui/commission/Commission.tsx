@@ -51,6 +51,7 @@ function replaceNote(brief: string, old: string, next: string) {
     return next ? `${next}\n\n${own}` : own;
 }
 
+/** The commission window: the brief, the way to Discord and what comes next. */
 export function Commission({ references, onRemoveReference, onAddReference, world = null, onRemoveWorld = () => {}, onOpenKitchen, isPlateFull = false, kitchenNote, isBeside = false, onStepChange, onReviews = () => {} }: Props) {
     const [step, setStep] = useState(0);
     const [brief, setBrief] = useState(() => recall(MEMORY_KEY) || briefTemplate);

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Review } from '../../config/reviews.ts';
 import styles from './ReviewStrip.module.css';
 
+/** One client review at a time, turning like a strip that can be paused. */
 export function ReviewStrip({ reviews }: { reviews: Review[] }) {
     const [index, setIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);

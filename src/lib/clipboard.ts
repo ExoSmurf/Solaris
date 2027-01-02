@@ -1,23 +1,18 @@
-/**
- * Copies the text. Returns whether the browser allowed it.
- */
-export async function copyText(text: string) {
+async function copy(copying: () => Promise<void>) {
     try {
-        await navigator.clipboard.writeText(text);
+        await copying();
         return true;
     } catch {
         return false;
     }
 }
 
-/**
- * Copies the picture, so it can be pasted on Discord. Returns whether the browser allowed it.
- */
+/** Copies the text. Returns whether the browser allowed it. */
+export async function copyText(text: string) {
+    return copy(() => navigator.clipboard.writeText(text));
+}
+
+/** Copies the picture, so it can be pasted on Discord. Returns whether the browser allowed it. */
 export async function copyPicture(picture: Blob) {
-    try {
-        await navigator.clipboard.write([new ClipboardItem({ [picture.type]: picture })]);
-        return true;
-    } catch {
-        return false;
-    }
+    return copy(() => navigator.clipboard.write([new ClipboardItem({ [picture.type]: picture })]));
 }

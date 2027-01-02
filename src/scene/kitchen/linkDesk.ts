@@ -65,8 +65,7 @@ export function createLinkDesk(files: LinkFiles) {
 
     return {
         /** Packs the world on the plate. The plate has to stay as it is until the end when there is no worker. */
-        pack({ shape, log }: PackedDish, plate: PlateWorld) {
-            const dish = { shape, log };
+        pack(dish: PackedDish, plate: PlateWorld) {
             return ask<PackedWorld>((own) => ({ type: 'pack', id: own, dish, plate: copyPlate(plate) }), () => packLink(plate, dish, files, createBreaks()));
         },
 

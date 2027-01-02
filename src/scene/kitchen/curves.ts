@@ -3,7 +3,7 @@ import { readBrush } from './worldLog.ts';
 import type { Point, Stroke } from './worldLog.ts';
 
 /** How many points of a stroke one piece of the curve can replace. */
-export const PIECES = [1, 2, 3, 4, 5, 6, 8, 11, 15, 20, 30, 60];
+const PIECES = [1, 2, 3, 4, 5, 6, 8, 11, 15, 20, 30, 60];
 /** Distances between the places where a knot can be. */
 export const GRIDS = [1, 2];
 

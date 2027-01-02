@@ -35,6 +35,7 @@ export function createHistory(ground: Ground, trees: Pick<Trees, 'placed' | 'rep
     const past: Memory[] = [];
 
     return {
+        /** Whether there is anything to undo. */
         get isEmpty() { return past.length === 0; },
 
         /**
