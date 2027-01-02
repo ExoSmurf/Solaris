@@ -78,7 +78,7 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies, isWarping
     let previousTarget: CelestialBody | null = null;
     let speed = 0;
     let clock = 0;
-    let framedBody: CelestialBody | null = null;
+    let shownHalf: string | null = null;
 
     /**
      * Coordinates shown in the frame; during the search they shake around the target.
@@ -91,13 +91,14 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies, isWarping
     }
 
     /**
-     * Tells CSS how wide the frame of a newly selected planet is, so its name can stand next to it.
+     * Tells CSS how wide the frame of the planet is, so its name can stand next to it.
      */
-    function shareFrameSize(body: CelestialBody, frameSize: number | null) {
-        if (frameSize === null) framedBody = null;
-        if (frameSize === null || framedBody === body) return;
-        framedBody = body;
-        document.documentElement.style.setProperty('--target-half', `${(frameSize / 2).toFixed(1)}px`);
+    function shareFrameSize(frameSize: number | null) {
+        if (frameSize === null) return;
+        const half = `${(frameSize / 2).toFixed(1)}px`;
+        if (shownHalf === half) return;
+        shownHalf = half;
+        document.documentElement.style.setProperty('--target-half', half);
     }
 
     /**
@@ -128,7 +129,7 @@ export function createTargetHud({ camera, cameraRig, scene, getBodies, isWarping
         );
         clock += dt;
         const placement = bracketsState.visibility === 'hidden' ? null : frameAround(targetPosition, body.radius, camera, bracketsState.closing, scaledHud().brackets);
-        shareFrameSize(body, bracketsState.visibility === 'selected' && placement ? placement.frame.size : null);
+        shareFrameSize(bracketsState.visibility === 'selected' && placement ? placement.frame.size : null);
         bracketsDisplay.show(bracketsState, placement?.frame ?? null, {
             coordinates: formatCoordinates(bracketCoordinates(bracketsState, body, placement)),
             delta: formatDelta(speed),

@@ -42,18 +42,19 @@ export default async function worldPicture(request: Request) {
     });
     const { heights, models } = await files;
     const plate = createPlateWorld({ heights, models });
+    let accuracy: Awaited<ReturnType<typeof openLink>>['accuracy'];
     try {
-        const { accuracy } = await openLink(plate, code);
-        const draw = drawWorld({ ground: plate.ground, trees: plate.trees.placed, models }, accuracy === 'simple');
-        let picture = toPng(draw(COLOR_STEPS[0]));
-        for (const step of COLOR_STEPS.slice(1)) {
-            if (picture.length <= MOST_BYTES) break;
-            picture = toPng(draw(step));
-        }
-        return new Response(new Uint8Array(picture), { headers: { 'Content-Type': 'image/png', 'Cache-Control': KEEP, 'Netlify-CDN-Cache-Control': `${KEEP}, durable` } });
+        ({ accuracy } = await openLink(plate, code));
     } catch {
         return new Response('This is not a world', { status: 404 });
     }
+    const draw = drawWorld({ ground: plate.ground, trees: plate.trees.placed, models }, accuracy !== 'exact');
+    let picture = toPng(draw(COLOR_STEPS[0]));
+    for (const step of COLOR_STEPS.slice(1)) {
+        if (picture.length <= MOST_BYTES) break;
+        picture = toPng(draw(step));
+    }
+    return new Response(new Uint8Array(picture), { headers: { 'Content-Type': 'image/png', 'Cache-Control': KEEP, 'Netlify-CDN-Cache-Control': `${KEEP}, durable` } });
 }
 
 export const config = { path: '/world/:code/picture.png' };
